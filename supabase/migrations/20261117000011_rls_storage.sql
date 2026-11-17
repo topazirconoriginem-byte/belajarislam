@@ -28,9 +28,27 @@ begin
   end loop;
 end $$;
 
--- Publik (anon) hanya boleh: verifikasi sertifikat
-revoke execute on all functions in schema public from anon;
+-- Fungsi tidak lagi dapat dieksekusi via PUBLIC (default Postgres). Hanya peran login & service role,
+-- kecuali svc_*/cron yang dicabut di atas. Anon hanya: verifikasi sertifikat, sisa kursi, dan helper RLS.
+revoke execute on all functions in schema public from public, anon;
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and not (p.proname like 'svc\_%' or p.proname in (
+              'fn_check_quota_deadlines', 'fn_release_expired_holds', 'fn_sla_sweep', 'fn_generate_sessions',
+              'ledger_write', 'pick_credit_grant', 'handle_new_user', 'handle_user_email_change', 'next_certificate_number'))
+  loop
+    execute format('grant execute on function %s to authenticated, service_role', f.sig);
+  end loop;
+end $$;
 grant execute on function public.rpc_verify_certificate(text) to anon;
+grant execute on function public.has_role(public.app_role, uuid), public.has_any_role(public.app_role[], uuid),
+  public.is_staff(uuid), public.is_ops(uuid), public.account_active(uuid), public.is_guardian_of(uuid, uuid),
+  public.is_class_member(uuid, uuid), public.is_class_teacher(uuid, uuid), public.supervises_teacher(uuid, uuid),
+  public.supervises_class(uuid, uuid), public.teaches_learner(uuid, uuid), public.supervises_learner(uuid, uuid),
+  public.can_act_for(uuid, uuid), public.can_access_submission(uuid, uuid) to anon;
+alter default privileges in schema public revoke execute on functions from public, anon;
 
 -- ---------------------------------------------------------------------------
 -- Identitas

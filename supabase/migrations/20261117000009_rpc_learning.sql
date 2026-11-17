@@ -351,7 +351,7 @@ declare
   v_comp jsonb; v_req int; v_met int; mastery numeric;
 begin
   if not (p_learner = auth.uid() or public.is_guardian_of(p_learner) or public.is_class_teacher(p_class)
-          or public.supervises_class(p_class) or public.is_ops() or auth.uid() is null) then
+          or public.supervises_class(p_class) or public.is_ops()) then
     perform public.nhw_raise('FORBIDDEN', 'Tidak berwenang');
   end if;
   select * into v_c from public.classes where id = p_class;
