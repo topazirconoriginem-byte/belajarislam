@@ -65,3 +65,15 @@ where not exists (select 1 from public.products where kind = 'private_credits');
 insert into public.honor_schemes (per_group_session_idr, per_private_session_idr, per_review_idr, per_exam_idr, effective_from)
 select 120000, 70000, 5000, 25000, '2026-01-01'
 where not exists (select 1 from public.honor_schemes where teacher_id is null and level_id is null);
+
+-- Latin & arti potongan tes penempatan (teks Arab selalu disertai latin)
+update public.placement_passages set translit = v.translit, translation_id = v.tr
+  from (values
+    (0, 'alif, ba, ta, tsa, jim, ha, kha, dal, dzal, ra, zai, sin, syin, shad', 'Urutan huruf hijaiyah (huruf Arab).'),
+    (1, 'ba bi bu, ta ti tu, kataba, jalasa', 'Latihan tanda baca: "kataba" = ia menulis, "jalasa" = ia duduk.'),
+    (2, 'bismillāhir-raḥmānir-raḥīm', 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.'),
+    (3, 'qul huwallāhu aḥad', 'Katakanlah: Dialah Allah, Yang Maha Esa.'),
+    (4, 'al-ḥamdu lillāhi rabbil-‘ālamīn', 'Segala puji bagi Allah, Tuhan seluruh alam.')
+  ) as v(tier, translit, tr)
+ where placement_passages.tier = v.tier and placement_passages.translit is null;
+

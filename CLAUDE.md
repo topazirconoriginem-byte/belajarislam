@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Nahwa Institute — LMS belajar Al-Qur'an (tahsin/tajwid) untuk remaja 13–17 & dewasa, sesuai `PRD_Nahwa_Institute_LMS_v2.md` (referensi requirement: ID seperti `FR-STR-07`, `§8.3`, dan Acceptance Criteria §18 dirujuk di komentar kode). UI, pesan error, dan komentar berbahasa Indonesia.
+
+## Perintah
+
+```bash
+npm run dev                 # Next.js dev (Turbopack)
+npm run build               # build produksi (butuh env NEXT_PUBLIC_SUPABASE_URL/PUBLISHABLE_KEY, nilai dummy cukup)
+npm run lint                # eslint
+npm run typecheck           # next typegen && tsc --noEmit (typegen wajib: PageProps/RouteContext digenerate)
+npm test                    # vitest — menjalankan SEMUA migrasi di PGlite lalu uji acceptance
+npx vitest run tests/db/acceptance.test.ts -t "refund"   # satu tes
+```
+
+Tes DB tidak butuh Docker: `tests/db/harness.ts` memuat stub skema `auth`/`storage` + peran `anon/authenticated/service_role`, menerapkan `supabase/migrations/*.sql` berurutan, dan menyediakan `db.as(userId, fn)` (RLS aktif) serta `db.signUp(email, meta)` (memicu trigger pendaftaran). Setiap perubahan migrasi harus lolos `npm test`.
+
+## Next.js 16 — baca dulu
+
+Lihat `AGENTS.md`: versi ini berbeda dari data latih. Rujuk `node_modules/next/dist/docs/`. Poin yang sudah berdampak di repo ini:
+- `middleware` → **`src/proxy.ts`** (fungsi `proxy`).
+- **Cache Components aktif** (`next.config.ts`). Data per-request (cookies/Supabase) di luar `<Suspense>` menggagalkan build. Layout `(app)`, `(site)`, `(auth)` membungkus konten dengan Suspense; komponen async baru yang fetch di halaman publik sebaiknya diberi Suspense sendiri.
+- `params`/`searchParams` adalah Promise; pakai tipe global `PageProps<"/route">` dan `RouteContext<"/route">`.
+- File `"use server"` hanya boleh mengekspor fungsi async (konstanta ke `src/lib/constants.ts`).
+- Lint `react-hooks/purity` menolak `Date.now()` di render → pakai `nowMs()` dari `src/lib/format.ts`.
+
+## Arsitektur
+
+**Aturan bisnis ditegakkan di Postgres, bukan di aplikasi.** Aplikasi tipis; database adalah sumber kebenaran:
+- Constraint/trigger: kapasitas kelas maks 10 + kursi ditahan (`enforce_class_capacity`), exclusion constraint `teacher_no_overlap` pada `sessions` (anti double-booking lintas kelompok & privat), transisi status kelas, age gate di `handle_new_user` (trigger `auth.users` → membuat `profiles`), audit log append-only, materi tidak bisa `published` tanpa `rpc_review_lesson`.
+- Mutasi bermakna bisnis lewat RPC `security definer` (`rpc_*`) yang memeriksa otorisasi di dalam fungsi. Fungsi `svc_*` dan job cron (`fn_check_quota_deadlines`, `fn_release_expired_holds`, `fn_sla_sweep`, …) hanya untuk `service_role`.
+- Baca via RLS (`0011_rls_storage.sql`) memakai helper `has_role`, `is_guardian_of`, `is_class_teacher`, `supervises_class`, `can_act_for`, `can_access_submission`, dll. (`0007_auth_helpers.sql`).
+- Error RPC berformat `NHW_<KODE>: pesan` (`nhw_raise`); `src/lib/errors.ts#friendlyError` mengambil pesannya untuk UI.
+- Kebijakan yang bisa diubah admin ada di tabel `policy_settings`, dibaca SQL via `public.setting(key)`.
+
+Konsep model yang tidak terlihat dari satu file:
+- `profiles` 1:1 dengan `auth.users`. Peran di `user_roles` (`super_admin` otomatis lolos cek `admin`).
+- **Privat dimodelkan sebagai `classes` berformat `private` (kapasitas 1)**, sehingga sesi, setoran, presensi, honor memakai jalur yang sama dengan kelas kelompok. Booking privat membuat `sessions` + `bookings` + mutasi `credit_ledger`.
+- `credit_ledger`: baris grant (`grant_id` null, punya `expires_at`) dan konsumsi/pengembalian yang merujuk grant (FIFO kedaluwarsa terdekat).
+- Progres dua sumbu (Keterlibatan vs Penguasaan) dihitung `fn_class_progress` — jangan digabung jadi satu angka (PRD §8).
+- Remaja: status `pending_guardian` sampai `guardian_links` aktif dengan `consent_records`; `account_active()` memblokir transaksi/unggah sebelum itu.
+- Link meeting di `session_meeting_links` tanpa policy select; hanya keluar lewat `rpc_get_join_url` (cek jendela waktu + audit `LIVE_LINK_ACCESSED`) melalui rute redirect `src/app/api/sesi/[id]/masuk`.
+
+**Klien Supabase** (`src/lib/supabase/server.ts`): `createClient()` = sesi pengguna (RLS). `createAdminClient()` = service role — hanya untuk webhook, cron, `svc_*`, dan membuat signed URL **setelah** otorisasi dicek dengan klien pengguna (lihat `src/app/api/media/[kind]/[id]`). Otorisasi halaman: `requireViewer()` / `requireRole()` di `src/lib/auth.ts`; staf (admin/finance/musyrif/privacy_admin) wajib sesi `aal2` (MFA TOTP) — dicek di `proxy.ts` dan `requireRole`.
+
+**Struktur rute** (`src/app`): `(site)` publik, `(auth)` daftar/masuk/onboarding/MFA, `(app)` area login per peran (`belajar`, `wali`, `pengajar`, `musyrif`, `admin`, `privasi`, `pesan`); tiap area punya `actions.ts` (server actions yang memanggil RPC). `api/webhooks/xendit` (idempoten via `svc_apply_payment`), `api/cron/[job]` (dilindungi `CRON_SECRET`), `api/media` (signed URL 120 dtk).
+
+**Storage**: bucket privat `recitations` (path wajib `{user_id}/{submission_id}.{ext}`, unggah resumable TUS dari `src/components/recorder.tsx`), `review-audio`, `content`; `public-media` publik.
+
+**Integrasi** (`src/lib/integrations`): Xendit Invoice (tanpa `XENDIT_SECRET_KEY` → mode simulasi `/checkout/simulasi`), Resend, WhatsApp Cloud API, abstraksi penyedia live (manual/Zoom). Tanpa kredensial, email/WA hanya di-log. Outbox notifikasi = tabel `notifications`, dikirim cron.
+
+**UI**: Tailwind v4 dengan token di `src/app/globals.css` (palet "mushaf hidup"; mode gelap via `html[data-theme]` + `ThemeToggle`). Primitif di `src/components/ui.tsx`, ikon/ilustrasi SVG di `src/components/icons.tsx`. Teks Arab memakai kelas `.quran` (RTL, font MSI/LPMQ placeholder). Komponen client yang menghitung geometri (SVG) harus membulatkan angka agar tidak hydration mismatch.
+
+## Deploy
+
+- Supabase project `belajarislam` (ref `jtnplnwzcgklbeypgoer`, region Tokyo). Migrasi baru: tambah file `supabase/migrations/2026…_nama.sql`, lalu terapkan ke remote (MCP `apply_migration` atau `npm run db:push`). Jalankan advisor keamanan setelah DDL.
+- Vercel project `belajarislam` (tim `originem`, plan Hobby, region `hnd1`) → https://belajarislam-five.vercel.app. Cron di `vercel.json` harus harian (batas Hobby). Deploy dari git push diblokir bila email author commit tidak terhubung ke akun Vercel; alternatifnya deploy via API/MCP dari commit di `master`.
+- Teks Al-Qur'an di `supabase/seed.sql` masih placeholder — wajib diganti teks Mushaf Standar Indonesia resmi (PRD §13.1).

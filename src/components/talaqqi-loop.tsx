@@ -5,11 +5,11 @@ import { IconAward, IconChat, IconMic, IconMushaf, IconReplay, IconUsers } from 
 /** Siklus talaqqi (PRD §5.2) sebagai lingkaran yang dapat dijelajahi. */
 const STEPS = [
   { icon: IconMushaf, title: "Belajar mandiri", body: "Video dan audio 5–10 menit. Ulangi potongan bacaan dengan pengulangan A-B sampai lidah terbiasa." },
-  { icon: IconUsers, title: "Sesi live", body: "Pengajar mencontohkan, lalu kamu membaca bergiliran. Kelas kelompok 5–10 orang atau privat berdua." },
-  { icon: IconMic, title: "Setoran", body: "Rekam bacaan dari ponsel, kapan saja. Tidak ada yang mendengar selain pengajar dan musyrif." },
-  { icon: IconChat, title: "Koreksi", body: "Skor rubrik per kompetensi, komentar tepat di detik yang keliru, dan contoh suara bacaan yang benar." },
-  { icon: IconReplay, title: "Perbaikan", body: "Bila Perlu Ulang, rekam lagi. Bandingkan rekaman pertama dengan yang terbaru." },
-  { icon: IconAward, title: "Ujian & syahadah", body: "Munaqasyah disetujui musyrif. Lulus berarti syahadah terbit dan naik level." },
+  { icon: IconUsers, title: "Kelas online", body: "Lewat video call, pengajar mencontohkan, lalu kamu membaca bergiliran. Kelas kelompok 5–10 orang atau privat berdua." },
+  { icon: IconMic, title: "Rekam bacaan", body: "Rekam bacaanmu dari ponsel kapan saja — ini disebut setoran. Hanya pengajar dan pengawasnya yang mendengar." },
+  { icon: IconChat, title: "Dikoreksi", body: "Nilai per kemampuan (skala 1–4), komentar tepat di detik yang keliru, dan contoh suara bacaan yang benar." },
+  { icon: IconReplay, title: "Perbaiki", body: "Bila diminta mengulang, rekam lagi. Bandingkan rekaman pertamamu dengan yang terbaru." },
+  { icon: IconAward, title: "Ujian & sertifikat", body: "Ujian kenaikan level (munaqasyah) dinilai pengajar dan disetujui pengajar senior. Lulus berarti sertifikat (syahadah) terbit dan kamu naik level." },
 ];
 
 export function TalaqqiLoop() {

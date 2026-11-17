@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { TalaqqiDemo } from "@/components/talaqqi-demo";
 import { TalaqqiLoop } from "@/components/talaqqi-loop";
+import { Term } from "@/components/term";
 import { IconCalendar, IconChat, IconLock, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
 
 const faqs = [
   { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Level 0 dimulai dari pengenalan huruf dan harakat. Kamu boleh setor bacaan secara privat, jadi tidak perlu membaca di depan orang lain sampai siap." },
   { q: "Apakah pengajarnya sesama jenis?", a: "Ya. Untuk privat dan semua kelas remaja, pengajar sesama jenis secara default, sesuai kebijakan Dewan Pembina." },
-  { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan sertifikasi internal. Koreksinya diperiksa ulang secara berkala oleh musyrif." },
+  { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan sertifikasi internal. Koreksinya diperiksa ulang secara berkala oleh pengajar senior (musyrif)." },
   { q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
   { q: "Kalau kelas kelompok tidak penuh?", a: "Bila kuota minimum tidak terpenuhi tiga hari sebelum mulai, kamu ditawari pindah kelas, jadwal ulang, atau refund penuh." },
   { q: "Bayarnya pakai apa?", a: "QRIS, Virtual Account, atau e-wallet lewat payment gateway berizin." },
@@ -53,7 +54,7 @@ export default function Home() {
               <Link href="/program" className="inline-flex min-h-12 items-center rounded-full border border-line bg-surface px-6 text-lg font-semibold hover:bg-brand-soft">Lihat jadwal kelas</Link>
             </div>
             <ul className="mt-8 grid max-w-lg gap-3 text-muted sm:grid-cols-2">
-              <li className="flex items-center gap-2"><IconShield className="text-accent" /> Materi direview Dewan Pembina</li>
+              <li className="flex items-center gap-2"><IconShield className="text-accent" /> Materi diperiksa dewan ulama</li>
               <li className="flex items-center gap-2"><IconUser className="text-accent" /> Pengajar sesama jenis</li>
               <li className="flex items-center gap-2"><IconLock className="text-accent" /> Rekamanmu hanya untuk pengajar</li>
               <li className="flex items-center gap-2"><IconCalendar className="text-accent" /> Kelas pagi, malam, akhir pekan</li>
@@ -65,8 +66,8 @@ export default function Home() {
 
       <section id="cara-kerja" className="border-y border-line bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-          <h2 className="max-w-2xl text-3xl font-bold sm:text-4xl">Satu putaran talaqqi, diulang sampai bacaanmu benar</h2>
-          <p className="mt-3 max-w-2xl text-lg text-muted">Cara para ulama belajar Al-Qur&apos;an turun-temurun: membaca di hadapan guru, dikoreksi, lalu mengulang. Kami membawanya ke ponselmu.</p>
+          <h2 className="max-w-2xl text-3xl font-bold sm:text-4xl">Baca, dikoreksi, ulangi — sampai bacaanmu benar</h2>
+          <p className="mt-3 max-w-2xl text-lg text-muted">Cara belajar Al-Qur&apos;an sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Kami membawanya ke ponselmu.</p>
           <div className="mt-10"><TalaqqiLoop /></div>
         </div>
       </section>
@@ -100,8 +101,8 @@ export default function Home() {
       </section>
 
       <section id="pengajar" className="mx-auto max-w-6xl px-4 pb-16">
-        <h2 className="text-3xl font-bold sm:text-4xl">Pengajar sebaya, disupervisi musyrif</h2>
-        <p className="mt-3 max-w-2xl text-lg text-muted">Generasi milenial dan Gen Z yang lulus seleksi bacaan dan pelatihan mengajar. Setiap koreksi mereka dipantau mutunya.</p>
+        <h2 className="text-3xl font-bold sm:text-4xl">Pengajar sebaya, diawasi pengajar senior</h2>
+        <p className="mt-3 max-w-2xl text-lg text-muted">Generasi milenial dan Gen Z yang lulus seleksi bacaan dan pelatihan mengajar. Setiap koreksi mereka diperiksa ulang oleh pengajar senior (<Term k="musyrif">musyrif</Term>).</p>
         <Suspense fallback={<div className="mt-8 h-32 animate-pulse rounded-2xl bg-brand-soft" />}><Teachers /></Suspense>
       </section>
 
@@ -149,7 +150,8 @@ export default function Home() {
       <section className="khatam border-t border-line">
         <div className="mx-auto max-w-6xl px-4 py-16 text-center">
           <p className="quran !text-center text-3xl text-brand" lang="ar">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
-          <p className="mt-1 text-muted">“Dan bacalah Al-Qur&apos;an itu dengan tartil.” (QS Al-Muzzammil: 4)</p>
+          <p className="mt-1 italic text-muted">wa rattilil-qur&apos;āna tartīlā</p>
+          <p className="mt-1 text-muted">“Dan bacalah Al-Qur&apos;an itu dengan <Term k="tartil">tartil</Term>.” (QS Al-Muzzammil: 4)</p>
           <Link href="/daftar" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-lg font-bold text-brand-ink">Mulai tes penempatan gratis</Link>
         </div>
       </section>

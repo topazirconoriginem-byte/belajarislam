@@ -262,3 +262,29 @@ describe("Konten", () => {
     expect((await one<{ status: string }>(`select status from lessons where id=$1`, [l.id])).status).toBe("published");
   });
 });
+
+describe("Enhancement katalog & admin", () => {
+  it("tabel pengguna admin: filter peran, cari, paginasi; non-admin ditolak", async () => {
+    const r = await db.as(ids.admin, (tx) => tx.query<{ email: string; total: string }>(`select email, total from rpc_admin_users(null, 'finance', null, null, 'email', false, 1, 0)`));
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0].email).toBe("fin1@x.id");
+    expect(Number(r.rows[0].total)).toBe(2);
+    const q = await db.as(ids.admin, (tx) => tx.query<{ email: string }>(`select email from rpc_admin_users('dewasa')`));
+    expect(q.rows.map((x) => x.email)).toEqual(["dewasa@x.id"]);
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select * from rpc_admin_users()`)), "NHW_FORBIDDEN");
+  });
+
+  it("durasi privat divalidasi dari kebijakan", async () => {
+    await db.query(`insert into credit_ledger (user_id, delta, reason, balance_after) values ($1, 1, 'admin_adjust', 1)`, [ids.other]);
+    await expectErr(db.as(ids.other, (tx) => tx.query(`select rpc_book_private($1, $2, $3, now() + interval '3 days', 30, 1)`, [ids.other, ids.teacher, ids.level])), "NHW_BAD_INPUT");
+  });
+
+  it("ubah jadwal kelas membuat ulang sesi mendatang", async () => {
+    const c = await one<{ id: string }>(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, status, schedule, starts_on, ends_on)
+      values ('Jadwal', $1, 'group', 'adult', 'ikhwan', $2, 8, 5, 'open', '[]', current_date + 40, current_date + 54) returning id`, [ids.level, ids.teacher]);
+    const n = await db.as(ids.admin, (tx) => tx.query<{ n: number }>(`select rpc_update_class_schedule($1, '[{"weekday":1,"time":"06:00","minutes":60}]', current_date + 40, current_date + 54) n`, [c.id]));
+    expect(n.rows[0].n).toBeGreaterThanOrEqual(2);
+    await expectErr(db.as(ids.admin, (tx) => tx.query(`select rpc_update_class_schedule($1, '[{"weekday":1,"time":"06:00","minutes":20}]', current_date + 40, current_date + 54)`, [c.id])), "NHW_BAD_INPUT");
+  });
+});
+

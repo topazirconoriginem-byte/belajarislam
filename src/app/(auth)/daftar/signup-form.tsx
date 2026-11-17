@@ -50,15 +50,15 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
         <Notice tone="warn">Karena usiamu di bawah 18 tahun, akun akan aktif setelah orang tua/wali menyetujui. Kamu akan diminta email wali setelah verifikasi.</Notice>
       )}
       <fieldset className="space-y-1.5">
-        <legend className="text-sm font-medium">{flow === "guardian" ? "Kelompok belajar Anda" : "Kelompok belajar"}</legend>
+        <legend className="text-sm font-medium">{flow === "guardian" ? "Jenis kelamin Anda" : "Jenis kelamin"}</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["ikhwan", "akhwat"] as const).map((g) => (
             <label key={g} className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-3">
-              <input type="radio" name="learning_group" value={g} required /> {g === "ikhwan" ? "Ikhwan" : "Akhwat"}
+              <input type="radio" name="learning_group" value={g} required /> {g === "ikhwan" ? "Laki-laki" : "Perempuan"}
             </label>
           ))}
         </div>
-        <p className="text-xs text-muted">Hanya dipakai untuk penugasan pengajar & kelas (sesama jenis), sesuai Pemberitahuan Privasi.</p>
+        <p className="text-xs text-muted">Agar kamu mendapat pengajar dan teman kelas sesama jenis (kelompok ikhwan/akhwat). Tidak dipakai untuk hal lain.</p>
       </fieldset>
       <label className="flex gap-2 text-sm">
         <input type="checkbox" name="privacy" required className="mt-1" />

@@ -42,13 +42,14 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
           <div>
             <div className="flex items-center gap-2 font-display text-lg font-bold"><Khatam size={24} className="text-accent" />Nahwa Institute</div>
-            <p className="mt-2 text-muted">Belajar ngaji dari nol, tanpa malu. Materi direview Dewan Pembina.</p>
+            <p className="mt-2 text-muted">Belajar ngaji dari nol, tanpa malu. Materi diperiksa dewan ulama.</p>
           </div>
           <ul className="space-y-1.5">
             <li><Link href="/kebijakan/privasi" className="hover:underline">Pemberitahuan Privasi</Link></li>
             <li><Link href="/kebijakan/syarat" className="hover:underline">Syarat & Ketentuan</Link></li>
             <li><Link href="/kebijakan/refund" className="hover:underline">Kebijakan Pembatalan & Refund</Link></li>
-            <li><Link href="/kebijakan/safeguarding" className="hover:underline">Kode Etik & Safeguarding</Link></li>
+            <li><Link href="/kebijakan/safeguarding" className="hover:underline">Kode Etik & Perlindungan Anak</Link></li>
+            <li><Link href="/istilah" className="hover:underline">Kamus istilah</Link></li>
           </ul>
           <div className="space-y-2">
             <Link href="/kebijakan/kontak" className="hover:underline">Kontak</Link>

@@ -13,12 +13,12 @@ const WORDS = [
   { t: 4200, ar: "الْحَمْدُ" }, { t: 5100, ar: "لِلَّهِ" }, { t: 6000, ar: "رَبِّ" }, { t: 6800, ar: "الْعَالَمِينَ" },
 ];
 const MARKS = [
-  { t: 2300, tone: "red" as const, title: "Mad thabi'i", body: "Panjangkan “raḥmā” dua harakat, jangan lebih." },
-  { t: 5300, tone: "green" as const, title: "Lam jalalah", body: "Tafkhim pada “lillāh” sudah tepat." },
+  { t: 2300, tone: "red" as const, title: "Panjang bacaan (mad)", body: "Panjangkan “raḥmā” dua ketukan, jangan lebih." },
+  { t: 5300, tone: "green" as const, title: "Lafaz Allah", body: "Bunyi tebal pada “lillāh” sudah tepat." },
 ];
 const SCORES = [
-  { name: "Mad", from: 2, to: 3 },
-  { name: "Makhraj", from: 3, to: 3 },
+  { name: "Panjang-pendek", from: 2, to: 3 },
+  { name: "Pelafalan huruf", from: 3, to: 3 },
   { name: "Kelancaran", from: 3, to: 4 },
 ];
 const BARS = 56;
@@ -100,6 +100,9 @@ export function TalaqqiDemo() {
           </span>
         ))}
       </p>
+
+      <p className="-mt-1 text-sm italic text-muted">bismillāhir-raḥmānir-raḥīm. al-ḥamdu lillāhi rabbil-‘ālamīn</p>
+      <p className="text-sm text-muted">Dengan nama Allah Yang Maha Pengasih, Maha Penyayang. Segala puji bagi Allah, Tuhan seluruh alam.</p>
 
       {/* Gelombang + penanda koreksi */}
       <div className="relative mt-3">

@@ -48,7 +48,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
         <select name="format" defaultValue={f("format")} className={inputClass} aria-label="Format"><option value="">Semua format</option><option value="kelompok">Kelompok</option><option value="privat">Privat</option></select>
         <select name="level" defaultValue={f("level")} className={inputClass} aria-label="Level"><option value="">Semua level</option>{levels?.map((l) => <option key={l.id} value={l.id}>Level {l.number} — {l.title}</option>)}</select>
         <select name="waktu" defaultValue={f("waktu")} className={inputClass} aria-label="Jadwal"><option value="">Semua jadwal</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="malam">Malam</option><option value="akhir_pekan">Akhir pekan</option></select>
-        <select name="kelompok" defaultValue={f("kelompok")} className={inputClass} aria-label="Kelompok belajar"><option value="">Ikhwan & akhwat</option><option value="ikhwan">Ikhwan</option><option value="akhwat">Akhwat</option></select>
+        <select name="kelompok" defaultValue={f("kelompok")} className={inputClass} aria-label="Kelompok belajar"><option value="">Laki-laki & perempuan</option><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option></select>
         <select name="segmen" defaultValue={f("segmen")} className={inputClass} aria-label="Segmen"><option value="">Remaja & dewasa</option><option value="minor">Remaja (13–17)</option><option value="adult">Dewasa (18+)</option></select>
         <button className={buttonClass("primary")}>Terapkan</button>
       </form>
@@ -71,7 +71,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
                   <div className="flex flex-wrap gap-1.5">
                     <Badge>Level {lvl?.number}</Badge>
                     <Badge tone="warn">{c.segment === "minor" ? "Remaja" : "Dewasa"}</Badge>
-                    <Badge>{c.learning_group === "ikhwan" ? "Ikhwan" : "Akhwat"}</Badge>
+                    <Badge>{c.learning_group === "ikhwan" ? "Laki-laki" : "Perempuan"}</Badge>
                   </div>
                   <h3 className="mt-2 font-semibold">{c.title}</h3>
                   <p className="text-sm text-muted">{(c.teacher_profiles as unknown as { display_name: string } | null)?.display_name}</p>

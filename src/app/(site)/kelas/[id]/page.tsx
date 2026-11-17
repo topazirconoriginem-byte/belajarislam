@@ -22,7 +22,7 @@ export default async function KelasDetail({ params }: PageProps<"/kelas/[id]">) 
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="flex flex-wrap gap-1.5"><Badge>Level {lvl.number} — {lvl.title}</Badge><Badge tone="warn">{c.segment === "minor" ? "Remaja 13–17" : "Dewasa 18+"}</Badge><Badge>{c.learning_group === "ikhwan" ? "Ikhwan" : "Akhwat"}</Badge></div>
+      <div className="flex flex-wrap gap-1.5"><Badge>Level {lvl.number} — {lvl.title}</Badge><Badge tone="warn">{c.segment === "minor" ? "Remaja 13–17" : "Dewasa 18+"}</Badge><Badge>{c.learning_group === "ikhwan" ? "Kelas laki-laki" : "Kelas perempuan"}</Badge></div>
       <h1 className="mt-3 text-3xl font-bold">{c.title}</h1>
       <p className="mt-2 text-muted">{lvl.focus}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
