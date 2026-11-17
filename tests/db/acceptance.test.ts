@@ -288,3 +288,23 @@ describe("Enhancement katalog & admin", () => {
   });
 });
 
+
+describe("Kurikulum yang bisa dikustom", () => {
+  it("template rubrik bawaan diterapkan ke level; rubrik level bisa disimpan jadi template sendiri", async () => {
+    const lvl = await one<{ id: string }>(`insert into levels (program_id, number, title) values ($1, 9, 'Level Uji Rubrik') returning id`, [ids.program]);
+    const tpl = await one<{ id: string }>(`select id from rubric_templates where name like 'Menengah%'`);
+    const n = await db.as(ids.admin, (tx) => tx.query<{ n: number }>(`select rpc_apply_rubric_template($1, $2) n`, [lvl.id, tpl.id]));
+    expect(n.rows[0].n).toBe(4);
+    const saved = await db.as(ids.admin, (tx) => tx.query<{ id: string }>(`select rpc_save_level_rubric_as_template($1, 'Rubrik kustom') id`, [lvl.id]));
+    const items = await one<{ c: string }>(`select count(*) c from rubric_template_items where template_id=$1`, [saved.rows[0].id]);
+    expect(Number(items.c)).toBe(4);
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_apply_rubric_template($1, $2)`, [lvl.id, tpl.id])), "NHW_FORBIDDEN");
+  });
+
+  it("admin bisa menambah kompetensi; template sistem tidak bisa diubah admin biasa", async () => {
+    await db.as(ids.admin, (tx) => tx.query(`insert into competencies (code, name, sort_order) values ('gharib', 'Bacaan gharib', 8)`));
+    const sys = await one<{ id: string }>(`select id from rubric_templates where is_system limit 1`);
+    const r = await db.as(ids.admin, (tx) => tx.query(`update rubric_templates set name = 'x' where id = $1 returning id`, [sys.id]));
+    expect(r.rows).toHaveLength(0);
+  });
+});

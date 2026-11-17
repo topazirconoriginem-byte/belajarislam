@@ -124,52 +124,6 @@ export async function setUserStatus(_: ActionState, fd: FormData): Promise<Actio
 // ---------------------------------------------------------------------------
 // Konten (FR-CLS-01, §13.2)
 // ---------------------------------------------------------------------------
-export async function createContent(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole("admin", "content_reviewer");
-  const sb = await createClient();
-  const kind = String(fd.get("entity"));
-  let res;
-  if (kind === "program") res = await sb.from("programs").insert({ slug: String(fd.get("slug")), title: String(fd.get("title")), summary: String(fd.get("summary") ?? "") });
-  else if (kind === "level") res = await sb.from("levels").insert({ program_id: String(fd.get("program_id")), number: Number(fd.get("number")), title: String(fd.get("title")), focus: String(fd.get("focus") ?? ""), duration_weeks: Number(fd.get("duration_weeks") ?? 10) });
-  else if (kind === "module") res = await sb.from("modules").insert({ level_id: String(fd.get("level_id")), title: String(fd.get("title")), sort_order: Number(fd.get("sort_order") ?? 0) });
-  else if (kind === "lesson") {
-    const range = fd.get("surah") ? { surah: Number(fd.get("surah")), from: Number(fd.get("from")), to: Number(fd.get("to")) } : null;
-    res = await sb.from("lessons").insert({
-      module_id: String(fd.get("module_id")), title: String(fd.get("title")), kind: String(fd.get("kind")), label: String(fd.get("label")),
-      body_md: String(fd.get("body_md") ?? "") || null, quran_range: range, est_minutes: Number(fd.get("est_minutes") ?? 7), sort_order: Number(fd.get("sort_order") ?? 0),
-    });
-  }
-  if (res?.error) return { error: friendlyError(res.error) };
-  revalidatePath("/admin/konten");
-  return ok("Dibuat sebagai draf.");
-}
-
-/** Program/level/modul: terbitkan (materi lesson tetap butuh alur review). */
-export async function publishContainer(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole("admin");
-  const sb = await createClient();
-  const table = String(fd.get("table"));
-  if (!["programs", "levels", "modules"].includes(table)) return { error: "Tidak valid" };
-  const { error } = await sb.from(table).update({ status: String(fd.get("status")) }).eq("id", String(fd.get("id")));
-  if (error) return { error: friendlyError(error) };
-  revalidatePath("/admin/konten");
-  return ok();
-}
-
-export async function setLevelCompetencies(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole("admin", "content_reviewer");
-  const sb = await createClient();
-  const level = String(fd.get("level_id"));
-  const chosen = fd.getAll("competency").map(String);
-  await sb.from("level_competencies").delete().eq("level_id", level);
-  if (chosen.length) {
-    const { error } = await sb.from("level_competencies").insert(chosen.map((c) => ({ level_id: level, competency_id: c, required: true, min_score: Number(fd.get("min_score") ?? 3) })));
-    if (error) return { error: friendlyError(error) };
-  }
-  revalidatePath("/admin/konten");
-  return ok("Rubrik level diperbarui.");
-}
-
 export async function contentReview(_: ActionState, fd: FormData): Promise<ActionState> {
   return rpc("rpc_review_lesson", { p_lesson: String(fd.get("lesson_id")), p_action: String(fd.get("action")) }, "/admin/konten");
 }
