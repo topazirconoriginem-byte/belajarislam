@@ -38,6 +38,11 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/media/[kind]/[i
     const { data } = src ? await sb.from("quran_ayahs").select("audio_path").eq("source_id", src.id).eq("surah", surah).eq("ayah", ayah).maybeSingle() : { data: null };
     bucket = "content";
     path = data?.audio_path ?? null;
+  } else if (kind === "kredensial") {
+    // RLS: admin, pengajar pemilik, atau musyrif pembinanya
+    const { data } = await sb.from("teacher_certifications").select("document_path").eq("id", id).maybeSingle();
+    bucket = "credentials";
+    path = data?.document_path ?? null;
   } else if (kind === "konten") {
     const { data } = await sb.from("content_assets").select("storage_path").eq("id", id).single();
     bucket = "content";

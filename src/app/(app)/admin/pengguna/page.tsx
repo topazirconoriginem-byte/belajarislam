@@ -94,6 +94,7 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
                         <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding (boleh mengajar remaja)</label>
                         <label className="flex items-center gap-2"><input type="checkbox" name="verified" defaultChecked={!!t.profile_verified_at} /> Profil terverifikasi (tampil publik)</label>
                         <SubmitButton className="w-full">Simpan pengajar</SubmitButton>
+                        <a href={`/admin/pengajar/${u.id}`} className="block text-center text-xs font-semibold text-brand underline">Profil, foto & kredensial →</a>
                       </ActionForm>
                     )}
                   </div>

@@ -308,3 +308,23 @@ describe("Kurikulum yang bisa dikustom", () => {
     expect(r.rows).toHaveLength(0);
   });
 });
+
+describe("Kredibilitas pengajar", () => {
+  it("kredensial baru pending, publik hanya melihat yang terverifikasi; ubah isi → verifikasi ulang", async () => {
+    const c = await db.as(ids.admin, (tx) => tx.query<{ id: string; status: string }>(
+      `insert into teacher_certifications (teacher_id, kind, title, issuer, status) values ($1, 'sanad', 'Sanad Hafs', 'Syaikh X', 'verified') returning id, status`, [ids.teacher]));
+    expect(c.rows[0].status).toBe("pending");
+    const id = c.rows[0].id;
+    const before = await db.as(ids.adult, (tx) => tx.query(`select id from teacher_certifications where id=$1`, [id]));
+    expect(before.rows).toHaveLength(0);
+    await expectErr(db.as(ids.admin, (tx) => tx.query(`update teacher_certifications set status='verified' where id=$1`, [id])), "NHW_REVIEW_REQUIRED");
+    await expectErr(db.as(ids.admin, (tx) => tx.query(`select rpc_review_credential($1, false)`, [id])), "NHW_BAD_INPUT");
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_review_credential($1, true)`, [id]));
+    const after = await db.as(ids.adult, (tx) => tx.query(`select id from teacher_certifications where id=$1`, [id]));
+    expect(after.rows).toHaveLength(1);
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_review_credential($1, true)`, [id])), "NHW_FORBIDDEN");
+    await db.as(ids.admin, (tx) => tx.query(`update teacher_certifications set title='Sanad Hafs (revisi)' where id=$1`, [id]));
+    const re = await one<{ status: string }>(`select status from teacher_certifications where id=$1`, [id]);
+    expect(re.status).toBe("pending");
+  });
+});

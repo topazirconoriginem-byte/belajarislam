@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { TeacherAvatar } from "@/components/teacher-avatar";
 import { createClient } from "@/lib/supabase/server";
 import { TalaqqiDemo } from "@/components/talaqqi-demo";
 import { TalaqqiLoop } from "@/components/talaqqi-loop";
@@ -17,20 +18,30 @@ const faqs = [
 
 async function Teachers() {
   const sb = await createClient();
-  const { data: teachers } = await sb.from("teacher_profiles").select("user_id, display_name, bio, method_sanad").limit(6);
+  const { data: teachers } = await sb.from("teacher_profiles")
+    .select("user_id, display_name, headline, bio, method_sanad, photo_path, experience_years, teacher_certifications(id)")
+    .eq("teacher_certifications.status", "verified").eq("teacher_certifications.is_public", true).limit(6);
   if (!teachers?.length) return <p className="mt-6 text-muted">Profil pengajar sedang kami verifikasi dan akan tampil di sini.</p>;
   return (
     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {teachers.map((t) => (
-        <article key={t.user_id} className="flex gap-4 rounded-2xl border border-line bg-surface p-5">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-soft font-display text-2xl font-bold text-brand">{t.display_name.replace(/^(Ustadz|Ustadzah)\s+/i, "").charAt(0)}</span>
-          <div>
-            <h3 className="text-lg font-bold">{t.display_name}</h3>
-            {t.bio && <p className="mt-1 text-muted">{t.bio}</p>}
-            {t.method_sanad && <p className="mt-2 text-sm text-accent">{t.method_sanad}</p>}
-          </div>
-        </article>
-      ))}
+      {teachers.map((t) => {
+        const n = (t.teacher_certifications as { id: string }[]).length;
+        return (
+          <Link key={t.user_id} href={`/profil-pengajar/${t.user_id}`} className="flex gap-4 rounded-2xl border border-line bg-surface p-5 transition hover:border-brand">
+            <TeacherAvatar name={t.display_name} path={t.photo_path} size={56} />
+            <div className="min-w-0">
+              <h3 className="text-lg font-bold">{t.display_name}</h3>
+              {(t.headline || t.bio) && <p className="mt-1 line-clamp-3 text-muted">{t.headline || t.bio}</p>}
+              {t.method_sanad && <p className="mt-2 text-sm text-accent">{t.method_sanad}</p>}
+              <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                {n > 0 && <span className="rounded-full bg-ok-soft px-2 py-0.5 font-semibold text-ok">✓ {n} kredensial terverifikasi</span>}
+                {t.experience_years != null && <span className="rounded-full bg-brand-soft px-2 py-0.5">{t.experience_years} th mengajar</span>}
+              </p>
+              <span className="mt-2 inline-block text-sm font-semibold text-brand">Lihat profil →</span>
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 }
