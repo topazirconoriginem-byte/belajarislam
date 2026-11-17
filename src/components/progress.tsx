@@ -1,4 +1,5 @@
 import { Badge, Meter } from "./ui";
+import { CompetencyRadar } from "./competency-radar";
 
 export type Progress = {
   engagement: {
@@ -33,6 +34,7 @@ export function ProgressPanel({ p }: { p: Progress }) {
       <div className="space-y-3">
         <h3 className="font-semibold">Penguasaan <span className="text-sm font-normal text-muted">— seberapa baik bacaan</span></h3>
         <Meter label={`Kompetensi wajib tercapai (${p.mastery.met}/${p.mastery.required})`} value={p.mastery.pct} />
+        <CompetencyRadar competencies={p.mastery.competencies} />
         <ul className="space-y-2">
           {p.mastery.competencies.map((c) => (
             <li key={c.competency_id} className="text-sm">

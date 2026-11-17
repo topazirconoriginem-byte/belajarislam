@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { env } from "@/lib/env";
 import { getViewer, homeFor } from "@/lib/auth";
 import { buttonClass } from "@/components/ui";
+import { IconWhatsApp, Khatam } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 async function AuthButtons() {
   const v = await getViewer();
@@ -20,16 +22,17 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent("Assalamu'alaikum, saya ingin konsultasi belajar Al-Qur'an di Nahwa Institute.")}`;
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line bg-surface">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <Link href="/" className="text-lg font-bold text-brand">Nahwa<span className="text-accent">.</span> Institute</Link>
+          <Link href="/" className="flex items-center gap-2 font-display text-xl font-bold text-ink"><Khatam size={28} className="text-accent" />Nahwa</Link>
           <nav className="hidden gap-4 text-sm sm:flex">
             <Link href="/program" className="hover:text-brand">Program & Kelas</Link>
             <Link href="/#cara-kerja" className="hover:text-brand">Cara Kerja</Link>
             <Link href="/#pengajar" className="hover:text-brand">Pengajar</Link>
             <Link href="/#faq" className="hover:text-brand">FAQ</Link>
           </nav>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <Suspense fallback={<Link href="/masuk" className={buttonClass("ghost")}>Masuk</Link>}><AuthButtons /></Suspense>
           </div>
         </div>
@@ -38,7 +41,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
           <div>
-            <div className="font-bold text-brand">Nahwa Institute</div>
+            <div className="flex items-center gap-2 font-display text-lg font-bold"><Khatam size={24} className="text-accent" />Nahwa Institute</div>
             <p className="mt-2 text-muted">Belajar ngaji dari nol, tanpa malu. Materi direview Dewan Pembina.</p>
           </div>
           <ul className="space-y-1.5">
@@ -50,7 +53,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <div className="space-y-2">
             <Link href="/kebijakan/kontak" className="hover:underline">Kontak</Link>
             {/* FR-PUB-06: konsultasi ke admin, bukan ke pengajar */}
-            <a href={wa} target="_blank" rel="noopener" className={buttonClass("secondary", "w-full")}>Konsultasi via WhatsApp</a>
+            <a href={wa} target="_blank" rel="noopener" className={buttonClass("secondary", "w-full")}><IconWhatsApp /> Konsultasi via WhatsApp</a>
           </div>
         </div>
       </footer>

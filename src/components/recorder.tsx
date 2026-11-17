@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import * as tus from "tus-js-client";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Notice } from "./ui";
+import { IconMic } from "./icons";
 
 /**
  * Perekam setoran (FR-STR-01..04):
@@ -40,7 +41,6 @@ export function Recorder({
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [level, setLevel] = useState(0);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
@@ -49,6 +49,9 @@ export function Recorder({
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const fmt = useRef(pickMime());
   const uploadRef = useRef<tus.Upload | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const history = useRef<number[]>([]);
+  const recordingRef = useRef(false);
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -71,7 +74,7 @@ export function Recorder({
         an.getByteTimeDomainData(buf);
         let peak = 0;
         for (const b of buf) peak = Math.max(peak, Math.abs(b - 128));
-        setLevel(peak / 128);
+        drawWave(peak / 128);
         requestAnimationFrame(tick);
       };
       tick();
@@ -80,6 +83,33 @@ export function Recorder({
       setPhase("idle");
       setError("Mikrofon tidak dapat diakses. Izinkan akses mikrofon di pengaturan browser, lalu coba lagi.");
     }
+  }
+
+  // Gelombang live: batang bergulir dari kanan; berwarna saat merekam
+  function drawWave(level: number) {
+    const c = canvasRef.current;
+    if (!c) return;
+    const h = history.current;
+    h.push(level);
+    if (h.length > 64) h.shift();
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth;
+    const ht = c.clientHeight;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = ht * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, ht);
+    const css = getComputedStyle(document.documentElement);
+    ctx.fillStyle = (recordingRef.current ? css.getPropertyValue("--tajwid-red") : css.getPropertyValue("--brand")).trim() || "#1f4e8c";
+    const bw = w / 64;
+    h.forEach((v, i) => {
+      const bh = Math.max(3, Math.min(1, v * 1.8) * ht);
+      const x = w - (h.length - i) * bw;
+      ctx.beginPath();
+      ctx.roundRect(x + bw * 0.2, (ht - bh) / 2, bw * 0.6, bh, 2);
+      ctx.fill();
+    });
   }
 
   function start() {
@@ -95,6 +125,7 @@ export function Recorder({
     };
     recRef.current = rec;
     rec.start(1000);
+    recordingRef.current = true;
     setElapsed(0);
     setPhase("recording");
     const t0 = Date.now();
@@ -106,6 +137,7 @@ export function Recorder({
   }
 
   function stop() {
+    recordingRef.current = false;
     if (timer.current) clearInterval(timer.current);
     if (recRef.current?.state === "recording") recRef.current.stop();
   }
@@ -169,13 +201,12 @@ export function Recorder({
       {typeof window !== "undefined" && typeof MediaRecorder === "undefined" && (
         <Notice tone="warn">Browser ini belum mendukung perekaman. Gunakan Chrome (Android) atau Safari iOS 14.3+.</Notice>
       )}
-      {phase === "idle" && <Button onClick={checkMic} className="w-full">Cek mikrofon</Button>}
+      {phase === "idle" && <Button onClick={checkMic} className="w-full"><IconMic /> Cek mikrofon</Button>}
       {phase === "checking" && <p className="text-sm text-muted">Meminta izin mikrofon…</p>}
       {(phase === "ready" || phase === "recording") && (
         <div className="space-y-3">
-          <div className="h-2 rounded-full bg-brand-soft" aria-label="Level suara">
-            <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${Math.min(100, level * 180)}%` }} />
-          </div>
+          <canvas ref={canvasRef} className="h-16 w-full rounded-xl bg-bg" aria-label={phase === "recording" ? "Sedang merekam, gelombang suara" : "Gelombang suara mikrofon"} role="img" />
+          {phase === "ready" && <p className="text-center text-sm text-muted">Coba ucapkan sesuatu — gelombang bergerak berarti mikrofon siap.</p>}
           <div className="text-center text-3xl font-bold tabular-nums" aria-live="polite">{mm(elapsed)} <span className="text-base font-normal text-muted">/ {mm(maxSeconds)}</span></div>
           {phase === "ready" ? (
             <Button onClick={start} className="w-full">● Mulai rekam</Button>

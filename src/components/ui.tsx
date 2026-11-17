@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { RehalIllustration } from "./icons";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 export function Card({ className, children, ...p }: ComponentProps<"section">) {
   return (
-    <section className={cx("rounded-2xl border border-line bg-surface p-4 sm:p-5", className)} {...p}>
+    <section className={cx("rounded-3xl border border-line bg-surface p-4 sm:p-6", className)} {...p}>
       {children}
     </section>
   );
@@ -15,7 +16,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-3xl font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {action}
@@ -31,7 +32,7 @@ const btn = {
 };
 export type BtnVariant = keyof typeof btn;
 export const buttonClass = (v: BtnVariant = "primary", extra?: string) =>
-  cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50", btn[v], extra);
+  cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition active:scale-[.98] disabled:opacity-50", btn[v], extra);
 
 export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: BtnVariant }) {
   return <button className={buttonClass(variant, className)} {...p} />;
@@ -68,7 +69,12 @@ export function Notice({ tone = "neutral", children }: { tone?: keyof typeof ton
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">{children}</p>;
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-8 text-center text-muted">
+      <RehalIllustration className="mb-3 h-20 w-auto opacity-90" />
+      <div className="max-w-sm">{children}</div>
+    </div>
+  );
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {

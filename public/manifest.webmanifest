@@ -7,5 +7,5 @@
   "background_color": "#f7f6f1",
   "theme_color": "#0f5c4a",
   "lang": "id",
-  "icons": [{ "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
