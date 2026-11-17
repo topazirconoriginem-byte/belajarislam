@@ -1,0 +1,59 @@
+import { env } from "@/lib/env";
+
+type Rendered = { subject: string; html: string; wa?: { template: string; params: string[] } };
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const wrap = (body: string) =>
+  `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#1c2a26">` +
+  `<h2 style="color:#0f5c4a">Nahwa Institute</h2>${body}` +
+  `<p style="color:#667;font-size:12px;margin-top:32px">Email layanan. Anda menerimanya karena memiliki akun di Nahwa Institute.</p></div>`;
+const button = (path: string, text: string) =>
+  `<p><a href="${env.siteUrl()}${path}" style="background:#0f5c4a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${text}</a></p>`;
+
+/** Template notifikasi berdasarkan kolom `template` di tabel notifications. */
+export function render(template: string, p: Record<string, unknown>, rawName: string): Rendered | null {
+  const name = esc(rawName);
+  switch (template) {
+    case "recitation_returned":
+      return {
+        subject: "Setoranmu sudah dikoreksi",
+        html: wrap(`<p>Assalamu&#39;alaikum ${name},</p><p>Pengajar telah mengoreksi setoranmu (${p.outcome === "accepted" ? "Diterima" : "Perlu Ulang"}).</p>${button(`/belajar/setoran/${esc(p.submission_id)}`, "Lihat koreksi")}`),
+        wa: { template: "setoran_dikembalikan", params: [rawName] },
+      };
+    case "session_reminder":
+      return {
+        subject: "Pengingat sesi",
+        html: wrap(`<p>Sesi belajarmu dimulai ${p.when === "1h" ? "1 jam lagi" : "besok"}.</p>${button("/belajar", "Buka jadwal")}`),
+        wa: { template: p.when === "1h" ? "pengingat_sesi_1jam" : "pengingat_sesi_h1", params: [rawName] },
+      };
+    case "placement_result":
+    case "placement_result_guardian":
+      return {
+        subject: "Hasil tes penempatan",
+        html: wrap(`<p>Hasil tes penempatan sudah tersedia.</p>${button(template.endsWith("guardian") ? "/wali" : "/belajar/tes-penempatan", "Lihat rekomendasi level")}`),
+        wa: { template: "hasil_tes_penempatan", params: [rawName] },
+      };
+    case "payment_success":
+      return { subject: `Pembayaran ${esc(p.number)} berhasil`, html: wrap(`<p>Terima kasih, pembayaran Anda telah kami terima.</p>${button(`/belajar/transaksi/${esc(p.order_id)}`, "Lihat bukti bayar")}`) };
+    case "booking_new":
+      return { subject: "Booking privat baru", html: wrap(`<p>Ada booking sesi privat baru.</p>${button("/pengajar", "Buka dashboard")}`) };
+    case "assignment_new":
+      return { subject: "Tugas setoran baru", html: wrap(`<p>Pengajar memberi tugas setoran baru.</p>${button("/belajar", "Kerjakan setoran")}`) };
+    case "review_reminder":
+      return { subject: "Setoran mendekati tenggat koreksi", html: wrap(`<p>Ada setoran yang harus dikoreksi dalam 12 jam.</p>${button("/pengajar", "Buka antrian koreksi")}`) };
+    case "review_overdue":
+      return { subject: "Eskalasi: koreksi melewati SLA", html: wrap(`<p>Ada setoran yang melewati SLA koreksi.</p>${button("/musyrif", "Buka dashboard mutu")}`) };
+    case "certificate_issued":
+      return { subject: "Selamat! Syahadah level terbit", html: wrap(`<p>Barakallahu fiik, ${name}. Syahadah nomor ${esc(p.number)} telah terbit.</p>${button(`/sertifikat/${encodeURIComponent(String(p.number))}`, "Lihat syahadah")}`) };
+    case "exam_remedial":
+      return { subject: "Hasil ujian level & rencana perbaikan", html: wrap(`<p>Ujian level belum lulus. Rencana perbaikan dan jadwal ujian ulang tersedia.</p>${button("/belajar", "Lihat rencana")}`) };
+    case "class_not_met":
+      return { subject: "Kelas belum memenuhi kuota", html: wrap(`<p>Kelas yang Anda ikuti belum memenuhi kuota minimum. Admin akan menghubungi Anda untuk opsi penggabungan, jadwal ulang, atau refund.</p>`) };
+    case "ops_paid_but_full":
+      return { subject: "[OPS] Pembayaran masuk tetapi kelas penuh", html: wrap(`<p>Order ${esc(p.order_id)} perlu ditangani (pindah kelas atau refund).</p>`) };
+    case "safeguarding_new":
+      return { subject: "[SAFEGUARDING] Laporan baru", html: wrap(`<p>Ada laporan safeguarding baru yang perlu ditangani dalam 48 jam.</p>${button("/privasi/admin", "Buka antrian")}`) };
+    default:
+      return null;
+  }
+}

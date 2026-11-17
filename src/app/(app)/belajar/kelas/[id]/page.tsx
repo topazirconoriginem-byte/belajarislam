@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireViewer } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Badge, buttonClass, Card, Empty, PageHeader } from "@/components/ui";
+import { ProgressPanel, type Progress } from "@/components/progress";
+import { fmtDateTime, label } from "@/lib/format";
+
+export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[id]">) {
+  const { id } = await params;
+  const v = await requireViewer();
+  const sb = await createClient();
+  const { data: c } = await sb.from("classes").select("id, title, format, level_id, teacher_id, levels(number, title), teacher_profiles(display_name)").eq("id", id).maybeSingle();
+  if (!c) notFound();
+  const tz = v.profile.timezone;
+  const [{ data: sessions }, { data: att }, { data: modules }, { data: lp }, { data: asg }, { data: subs }, { data: mates }, { data: ann }, { data: prog }] = await Promise.all([
+    sb.from("sessions").select("id, start_at, status, topic, notes, assignment_note").eq("class_id", id).order("start_at"),
+    sb.from("attendance").select("session_id, status").eq("user_id", v.userId),
+    sb.from("modules").select("id, title, sort_order, lessons(id, title, kind, est_minutes, sort_order, is_required)").eq("level_id", c.level_id).eq("status", "published").order("sort_order"),
+    sb.from("lesson_progress").select("lesson_id, completed_at").eq("user_id", v.userId),
+    sb.from("assignments").select("id, title, instructions, due_at, is_exam").eq("class_id", id).order("due_at"),
+    sb.from("recitation_submissions").select("id, assignment_id, status, attempt").eq("user_id", v.userId).eq("class_id", id).neq("status", "draft").order("attempt", { ascending: false }),
+    sb.rpc("rpc_classmates", { p_class: id }),
+    sb.from("announcements").select("id, title, body, created_at").eq("class_id", id).order("created_at", { ascending: false }).limit(5),
+    sb.rpc("fn_class_progress", { p_class: id, p_learner: v.userId }),
+  ]);
+  const attBy = new Map((att ?? []).map((a) => [a.session_id, a.status]));
+  const done = new Set((lp ?? []).filter((x) => x.completed_at).map((x) => x.lesson_id));
+  const lvl = c.levels as unknown as { number: number; title: string };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={c.title} subtitle={<>Level {lvl.number} — {lvl.title} · {(c.teacher_profiles as unknown as { display_name: string })?.display_name}</>}
+        action={<Link href={`/pesan?pengajar=${c.teacher_id}`} className={buttonClass("secondary")}>Pesan ke pengajar</Link>} />
+
+      {ann?.map((a) => <Card key={a.id} className="bg-brand-soft"><b>{a.title}</b><p className="text-sm">{a.body}</p></Card>)}
+
+      {prog && <Card><ProgressPanel p={prog as Progress} /></Card>}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <h2 className="mb-3 font-semibold">Materi mandiri</h2>
+          {!modules?.length && <Empty>Materi segera tersedia.</Empty>}
+          {modules?.map((m) => (
+            <div key={m.id} className="mb-4">
+              <h3 className="text-sm font-semibold text-muted">{m.title}</h3>
+              <ul className="mt-1 divide-y divide-line">
+                {(m.lessons as { id: string; title: string; kind: string; est_minutes: number; sort_order: number }[]).sort((a, b) => a.sort_order - b.sort_order).map((l) => (
+                  <li key={l.id}><Link href={`/belajar/lesson/${l.id}?kelas=${id}`} className="flex items-center justify-between gap-2 py-2 text-sm hover:text-brand">
+                    <span>{done.has(l.id) ? "✓ " : "○ "}{l.title}</span><span className="text-xs text-muted">{l.kind} · {l.est_minutes} mnt</span>
+                  </Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Card>
+        <Card>
+          <h2 className="mb-3 font-semibold">Tugas setoran</h2>
+          {!asg?.length && <Empty>Belum ada tugas.</Empty>}
+          <ul className="space-y-3">
+            {asg?.map((a) => {
+              const s = subs?.find((x) => x.assignment_id === a.id);
+              return (
+                <li key={a.id} className="rounded-xl border border-line p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{a.title} {a.is_exam && <Badge tone="warn">Ujian</Badge>}</span>
+                    {s ? <Badge tone={s.status === "accepted" ? "ok" : s.status === "needs_redo" ? "danger" : "neutral"}>{label(s.status)}</Badge> : <Badge>Belum setor</Badge>}
+                  </div>
+                  {a.instructions && <p className="mt-1 text-sm text-muted">{a.instructions}</p>}
+                  {a.due_at && <p className="text-xs text-muted">Tenggat {fmtDateTime(a.due_at, tz)}</p>}
+                  <div className="mt-2 flex gap-2">
+                    {(!s || s.status === "needs_redo") && <Link href={`/belajar/setoran/baru?kelas=${id}&tugas=${a.id}`} className={buttonClass("primary")}>{s ? "Rekam ulang" : "Setor"}</Link>}
+                    {s && <Link href={`/belajar/setoran/${s.id}`} className={buttonClass("secondary")}>Lihat</Link>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href={`/belajar/setoran/baru?kelas=${id}`} className="mt-3 inline-block text-sm text-brand underline">+ Setoran bebas (maks. 3/minggu)</Link>
+        </Card>
+      </div>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">Jadwal & presensi</h2>
+        <ul className="divide-y divide-line text-sm">
+          {sessions?.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>{fmtDateTime(s.start_at, tz)}{s.topic && ` · ${s.topic}`}</span>
+              <span className="flex items-center gap-2">
+                {attBy.get(s.id) ? <Badge tone={["present", "late"].includes(attBy.get(s.id)!) ? "ok" : "warn"}>{label(attBy.get(s.id))}</Badge> : <Badge>{label(s.status)}</Badge>}
+                {s.status === "scheduled" && <a href={`/api/sesi/${s.id}/masuk`} className="font-semibold text-brand">Masuk</a>}
+              </span>
+              {s.notes && <p className="w-full text-xs text-muted">Catatan: {s.notes}</p>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      {c.format === "group" && (
+        <Card>
+          <h2 className="font-semibold">Teman sekelas</h2>
+          {/* §11.2: hanya nama depan */}
+          <p className="mt-2 text-sm">{(mates as { first_name: string }[] | null)?.map((m) => m.first_name).join(", ")}</p>
+        </Card>
+      )}
+    </div>
+  );
+}

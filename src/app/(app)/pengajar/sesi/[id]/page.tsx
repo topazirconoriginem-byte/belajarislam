@@ -1,0 +1,87 @@
+import { notFound } from "next/navigation";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { fmtDateTime, label } from "@/lib/format";
+import { completeSession, createAssignment, markAttendance, setMeetingLink } from "../../actions";
+
+const OPTS = ["present", "late", "excused", "absent"] as const;
+
+/** FR-LIVE-05/07: presensi ditandai pengajar + catatan sesi + tugas setoran. */
+export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id]">) {
+  const { id } = await params;
+  const v = await requireRole("teacher", "admin");
+  const sb = await createClient();
+  const { data: s } = await sb.from("sessions").select("id, class_id, start_at, end_at, status, notes, assignment_note, classes(title, segment)").eq("id", id).maybeSingle();
+  if (!s) notFound();
+  const [{ data: members }, { data: att }] = await Promise.all([
+    sb.from("class_members").select("user_id, profiles:user_id(full_name)").eq("class_id", s.class_id).in("status", ["active", "completed"]),
+    sb.from("attendance").select("user_id, status").eq("session_id", id),
+  ]);
+  const attBy = new Map((att ?? []).map((a) => [a.user_id, a.status]));
+  const cls = s.classes as unknown as { title: string; segment: string };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <PageHeader title={cls.title} subtitle={`${fmtDateTime(s.start_at, v.profile.timezone)} · ${label(s.status)}`} />
+      {cls.segment === "minor" && <Notice tone="warn">Kelas remaja: waiting room wajib aktif, share layar hanya host, chat privat peserta nonaktif. Jangan bertukar kontak pribadi.</Notice>}
+      <Card>
+        <h2 className="mb-2 font-semibold">Link meeting</h2>
+        <p className="mb-2 text-xs text-muted">Link tidak pernah ditampilkan ke peserta; mereka masuk lewat tombol &quot;Masuk Kelas&quot; yang tercatat.</p>
+        <ActionForm action={setMeetingLink} className="space-y-2">
+          <input type="hidden" name="session_id" value={id} />
+          <input name="join_url" type="url" required placeholder="https://zoom.us/j/..." className={inputClass} />
+          <input name="host_url" type="url" placeholder="Link host (opsional)" className={inputClass} />
+          <SubmitButton variant="secondary">Simpan link</SubmitButton>
+        </ActionForm>
+      </Card>
+      <Card>
+        <h2 className="mb-3 font-semibold">Presensi</h2>
+        <ActionForm action={markAttendance}>
+          <input type="hidden" name="session_id" value={id} />
+          <ul className="divide-y divide-line">
+            {members?.map((m) => (
+              <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-sm font-medium">{(m.profiles as unknown as { full_name: string }).full_name}</span>
+                <div className="flex gap-1">
+                  {OPTS.map((o) => (
+                    <label key={o} className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-xs has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
+                      <input type="radio" name={`att:${m.user_id}`} value={o} defaultChecked={attBy.get(m.user_id) === o} required /> {label(o)}
+                    </label>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <SubmitButton>Simpan presensi</SubmitButton>
+        </ActionForm>
+      </Card>
+      {s.status === "scheduled" && (
+        <Card>
+          <h2 className="mb-3 font-semibold">Tutup sesi</h2>
+          <ActionForm action={completeSession}>
+            <input type="hidden" name="session_id" value={id} />
+            <Field label="Materi yang dibahas"><textarea name="notes" required rows={3} className={`${inputClass} py-2`} /></Field>
+            <Field label="Penjelasan tugas setoran"><textarea name="assignment_note" rows={2} className={`${inputClass} py-2`} /></Field>
+            <SubmitButton>Selesaikan sesi</SubmitButton>
+          </ActionForm>
+        </Card>
+      )}
+      {s.notes && <Card><h2 className="font-semibold">Catatan sesi</h2><p className="text-sm">{s.notes}</p></Card>}
+      <Card>
+        <h2 className="mb-3 font-semibold">Beri tugas setoran</h2>
+        <ActionForm action={createAssignment}>
+          <input type="hidden" name="class_id" value={s.class_id} /><input type="hidden" name="session_id" value={id} />
+          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Mis. QS Al-Mulk 1–5" /></Field>
+          <Field label="Instruksi"><textarea name="instructions" rows={2} className={`${inputClass} py-2`} /></Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Tenggat"><input name="due_at" type="datetime-local" className={inputClass} /></Field>
+            <Field label="Durasi maks (menit)"><input name="max_minutes" type="number" min={1} max={15} defaultValue={5} className={inputClass} /></Field>
+          </div>
+          <SubmitButton variant="secondary">Kirim tugas</SubmitButton>
+        </ActionForm>
+      </Card>
+    </div>
+  );
+}

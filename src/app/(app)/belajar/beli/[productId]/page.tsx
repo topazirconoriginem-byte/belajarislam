@@ -1,0 +1,54 @@
+import { notFound } from "next/navigation";
+import { requireViewer, hasRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { idr } from "@/lib/format";
+import { checkout } from "../../actions";
+
+/** Checkout. Remaja tidak dapat membayar sendiri — wali yang membayar (FR-PAY-05). */
+export default async function BeliPage({ params, searchParams }: PageProps<"/belajar/beli/[productId]">) {
+  const { productId } = await params;
+  const sp = await searchParams;
+  const v = await requireViewer();
+  const sb = await createClient();
+  const { data: p } = await sb.from("products").select("id, kind, name, description, credits, validity_days, price_idr").eq("id", productId).eq("active", true).maybeSingle();
+  if (!p) notFound();
+  const classId = typeof sp.kelas === "string" ? sp.kelas : "";
+  const { data: cls } = classId ? await sb.from("classes").select("title").eq("id", classId).maybeSingle() : { data: null };
+  const { data: minors } = hasRole(v, "guardian")
+    ? await sb.from("guardian_links").select("minor_user_id, profiles:minor_user_id(full_name, status)").eq("guardian_user_id", v.userId).eq("status", "active")
+    : { data: [] };
+  const isMinor = v.profile.account_type === "minor";
+
+  return (
+    <div className="mx-auto max-w-lg space-y-4">
+      <PageHeader title="Pembayaran" />
+      <Card>
+        <h2 className="font-semibold">{p.name}</h2>
+        {cls && <p className="text-sm text-muted">{cls.title}</p>}
+        {p.credits && <p className="text-sm text-muted">{p.credits} sesi privat · berlaku {p.validity_days ?? 90} hari</p>}
+        <p className="mt-2 text-2xl font-bold">{idr(p.price_idr)}</p>
+      </Card>
+      {isMinor ? (
+        <Notice tone="warn">Pembayaran untuk peserta remaja dilakukan oleh orang tua/wali dari Portal Wali. Minta wali membuka tautan program ini.</Notice>
+      ) : (
+        <ActionForm action={checkout}>
+          <input type="hidden" name="product_id" value={p.id} />
+          <input type="hidden" name="class_id" value={classId} />
+          {!!minors?.length && (
+            <Field label="Untuk siapa?">
+              <select name="beneficiary_id" defaultValue={typeof sp.peserta === "string" ? sp.peserta : ""} className={inputClass}>
+                {hasRole(v, "learner") && <option value={v.userId}>Saya sendiri</option>}
+                {minors.map((m) => <option key={m.minor_user_id} value={m.minor_user_id}>{(m.profiles as unknown as { full_name: string }).full_name} (remaja)</option>)}
+              </select>
+            </Field>
+          )}
+          <Field label="Kode promo (opsional)"><input name="promo" className={inputClass} autoComplete="off" /></Field>
+          <p className="text-xs text-muted">Pembayaran via QRIS, Virtual Account, atau e-wallet melalui payment gateway berizin. Kursi kelas ditahan 30 menit selama pembayaran diproses.</p>
+          <SubmitButton className="w-full">Lanjut bayar</SubmitButton>
+        </ActionForm>
+      )}
+    </div>
+  );
+}

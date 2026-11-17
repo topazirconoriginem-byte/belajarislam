@@ -1,0 +1,11 @@
+{
+  "name": "Nahwa Institute",
+  "short_name": "Nahwa",
+  "description": "Belajar ngaji dari nol, tanpa malu.",
+  "start_url": "/belajar",
+  "display": "standalone",
+  "background_color": "#f7f6f1",
+  "theme_color": "#0f5c4a",
+  "lang": "id",
+  "icons": [{ "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+}

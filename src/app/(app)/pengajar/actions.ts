@@ -1,0 +1,125 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/auth";
+import { friendlyError, type ActionState } from "@/lib/errors";
+
+const rpc = async (fn: string, args: Record<string, unknown>, path?: string): Promise<ActionState> => {
+  const sb = await createClient();
+  const { error } = await sb.rpc(fn, args);
+  if (error) return { error: friendlyError(error) };
+  if (path) revalidatePath(path);
+  return { ok: true, message: "Tersimpan." };
+};
+
+export async function markAttendance(_: ActionState, fd: FormData): Promise<ActionState> {
+  const session = String(fd.get("session_id"));
+  const sb = await createClient();
+  for (const [k, val] of fd.entries()) {
+    if (!k.startsWith("att:")) continue;
+    const { error } = await sb.rpc("rpc_mark_attendance", { p_session: session, p_user: k.slice(4), p_status: String(val) });
+    if (error) return { error: friendlyError(error) };
+  }
+  revalidatePath(`/pengajar/sesi/${session}`);
+  return { ok: true, message: "Presensi tersimpan." };
+}
+
+export async function completeSession(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_complete_session", { p_session: String(fd.get("session_id")), p_notes: String(fd.get("notes") ?? ""), p_assignment_note: String(fd.get("assignment_note") ?? "") || null }, `/pengajar/sesi/${fd.get("session_id")}`);
+}
+
+export async function setMeetingLink(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_set_meeting_link", { p_session: String(fd.get("session_id")), p_join_url: String(fd.get("join_url")), p_host_url: String(fd.get("host_url") ?? "") || null }, `/pengajar/sesi/${fd.get("session_id")}`);
+}
+
+export async function createAssignment(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_create_assignment", {
+    p_class: String(fd.get("class_id")), p_title: String(fd.get("title")), p_instructions: String(fd.get("instructions") ?? ""),
+    p_due: fd.get("due_at") ? new Date(String(fd.get("due_at"))).toISOString() : null,
+    p_session: (fd.get("session_id") as string) || null, p_max_seconds: Number(fd.get("max_minutes") ?? 5) * 60,
+  }, "/pengajar");
+}
+
+export async function postAnnouncement(_: ActionState, fd: FormData): Promise<ActionState> {
+  const v = await requireRole("teacher", "admin");
+  const sb = await createClient();
+  const { error } = await sb.from("announcements").insert({ class_id: String(fd.get("class_id")), author_id: v.userId, title: String(fd.get("title")), body: String(fd.get("body")) });
+  if (error) return { error: friendlyError(error) };
+  return { ok: true, message: "Pengumuman terkirim." };
+}
+
+/** FR-STR-07: skor rubrik per kompetensi, komentar bertanda waktu, balasan audio, status akhir. */
+export async function reviewSubmission(input: {
+  submissionId: string; outcome: "accepted" | "needs_redo"; summary: string;
+  scores: Record<string, number>; annotations: { timestamp_ms: number; comment?: string; audio_path?: string }[];
+}): Promise<string | undefined> {
+  const sb = await createClient();
+  const { error } = await sb.rpc("rpc_review_submission", {
+    p_submission: input.submissionId, p_outcome: input.outcome, p_summary: input.summary, p_scores: input.scores, p_annotations: input.annotations,
+  });
+  if (error) return friendlyError(error);
+  revalidatePath("/pengajar");
+}
+
+export async function scorePlacement(_: ActionState, fd: FormData): Promise<ActionState> {
+  const scores: Record<string, number> = {};
+  for (const [k, val] of fd.entries()) if (k.startsWith("score:") && val) scores[k.slice(6)] = Number(val);
+  const r = await rpc("rpc_score_placement", { p_test: String(fd.get("test_id")), p_level: String(fd.get("level_id")), p_scores: scores, p_notes: String(fd.get("notes") ?? "") });
+  if (r?.error) return r;
+  redirect("/pengajar?ok=placement");
+}
+
+export async function assignExam(_: ActionState, fd: FormData): Promise<ActionState> {
+  const learners = fd.getAll("learner").map(String);
+  if (!learners.length) return { error: "Pilih peserta" };
+  return rpc("rpc_assign_level_exam", { p_class: String(fd.get("class_id")), p_learners: learners, p_due: new Date(String(fd.get("due_at"))).toISOString(), p_instructions: String(fd.get("instructions") ?? "") }, `/pengajar/kelas/${fd.get("class_id")}`);
+}
+
+export async function addTeacherNote(_: ActionState, fd: FormData): Promise<ActionState> {
+  const v = await requireRole("teacher");
+  const sb = await createClient();
+  const { error } = await sb.from("teacher_notes").insert({
+    teacher_id: v.userId, learner_id: String(fd.get("learner_id")), class_id: String(fd.get("class_id")),
+    body: String(fd.get("body")), shared_with_guardian: fd.get("shared") === "on",
+  });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/pengajar/kelas/${fd.get("class_id")}`);
+  return { ok: true, message: "Catatan tersimpan." };
+}
+
+export async function addAvailability(_: ActionState, fd: FormData): Promise<ActionState> {
+  const v = await requireRole("teacher");
+  const sb = await createClient();
+  const { error } = await sb.from("teacher_availability").insert({
+    teacher_id: v.userId, weekday: Number(fd.get("weekday")), start_time: String(fd.get("start_time")), end_time: String(fd.get("end_time")), timezone: v.profile.timezone,
+  });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/pengajar/ketersediaan");
+  return { ok: true, message: "Slot ditambahkan." };
+}
+
+export async function removeAvailability(fd: FormData) {
+  const sb = await createClient();
+  await sb.from("teacher_availability").delete().eq("id", String(fd.get("id")));
+  revalidatePath("/pengajar/ketersediaan");
+}
+
+export async function addTimeOff(_: ActionState, fd: FormData): Promise<ActionState> {
+  const v = await requireRole("teacher");
+  const sb = await createClient();
+  const from = new Date(String(fd.get("from"))).toISOString();
+  const to = new Date(String(fd.get("to"))).toISOString();
+  const { error } = await sb.from("teacher_time_off").insert({ teacher_id: v.userId, period: `[${from},${to})`, reason: String(fd.get("reason") ?? "") || null });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/pengajar/ketersediaan");
+  return { ok: true, message: "Cuti dicatat." };
+}
+
+export async function honorReview(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_honor_transition", { p_statement: String(fd.get("statement_id")), p_to: String(fd.get("to")), p_note: String(fd.get("note") ?? "") || null }, "/pengajar/honor");
+}
+
+export async function cancelAsTeacher(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_cancel_booking", { p_booking: String(fd.get("booking_id")), p_reason: String(fd.get("reason") ?? "Dibatalkan pengajar") }, "/pengajar");
+}

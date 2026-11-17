@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Font Arab: ganti --font-quran dengan font Mushaf Standar Indonesia (LPMQ Isep Misbah)
+ * setelah lisensi/izin dari LPMQ dikonfirmasi (PRD §13.1, L6). Letakkan berkas di /public/fonts.
+ */
+@font-face {
+  font-family: "LPMQ";
+  src: url("/fonts/LPMQ-IsepMisbah.woff2") format("woff2");
+  font-display: swap;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --bg: #f7f6f1;
+  --surface: #ffffff;
+  --ink: #1b2622;
+  --muted: #5d6b66;
+  --line: #e2e0d6;
+  --brand: #0f5c4a;
+  --brand-ink: #ffffff;
+  --brand-soft: #e3efe9;
+  --accent: #b7791f;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #157f3c;
+  --ok-soft: #e6f4ea;
+  --warn-soft: #fff4dc;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #101614;
+    --surface: #18201d;
+    --ink: #e8eeeb;
+    --muted: #9aa8a2;
+    --line: #2a3531;
+    --brand: #4fb393;
+    --brand-ink: #0c1310;
+    --brand-soft: #1d2f29;
+    --accent: #e0a54a;
+    --danger: #f97066;
+    --danger-soft: #3a1d1b;
+    --ok: #4ade80;
+    --ok-soft: #173023;
+    --warn-soft: #382b12;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-quran: "LPMQ", var(--font-naskh), "Amiri Quran", serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Teks Al-Qur'an: RTL, ukuran dapat diatur (FR-LRN-05, §14 aksesibilitas) */
+.quran {
+  font-family: var(--font-quran);
+  direction: rtl;
+  text-align: right;
+  line-height: 2.4;
+  font-size: calc(1.75rem * var(--quran-scale, 1));
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }

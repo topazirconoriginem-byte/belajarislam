@@ -1,0 +1,138 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
+import { friendlyError, type ActionState } from "@/lib/errors";
+import { ageFromYm } from "@/lib/format";
+import { getViewer, homeFor } from "@/lib/auth";
+import { PRIVACY_VERSION as CURRENT_PRIVACY_VERSION } from "@/lib/constants";
+
+
+const signUpSchema = z.object({
+  full_name: z.string().trim().min(2, "Nama minimal 2 huruf").max(120),
+  email: z.email("Email tidak valid"),
+  password: z.string().min(10, "Kata sandi minimal 10 karakter"),
+  birth_ym: z.string().regex(/^\d{4}-\d{2}$/, "Isi tahun & bulan lahir"),
+  learning_group: z.enum(["ikhwan", "akhwat"], { message: "Pilih kelompok belajar" }),
+  flow: z.enum(["adult", "guardian"]),
+  privacy: z.literal("on", { message: "Setujui Pemberitahuan Privasi & Syarat Ketentuan" }),
+});
+
+export async function signUp(_: ActionState, fd: FormData): Promise<ActionState> {
+  const parsed = signUpSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const age = ageFromYm(d.birth_ym);
+  // FR-ACC-02: <13 ditolak dengan pesan ramah (juga ditegakkan di database)
+  if (age == null || age < 13) return { error: "Mohon maaf, layanan Nahwa Institute saat ini untuk usia 13 tahun ke atas." };
+  if (d.flow === "guardian" && age < 18) return { error: "Akun wali harus berusia 18 tahun ke atas." };
+  const flow = d.flow === "guardian" ? "guardian" : age < 18 ? "teen" : "adult";
+
+  const sb = await createClient();
+  const { error } = await sb.auth.signUp({
+    email: d.email,
+    password: d.password,
+    options: {
+      emailRedirectTo: `${env.siteUrl()}/auth/callback?next=/onboarding`,
+      data: { full_name: d.full_name, birth_ym: d.birth_ym, learning_group: d.learning_group, flow, privacy_version: CURRENT_PRIVACY_VERSION },
+    },
+  });
+  if (error) return { error: friendlyError(error) };
+  return {
+    ok: true,
+    message:
+      flow === "teen"
+        ? "Cek email untuk verifikasi. Setelah masuk, kirim permintaan persetujuan ke orang tua/wali — akunmu aktif setelah wali menyetujui."
+        : "Cek email untuk verifikasi akun, lalu masuk.",
+  };
+}
+
+export async function signIn(_: ActionState, fd: FormData): Promise<ActionState> {
+  const email = String(fd.get("email") ?? "");
+  const password = String(fd.get("password") ?? "");
+  const sb = await createClient();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return { error: "Email atau kata sandi salah, atau email belum diverifikasi." };
+  const next = String(fd.get("next") ?? "");
+  const v = await getViewer();
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : v ? homeFor(v) : "/belajar");
+}
+
+export async function signInWithGoogle(fd: FormData) {
+  const sb = await createClient();
+  const next = String(fd.get("next") ?? "/onboarding");
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${env.siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+  });
+  if (error || !data.url) redirect("/masuk?err=google");
+  redirect(data.url);
+}
+
+export async function signOut() {
+  const sb = await createClient();
+  await sb.auth.signOut({ scope: "local" });
+  redirect("/");
+}
+
+/** FR-ACC-08: logout semua perangkat. */
+export async function signOutEverywhere() {
+  const sb = await createClient();
+  await sb.auth.signOut({ scope: "global" });
+  redirect("/masuk");
+}
+
+export async function requestPasswordReset(_: ActionState, fd: FormData): Promise<ActionState> {
+  const sb = await createClient();
+  await sb.auth.resetPasswordForEmail(String(fd.get("email") ?? ""), { redirectTo: `${env.siteUrl()}/auth/callback?next=/atur-sandi` });
+  return { ok: true, message: "Jika email terdaftar, tautan atur ulang kata sandi telah dikirim." };
+}
+
+export async function updatePassword(_: ActionState, fd: FormData): Promise<ActionState> {
+  const pw = String(fd.get("password") ?? "");
+  if (pw.length < 10) return { error: "Kata sandi minimal 10 karakter" };
+  const sb = await createClient();
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) return { error: friendlyError(error) };
+  return { ok: true, message: "Kata sandi diperbarui." };
+}
+
+const onboardingSchema = z.object({
+  full_name: z.string().trim().min(2).max(120),
+  birth_ym: z.string().regex(/^\d{4}-\d{2}$/, "Isi tahun & bulan lahir"),
+  learning_group: z.enum(["ikhwan", "akhwat"], { message: "Pilih kelompok belajar" }),
+  timezone: z.string().default("Asia/Jakarta"),
+  as_guardian: z.string().optional(),
+  privacy: z.literal("on", { message: "Setujui Pemberitahuan Privasi & Syarat Ketentuan" }),
+});
+
+export async function completeOnboarding(_: ActionState, fd: FormData): Promise<ActionState> {
+  const parsed = onboardingSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const age = ageFromYm(d.birth_ym);
+  if (age == null || age < 13) return { error: "Mohon maaf, layanan ini untuk usia 13 tahun ke atas." };
+  const sb = await createClient();
+  const { error } = await sb.rpc("rpc_complete_onboarding", {
+    p_full_name: d.full_name, p_birth_ym: d.birth_ym, p_learning_group: d.learning_group,
+    p_timezone: d.timezone, p_as_guardian: d.as_guardian === "on",
+  });
+  if (error) return { error: friendlyError(error) };
+  await recordBaseConsents(sb);
+  redirect(age < 18 ? "/belajar/persetujuan-wali" : d.as_guardian === "on" ? "/wali" : "/belajar");
+}
+
+async function recordBaseConsents(sb: Awaited<ReturnType<typeof createClient>>) {
+  // Acknowledgement Privacy Notice & S&K berversi (§12.2)
+  await sb.rpc("rpc_record_consent", { p_kind: "privacy_notice", p_version: CURRENT_PRIVACY_VERSION, p_granted: true });
+  await sb.rpc("rpc_record_consent", { p_kind: "terms", p_version: CURRENT_PRIVACY_VERSION, p_granted: true });
+}
+
+/** Dipanggil setelah verifikasi email untuk mencatat acknowledgement saat pendaftaran. */
+export async function acknowledgePrivacyAfterSignup() {
+  const sb = await createClient();
+  await recordBaseConsents(sb);
+  const v = await getViewer();
+  redirect(!v ? "/masuk" : v.profile.status === "pending_guardian" ? "/belajar/persetujuan-wali" : homeFor(v));
+}

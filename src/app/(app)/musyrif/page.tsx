@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Badge, Card, Empty, Field, inputClass, PageHeader, Stat, Table, td } from "@/components/ui";
+import { fmtDateTime } from "@/lib/format";
+import { decideExam, qaReview, reviewLesson } from "./actions";
+
+type Ops = {
+  fill_rate: number | null; not_met_pct: number | null; review_sla_pct: number | null; overdue_reviews: number;
+  teacher_sla: { teacher: string; user_id: string; reviewed_30d: number; sla_pct: number | null; overdue: number; satisfaction: number | null }[];
+};
+
+/** §6.5 / FR-QA-01: SLA koreksi per pengajar, eskalasi, persetujuan ujian, sampel QA, review konten. */
+export default async function MusyrifPage() {
+  const v = await requireRole("musyrif");
+  const sb = await createClient();
+  const tz = v.profile.timezone;
+  const [{ data: ops }, { data: overdue }, { data: exams }, { data: sample }, { data: lessons }] = await Promise.all([
+    sb.rpc("rpc_report_operations"),
+    sb.from("recitation_submissions").select("id, due_review_at, profiles:user_id(full_name), classes(title, teacher_id)").eq("status", "submitted").lt("due_review_at", new Date().toISOString()).order("due_review_at").limit(20),
+    sb.from("level_exams").select("id, scored_by, scored_at, attempt, submission_id, profiles:learner_id(full_name), classes(title)").eq("status", "scored").order("scored_at"),
+    sb.from("recitation_reviews").select("id, submission_id, reviewer_id, outcome, summary, reviewed_at, recitation_submissions(classes(title))").order("reviewed_at", { ascending: false }).limit(40),
+    sb.from("lessons").select("id, title, musyrif_reviewed_by, modules(title, levels(number))").eq("status", "in_review"),
+  ]);
+  const o = ops as Ops | null;
+  // FR-QA-02: sampel acak ±5% (minimal 1) dari koreksi terbaru untuk ditinjau
+  const picks = (sample ?? []).filter((_, i) => (i * 7919) % 20 === 0).slice(0, 5);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Dashboard Mutu" />
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Stat label="Koreksi dalam SLA (30h)" value={o?.review_sla_pct != null ? `${o.review_sla_pct}%` : "–"} hint="Target ≥90%" />
+        <Stat label="Lewat SLA saat ini" value={o?.overdue_reviews ?? 0} />
+        <Stat label="Fill rate kelas" value={o?.fill_rate != null ? `${o.fill_rate}%` : "–"} />
+        <Stat label="Ujian menunggu" value={exams?.length ?? 0} />
+      </div>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">SLA per pengajar</h2>
+        <Table head={["Pengajar", "Dikoreksi 30h", "Dalam SLA", "Terlambat", "Kepuasan"]}>
+          {o?.teacher_sla.map((t) => (
+            <tr key={t.user_id}><td className={td}>{t.teacher}</td><td className={td}>{t.reviewed_30d}</td><td className={td}>{t.sla_pct ?? "–"}%</td>
+              <td className={td}>{t.overdue > 0 ? <Badge tone="danger">{t.overdue}</Badge> : 0}</td><td className={td}>{t.satisfaction ?? "–"}</td></tr>
+          ))}
+        </Table>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">Eskalasi: setoran lewat SLA</h2>
+        {!overdue?.length ? <Empty>Tidak ada.</Empty> : <ul className="divide-y divide-line text-sm">{overdue.map((s) => (
+          <li key={s.id} className="flex justify-between py-2"><Link href={`/pengajar/koreksi/${s.id}`} className="text-brand underline">{(s.profiles as unknown as { full_name: string }).full_name} · {(s.classes as unknown as { title: string }).title}</Link><span className="text-danger">{fmtDateTime(s.due_review_at!, tz)}</span></li>
+        ))}</ul>}
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">Persetujuan ujian level</h2>
+        {!exams?.length ? <Empty>Tidak ada ujian menunggu persetujuan.</Empty> : exams.map((e) => (
+          <div key={e.id} className="mb-3 rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span><b>{(e.profiles as unknown as { full_name: string }).full_name}</b> · {(e.classes as unknown as { title: string }).title} · percobaan {e.attempt}</span>
+              {e.submission_id && <Link href={`/pengajar/koreksi/${e.submission_id}`} className="text-brand underline">Dengar & lihat skor</Link>}
+            </div>
+            {e.scored_by === v.userId ? <p className="mt-2 text-xs text-muted">Anda penilai ujian ini — persetujuan oleh musyrif lain.</p> : (
+              <ActionForm action={decideExam} className="mt-2 space-y-2">
+                <input type="hidden" name="exam_id" value={e.id} />
+                <textarea name="remedial_plan" rows={2} placeholder="Rencana perbaikan (bila belum lulus)" className={`${inputClass} py-2`} />
+                <Field label="Jadwal ujian ulang (bila belum lulus)"><input name="retake_at" type="datetime-local" className={inputClass} /></Field>
+                <div className="flex gap-2">
+                  <button name="approve" value="1" className="min-h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-ink">Setujui (cek aturan kelulusan)</button>
+                  <button name="approve" value="0" className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold">Belum lulus</button>
+                </div>
+              </ActionForm>
+            )}
+          </div>
+        ))}
+        <p className="text-xs text-muted">Lulus bila: kehadiran ≥75%, setoran wajib ≥80%, semua kompetensi wajib di ujian ≥3, dan disetujui musyrif (§8.3).</p>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">Sampel acak koreksi (QA)</h2>
+        {picks.map((r) => (
+          <ActionForm key={r.id} action={qaReview} className="mb-3 space-y-2 rounded-xl border border-line p-3">
+            <p className="text-sm"><Link href={`/belajar/setoran/${r.submission_id}`} className="text-brand underline">Setoran</Link> · {(r.recitation_submissions as unknown as { classes: { title: string } }).classes.title} · {r.outcome} — “{r.summary}”</p>
+            <input type="hidden" name="teacher_id" value={r.reviewer_id} /><input type="hidden" name="submission_id" value={r.submission_id} />
+            <div className="flex flex-wrap gap-2">
+              <select name="verdict" className={`${inputClass} max-w-xs`}><option value="sesuai">Sesuai</option><option value="perlu_perbaikan">Perlu perbaikan</option><option value="tidak_sesuai">Tidak sesuai</option></select>
+              <input name="feedback" placeholder="Umpan balik ke pengajar" className={inputClass} />
+              <SubmitButton variant="secondary">Simpan</SubmitButton>
+            </div>
+          </ActionForm>
+        ))}
+        {!picks.length && <Empty>Belum ada koreksi untuk disampel.</Empty>}
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 font-semibold">Review materi</h2>
+        {!lessons?.length ? <Empty>Tidak ada materi menunggu review.</Empty> : lessons.map((l) => (
+          <ActionForm key={l.id} action={reviewLesson} className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+            <input type="hidden" name="lesson_id" value={l.id} />
+            <span className="flex-1">{l.title} <span className="text-muted">· {(l.modules as unknown as { title: string }).title}</span> {l.musyrif_reviewed_by && <Badge tone="ok">Musyrif ✓</Badge>}</span>
+            {!l.musyrif_reviewed_by && <button name="action" value="musyrif_ok" className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-brand-ink">Setujui (musyrif)</button>}
+            <button name="action" value="reject" className="rounded-lg border border-line px-3 py-1.5">Kembalikan</button>
+          </ActionForm>
+        ))}
+      </Card>
+    </div>
+  );
+}

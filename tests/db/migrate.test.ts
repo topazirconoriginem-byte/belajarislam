@@ -8,3 +8,19 @@ describe("migrasi", () => {
     expect(r.rows[0].n).toBeGreaterThan(40);
   });
 });
+
+describe("seed", () => {
+  it("seed.sql berjalan & idempoten", async () => {
+    const { readFileSync } = await import("node:fs");
+    const db = await createDb();
+    const seed = readFileSync("supabase/seed.sql", "utf8");
+    await db.exec(seed);
+    await db.exec(seed);
+    const r = await db.query<{ n: number }>(`select count(*)::int n from levels`);
+    expect(r.rows[0].n).toBe(5);
+    const p = await db.query<{ n: number }>(`select count(*)::int n from products`);
+    expect(p.rows[0].n).toBe(3);
+    const pp = await db.query<{ n: number }>(`select count(*)::int n from placement_passages`);
+    expect(pp.rows[0].n).toBe(5);
+  });
+});

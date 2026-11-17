@@ -1,0 +1,31 @@
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+/**
+ * FR-PUB-05: dokumen kebijakan. Isi resmi & berversi disimpan di tabel policy_documents
+ * (diisi tim legal — checklist L3). Teks bawaan di bawah adalah ringkasan sementara.
+ */
+const MAP: Record<string, { kind: string; title: string; fallback: string }> = {
+  privasi: { kind: "privacy_notice", title: "Pemberitahuan Privasi", fallback: "Kami mengumpulkan nama, email, WhatsApp (opsional untuk dewasa, wajib untuk wali), tahun & bulan lahir, kelompok belajar (hanya untuk penugasan pengajar & kelas), rekaman setoran, skor, catatan, dan data transaksi. Kami tidak mengumpulkan NIK, alamat lengkap, foto, lokasi presisi, atau data kesehatan. Data remaja diproses dengan persetujuan orang tua/wali (UU PDP Pasal 25). Anda dapat meminta akses, koreksi, penghapusan, atau mencabut persetujuan melalui Pusat Privasi." },
+  syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: "Layanan untuk usia 13 tahun ke atas. Peserta 13–17 tahun wajib dengan persetujuan wali. Kontak dengan pengajar hanya melalui platform." },
+  refund: { kind: "terms", title: "Kebijakan Pembatalan & Refund", fallback: "Privat: pembatalan ≥12 jam sebelum sesi mengembalikan kredit; <12 jam atau tidak hadir, kredit hangus. Pengajar membatalkan: kredit kembali. Kelas kelompok yang tidak memenuhi kuota: penggabungan, jadwal ulang, atau refund penuh." },
+  safeguarding: { kind: "terms", title: "Kode Etik & Safeguarding", fallback: "Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta remaja. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran melalui menu Laporan Safeguarding — ditangani petugas khusus dalam 48 jam." },
+  kontak: { kind: "terms", title: "Kontak", fallback: "Layanan pelanggan: gunakan tombol Konsultasi via WhatsApp atau email ke admin. Laporan safeguarding: menu khusus di akun Anda." },
+};
+
+export default async function KebijakanPage({ params }: PageProps<"/kebijakan/[slug]">) {
+  const { slug } = await params;
+  const meta = MAP[slug];
+  if (!meta) notFound();
+  const sb = await createClient();
+  const { data: doc } = slug === "privasi" || slug === "syarat"
+    ? await sb.from("policy_documents").select("title, version, body_md, published_at").eq("kind", meta.kind).not("published_at", "is", null).order("published_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  return (
+    <article className="mx-auto max-w-3xl px-4 py-10">
+      <h1 className="text-3xl font-bold">{doc?.title ?? meta.title}</h1>
+      {doc && <p className="mt-1 text-sm text-muted">Versi {doc.version}</p>}
+      <div className="mt-6 whitespace-pre-line leading-relaxed">{doc?.body_md ?? meta.fallback}</div>
+    </article>
+  );
+}
