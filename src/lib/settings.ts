@@ -1,0 +1,14 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/** Baca daftar angka dari policy_settings (mis. pilihan durasi sesi), dengan fallback aman. */
+export async function settingNumbers(sb: SupabaseClient, key: string, fallback: number[]): Promise<number[]> {
+  const { data } = await sb.from("policy_settings").select("value").eq("key", key).maybeSingle();
+  const v = data?.value;
+  return Array.isArray(v) && v.every((n) => typeof n === "number") && v.length ? (v as number[]) : fallback;
+}
+
+/** Penjelasan bahasa awam per kompetensi rubrik (competencies.description), keyed by id. */
+export async function competencyDescriptions(sb: SupabaseClient): Promise<Record<string, string>> {
+  const { data } = await sb.from("competencies").select("id, description");
+  return Object.fromEntries((data ?? []).filter((c) => c.description).map((c) => [c.id, c.description as string]));
+}

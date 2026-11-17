@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, buttonClass, Card, Empty, Notice, PageHeader } from "@/components/ui";
-import { ProgressPanel, type Progress } from "@/components/progress";
-import { fmtDateTime, label } from "@/lib/format";
+import { Badge, buttonClass, Card, Empty, Meter, Notice, PageHeader } from "@/components/ui";
+import { type Progress } from "@/components/progress";
+import { PrimaryAction, type Primary } from "@/components/primary-action";
+import { fmtDateTime, nowMs } from "@/lib/format";
 import { redirect } from "next/navigation";
 
 /** FR-LRN-01 / FR-PRG-02: level saya, apa berikutnya, kapan sesi berikutnya, kompetensi yang perlu diperbaiki. */
@@ -40,6 +41,19 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   const next = sessions?.[0];
   const pl = placement?.[0];
   const firstName = v.profile.full_name.split(" ")[0];
+  const classTitle = (id: string) => (memberships?.find((m) => m.class_id === id)?.classes as unknown as { title: string })?.title ?? "";
+  const redo = pending.find((a) => subByAsg.get(a.id) === "needs_redo");
+  const plLevel = (pl?.placement_results as unknown as { levels: { number: number; title: string } }[] | undefined)?.[0]?.levels;
+  // Satu aksi prioritas: sesi segera → setoran perlu ulang → setoran tertunda → tes penempatan → sesi berikutnya
+  const soon = next && new Date(next.start_at).getTime() - nowMs() < 15 * 60_000;
+  const primary: Primary =
+    soon && next ? { kind: "live", title: "Sesi dimulai sebentar lagi", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}`, href: `/api/sesi/${next.id}/masuk`, cta: "Masuk kelas sekarang", external: true }
+    : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title} — dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
+    : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
+    : !pl ? { kind: "placement", title: "Mulai dari tes penempatan", body: "Baca beberapa potongan ayat (±10 menit). Pengajar menilai dan merekomendasikan level yang pas.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
+    : pl.status === "scored" && !progresses.length ? { kind: "placement", title: `Rekomendasi: Level ${plLevel?.number ?? ""} — ${plLevel?.title ?? ""}`, body: "Pilih kelas kelompok atau privat sesuai jadwalmu.", href: "/program", cta: "Pilih kelas" }
+    : next ? { kind: "next", title: "Sesi berikutnya", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: `/belajar/kelas/${next.class_id}?tab=jadwal`, cta: "Lihat jadwal" }
+    : { kind: "idle", title: "Semua tugas beres. Alhamdulillah!", body: "Ulangi materi atau dengarkan kemajuan rekamanmu.", href: "/belajar/setoran", cta: "Riwayat rekaman" };
 
   return (
     <div className="space-y-6">
@@ -47,41 +61,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
       {typeof sp.err === "string" && <Notice tone="danger">{sp.err === "forbidden" ? "Anda tidak berwenang membuka halaman tersebut." : sp.err}</Notice>}
       {sp.ok === "waitlist" && <Notice tone="ok">Kamu masuk daftar tunggu. Kami kabari bila kursi tersedia.</Notice>}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <h2 className="text-sm font-semibold text-muted">Sesi berikutnya</h2>
-          {next ? (
-            <>
-              <p className="mt-1 text-lg font-bold">{fmtDateTime(next.start_at, tz)}</p>
-              <p className="text-sm text-muted">{(memberships?.find((m) => m.class_id === next.class_id)?.classes as unknown as { title: string })?.title}</p>
-              {/* FR-LIVE-03: link tidak pernah dirender; tombol membuka rute yang memeriksa akses & mencatat audit */}
-              <a href={`/api/sesi/${next.id}/masuk`} className={buttonClass("primary", "mt-3 w-full")}>Masuk Kelas</a>
-              <p className="mt-1 text-xs text-muted">Aktif 15 menit sebelum sesi.</p>
-            </>
-          ) : <p className="mt-2 text-sm text-muted">Belum ada sesi terjadwal.</p>}
-        </Card>
-        <Card>
-          <h2 className="text-sm font-semibold text-muted">Setoran menunggu</h2>
-          {pending.length ? (
-            <ul className="mt-2 space-y-2">
-              {pending.slice(0, 3).map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span>{a.title}{subByAsg.get(a.id) === "needs_redo" && <> <Badge tone="warn">Perlu Ulang</Badge></>}</span>
-                  <Link href={`/belajar/setoran/baru?kelas=${a.class_id}&tugas=${a.id}`} className="font-semibold text-brand">Setor</Link>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="mt-2 text-sm text-muted">Tidak ada tugas setoran. Alhamdulillah!</p>}
-        </Card>
-        <Card>
-          <h2 className="text-sm font-semibold text-muted">Tes penempatan</h2>
-          {!pl ? (
-            <><p className="mt-2 text-sm">Belum mengikuti tes.</p><Link href="/belajar/tes-penempatan" className={buttonClass("primary", "mt-3 w-full")}>Mulai tes</Link></>
-          ) : pl.status === "scored" ? (
-            <p className="mt-2 text-sm">Rekomendasi: <b>Level {(pl.placement_results as unknown as { levels: { number: number; title: string } }[])[0]?.levels?.number} — {(pl.placement_results as unknown as { levels: { number: number; title: string } }[])[0]?.levels?.title}</b>. <Link href="/program" className="text-brand underline">Pilih kelas</Link></p>
-          ) : <p className="mt-2 text-sm">{label(pl.status)} — hasil dalam 48 jam. <Link className="text-brand underline" href="/belajar/tes-penempatan">Lihat</Link></p>}
-        </Card>
-      </div>
+      <PrimaryAction action={primary} />
 
       {exams?.map((e) => (
         <Notice key={e.id} tone="warn"><b>Rencana perbaikan:</b> {e.remedial_plan}{e.retake_at && <> · Ujian ulang {fmtDateTime(e.retake_at, tz)}</>}</Notice>
@@ -100,9 +80,14 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
                   <h3 className="mt-1 text-lg font-semibold">{c.title}</h3>
                   <p className="text-sm text-muted">{c.teacher_profiles?.display_name}</p>
                 </div>
-                <Link href={`/belajar/kelas/${c.id}`} className={buttonClass("secondary")}>Buka kelas</Link>
+                <Link href={`/belajar/kelas/${c.id}?tab=progres`} className={buttonClass("secondary")}>Detail</Link>
               </div>
-              {p && <ProgressPanel p={p} />}
+              {p && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Meter label="Keterlibatan — seberapa rajin" value={p.engagement.pct} />
+                  <Meter label={`Penguasaan — ${p.mastery.met}/${p.mastery.required} kompetensi tercapai`} value={p.mastery.pct} />
+                </div>
+              )}
             </Card>
           );
         })}

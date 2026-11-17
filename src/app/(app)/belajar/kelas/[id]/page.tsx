@@ -4,10 +4,15 @@ import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, PageHeader } from "@/components/ui";
 import { ProgressPanel, type Progress } from "@/components/progress";
+import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, label } from "@/lib/format";
+import { competencyDescriptions } from "@/lib/settings";
 
-export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[id]">) {
+const TABS = ["materi", "setoran", "jadwal", "progres"] as const;
+
+export default async function KelasSaya({ params, searchParams }: PageProps<"/belajar/kelas/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const v = await requireViewer();
   const sb = await createClient();
   const { data: c } = await sb.from("classes").select("id, title, format, level_id, teacher_id, levels(number, title), teacher_profiles(display_name)").eq("id", id).maybeSingle();
@@ -27,6 +32,9 @@ export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[i
   const attBy = new Map((att ?? []).map((a) => [a.session_id, a.status]));
   const done = new Set((lp ?? []).filter((x) => x.completed_at).map((x) => x.lesson_id));
   const lvl = c.levels as unknown as { number: number; title: string };
+  const todo = (asg ?? []).filter((a) => { const st = subs?.find((x) => x.assignment_id === a.id)?.status; return !st || st === "needs_redo"; }).length;
+  // Tab bawaan: setoran bila ada tugas tertunda, selain itu materi
+  const tab = pickTab(sp.tab, TABS, todo ? "setoran" : "materi");
 
   return (
     <div className="space-y-6">
@@ -35,10 +43,13 @@ export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[i
 
       {ann?.map((a) => <Card key={a.id} className="bg-brand-soft"><b>{a.title}</b><p className="text-sm">{a.body}</p></Card>)}
 
-      {prog && <Card><ProgressPanel p={prog as Progress} /></Card>}
+      <Tabs base={`/belajar/kelas/${id}`} active={tab} tabs={[
+        { key: "materi", label: "Materi" }, { key: "setoran", label: "Setoran", badge: todo }, { key: "jadwal", label: "Jadwal" }, { key: "progres", label: "Progres" },
+      ]} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+      {tab === "progres" && prog && <Card><ProgressPanel p={prog as Progress} descriptions={await competencyDescriptions(sb)} /></Card>}
+
+      {tab === "materi" && <Card>
           <h2 className="mb-3 font-semibold">Materi mandiri</h2>
           {!modules?.length && <Empty>Materi segera tersedia.</Empty>}
           {modules?.map((m) => (
@@ -53,9 +64,9 @@ export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[i
               </ul>
             </div>
           ))}
-        </Card>
-        <Card>
-          <h2 className="mb-3 font-semibold">Tugas setoran</h2>
+        </Card>}
+      {tab === "setoran" && <Card>
+          <h2 className="mb-3 font-semibold">Tugas rekam bacaan (setoran)</h2>
           {!asg?.length && <Empty>Belum ada tugas.</Empty>}
           <ul className="space-y-3">
             {asg?.map((a) => {
@@ -76,10 +87,10 @@ export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[i
               );
             })}
           </ul>
-          <Link href={`/belajar/setoran/baru?kelas=${id}`} className="mt-3 inline-block text-sm text-brand underline">+ Setoran bebas (maks. 3/minggu)</Link>
-        </Card>
-      </div>
+          <Link href={`/belajar/setoran/baru?kelas=${id}`} className="mt-3 inline-block text-sm text-brand underline">+ Rekaman tambahan di luar tugas (maks. 3/minggu)</Link>
+        </Card>}
 
+      {tab === "jadwal" && <>
       <Card>
         <h2 className="mb-3 font-semibold">Jadwal & presensi</h2>
         <ul className="divide-y divide-line text-sm">
@@ -103,6 +114,7 @@ export default async function KelasSaya({ params }: PageProps<"/belajar/kelas/[i
           <p className="mt-2 text-sm">{(mates as { first_name: string }[] | null)?.map((m) => m.first_name).join(", ")}</p>
         </Card>
       )}
+      </>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth";
+import { hasRole, requireRole } from "@/lib/auth";
 import { friendlyError, type ActionState } from "@/lib/errors";
 import { createRefund } from "@/lib/integrations/xendit";
 
@@ -181,13 +181,30 @@ export async function updateSetting(_: ActionState, fd: FormData): Promise<Actio
   const v = await requireRole("admin");
   const sb = await createClient();
   let value: unknown;
-  try { value = JSON.parse(String(fd.get("value"))); } catch { return { error: "Nilai harus JSON valid (angka, true/false, \"teks\", atau objek)" }; }
+  const raw = String(fd.get("value") ?? "");
+  const format = String(fd.get("format") ?? "json");
+  if (format === "list") {
+    const nums = raw.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n) && n > 0);
+    if (!nums.length) return { error: "Isi minimal satu angka, pisahkan dengan koma" };
+    value = [...new Set(nums)].sort((a, b) => a - b);
+  } else if (format === "number") {
+    value = Number(raw);
+    if (!Number.isFinite(value as number)) return { error: "Nilai harus angka" };
+  } else if (format === "boolean") {
+    value = fd.get("value") === "on";
+  } else if (format === "text") {
+    value = raw;
+  } else {
+    if (!hasRole(v, "super_admin")) return { error: "Hanya super admin yang boleh mengubah nilai JSON mentah" };
+    try { value = JSON.parse(raw); } catch { return { error: "Nilai harus JSON valid (angka, true/false, \"teks\", atau objek)" }; }
+  }
   const key = String(fd.get("key"));
   if (key === "group_class.max_capacity" && Number(value) > 10) return { error: "Batas keras kapasitas adalah 10 (§5.3)" };
   const { error } = await sb.from("policy_settings").update({ value, updated_by: v.userId, updated_at: new Date().toISOString() }).eq("key", key);
   if (error) return { error: friendlyError(error) };
   await sb.rpc("log_audit", { p_action: "POLICY_CHANGED", p_entity: "policy_settings", p_entity_id: key, p_subject: null, p_metadata: { value } });
   revalidatePath("/admin/pengaturan");
+  revalidatePath("/admin/katalog");
   return ok();
 }
 
@@ -256,4 +273,114 @@ export async function createPromo(_: ActionState, fd: FormData): Promise<ActionS
   if (error) return { error: friendlyError(error) };
   revalidatePath("/admin/keuangan");
   return ok("Kode promo dibuat.");
+}
+
+// ---------------------------------------------------------------------------
+// Katalog yang bisa dikustom admin (program, level, kelas, paket, promo)
+// ---------------------------------------------------------------------------
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const optStr = (fd: FormData, k: string) => str(fd, k) || null;
+async function audited(action: string, entity: string, id: string, meta: Record<string, unknown>) {
+  const sb = await createClient();
+  await sb.rpc("log_audit", { p_action: action, p_entity: entity, p_entity_id: id, p_subject: null, p_metadata: meta });
+}
+
+export async function updateProgram(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const patch = { title: str(fd, "title"), summary: optStr(fd, "summary"), description: optStr(fd, "description"), sort_order: Number(fd.get("sort_order") ?? 0), status: str(fd, "status"), updated_at: new Date().toISOString() };
+  const { error } = await sb.from("programs").update(patch).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  await audited("PROGRAM_UPDATED", "programs", id, patch);
+  revalidatePath("/admin/katalog");
+  revalidatePath("/program");
+  return ok();
+}
+
+export async function updateLevel(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const patch = {
+    title: str(fd, "title"), focus: optStr(fd, "focus"), typical_learner: optStr(fd, "typical_learner"),
+    duration_weeks: Number(fd.get("duration_weeks") ?? 10), status: str(fd, "status"), updated_at: new Date().toISOString(),
+  };
+  const { error } = await sb.from("levels").update(patch).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  await audited("LEVEL_UPDATED", "levels", id, patch);
+  revalidatePath("/admin/katalog");
+  revalidatePath("/program");
+  return ok();
+}
+
+/** Harga hanya berlaku untuk checkout berikutnya; order lama memakai harga yang sudah tersimpan. */
+export async function updateProduct(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const price = Number(fd.get("price_idr"));
+  if (!Number.isFinite(price) || price < 0) return { error: "Harga tidak valid" };
+  const patch: Record<string, unknown> = { name: str(fd, "name"), description: optStr(fd, "description"), price_idr: price, active: fd.get("active") === "on" };
+  if (fd.has("credits")) patch.credits = Number(fd.get("credits"));
+  if (fd.has("validity_days")) patch.validity_days = Number(fd.get("validity_days")) || null;
+  const { data: before } = await sb.from("products").select("price_idr").eq("id", id).single();
+  const { error } = await sb.from("products").update(patch).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  await audited("PRODUCT_UPDATED", "products", id, { ...patch, old_price_idr: before?.price_idr });
+  revalidatePath("/admin/katalog");
+  revalidatePath("/program");
+  return ok("Tersimpan. Harga baru berlaku untuk checkout berikutnya.");
+}
+
+export async function updatePromo(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin", "finance");
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const patch = {
+    quota: Number(fd.get("quota") || 0) || null, active: fd.get("active") === "on",
+    valid_until: fd.get("valid_until") ? new Date(`${fd.get("valid_until")}T23:59:59+07:00`).toISOString() : null,
+  };
+  const { error } = await sb.from("promo_codes").update(patch).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  await audited("PROMO_UPDATED", "promo_codes", id, patch);
+  revalidatePath("/admin/katalog");
+  return ok();
+}
+
+/** Ubah detail kelas: judul/pengajar/kapasitas/kuota/harga; jadwal lewat rpc_update_class_schedule. */
+export async function updateClass(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = str(fd, "class_id");
+  const { data: c } = await sb.from("classes").select("status, teacher_id, price_product_id").eq("id", id).single();
+  if (!c) return { error: "Kelas tidak ditemukan" };
+  const locked = !["draft", "open", "confirmed", "not_met"].includes(c.status);
+  const patch: Record<string, unknown> = { title: str(fd, "title") };
+  if (!locked) {
+    patch.capacity = Number(fd.get("capacity"));
+    patch.min_quota = Number(fd.get("min_quota"));
+    patch.teacher_id = str(fd, "teacher_id");
+  } else if (str(fd, "teacher_id") !== c.teacher_id) {
+    return { error: "Kelas sudah berjalan — ganti pengajar per sesi lewat substitusi" };
+  }
+  const { error } = await sb.from("classes").update(patch).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  if (c.price_product_id && fd.get("price_idr")) {
+    const { error: pErr } = await sb.from("products").update({ price_idr: Number(fd.get("price_idr")), name: str(fd, "title") }).eq("id", c.price_product_id);
+    if (pErr) return { error: friendlyError(pErr) };
+  }
+  if (fd.getAll("weekday").length) {
+    const schedule = fd.getAll("weekday").map((d, i) => ({
+      weekday: Number(d), time: String(fd.getAll("time")[i]), minutes: Number(fd.getAll("minutes")[i]),
+    })).filter((s) => s.time);
+    if (!locked) {
+      const { error: sErr } = await sb.rpc("rpc_update_class_schedule", { p_class: id, p_schedule: schedule, p_starts: str(fd, "starts_on"), p_ends: str(fd, "ends_on") });
+      if (sErr) return { error: friendlyError(sErr) };
+    }
+  }
+  await audited("CLASS_UPDATED", "classes", id, patch);
+  revalidatePath(`/admin/kelas/${id}`);
+  revalidatePath("/admin/kelas");
+  return ok(locked ? "Judul tersimpan (jadwal & kapasitas terkunci karena kelas sudah berjalan)." : "Kelas diperbarui; sesi mendatang disusun ulang dari jadwal baru.");
 }

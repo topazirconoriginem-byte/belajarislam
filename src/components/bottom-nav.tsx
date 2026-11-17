@@ -1,0 +1,34 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconCalendar, IconChat, IconMushaf, IconUser } from "./icons";
+import { cx } from "./ui";
+
+const ITEMS = [
+  { href: "/belajar", label: "Belajar", icon: IconMushaf, exact: true },
+  { href: "/belajar/privat", label: "Jadwal privat", icon: IconCalendar },
+  { href: "/belajar/setoran", label: "Rekaman", icon: IconChat },
+  { href: "/privasi", label: "Akun", icon: IconUser },
+];
+
+/** Navigasi bawah untuk peserta di layar kecil (satu ketukan ke empat tujuan utama). */
+export function BottomNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
+        {ITEMS.map((it) => {
+          const on = it.exact ? path === it.href || path.startsWith("/belajar/kelas") || path.startsWith("/belajar/lesson") : path.startsWith(it.href);
+          return (
+            <li key={it.href}>
+              <Link href={it.href} aria-current={on ? "page" : undefined}
+                    className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium", on ? "text-brand" : "text-muted")}>
+                <it.icon size={22} />{it.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

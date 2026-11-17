@@ -2,6 +2,9 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Empty, inputClass, PageHeader, Table, td } from "@/components/ui";
+import { cell, DataTable } from "@/components/data-table";
+import { TableToolbar } from "@/components/table-toolbar";
+import { parseTableParams, safeLike } from "@/lib/table-params";
 import { fmtDateTime , nowMs } from "@/lib/format";
 import { handleDataRequest, handleSafeguarding } from "../actions";
 
@@ -9,12 +12,13 @@ import { handleDataRequest, handleSafeguarding } from "../actions";
 export default async function PrivacyAdmin({ searchParams }: PageProps<"/privasi/admin">) {
   const v = await requireRole("privacy_admin");
   const sp = await searchParams;
-  const action = typeof sp.aksi === "string" ? sp.aksi : "";
+  const p = parseTableParams(sp, { sortable: ["occurred_at", "action"], defaultSort: "occurred_at" });
   const sb = await createClient();
   const tz = v.profile.timezone;
-  let aq = sb.from("audit_events").select("id, occurred_at, actor_id, action, entity, entity_id, subject_id, metadata").order("occurred_at", { ascending: false }).limit(100);
-  if (action) aq = aq.eq("action", action);
-  const [{ data: requests }, { data: reports }, { data: audit }, { data: runs }, { data: officers }] = await Promise.all([
+  let aq = sb.from("audit_events").select("id, occurred_at, actor_id, action, entity, entity_id, subject_id, metadata", { count: "exact" })
+    .order(p.sort, { ascending: !p.desc }).range(p.from, p.to);
+  if (p.q) aq = aq.ilike("action", `%${safeLike(p.q)}%`);
+  const [{ data: requests }, { data: reports }, { data: audit, count: auditTotal }, { data: runs }, { data: officers }] = await Promise.all([
     sb.from("data_requests").select("id, kind, details, status, due_at, created_at, subject:user_id(full_name, email)").in("status", ["diterima", "diproses"]).order("due_at"),
     sb.from("safeguarding_reports").select("id, category, description, status, due_at, created_at, assigned_to, reporter:reporter_id(full_name)").neq("status", "selesai").order("due_at"),
     aq,
@@ -69,20 +73,23 @@ export default async function PrivacyAdmin({ searchParams }: PageProps<"/privasi
       </Card>
 
       <Card>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Audit log (append-only)</h2>
-          <form className="flex gap-2"><input name="aksi" defaultValue={action} placeholder="Filter aksi, mis. LIVE_LINK_ACCESSED" className={`${inputClass} max-w-xs font-mono text-xs`} /><button className="rounded-xl border border-line px-3 text-sm">Filter</button></form>
-        </div>
-        <Table head={["Waktu", "Aksi", "Entitas", "Aktor", "Subjek", "Metadata"]}>
+        <h2 className="mb-3 font-semibold">Audit log (append-only)</h2>
+        <div className="space-y-3">
+        <TableToolbar placeholder="Cari aksi, mis. LIVE_LINK_ACCESSED" />
+        <DataTable sp={sp} params={p} total={auditTotal ?? 0} columns={[
+          { key: "occurred_at", label: "Waktu", sortable: true }, { key: "action", label: "Aksi", sortable: true }, { key: "entity", label: "Entitas" },
+          { key: "actor", label: "Aktor" }, { key: "subject", label: "Subjek" }, { key: "metadata", label: "Metadata" },
+        ]}>
           {audit?.map((a) => (
             <tr key={a.id}>
-              <td className={td}>{fmtDateTime(a.occurred_at, tz)}</td><td className={`${td} font-mono text-xs`}>{a.action}</td>
-              <td className={`${td} text-xs`}>{a.entity} {a.entity_id?.slice(0, 8)}</td>
-              <td className={`${td} font-mono text-xs`}>{a.actor_id?.slice(0, 8) ?? "sistem"}</td><td className={`${td} font-mono text-xs`}>{a.subject_id?.slice(0, 8)}</td>
-              <td className={`${td} max-w-xs truncate font-mono text-xs`}>{JSON.stringify(a.metadata)}</td>
+              <td className={`${cell} whitespace-nowrap`}>{fmtDateTime(a.occurred_at, tz)}</td><td className={`${cell} font-mono text-xs`}>{a.action}</td>
+              <td className={`${cell} text-xs`}>{a.entity} {a.entity_id?.slice(0, 8)}</td>
+              <td className={`${cell} font-mono text-xs`}>{a.actor_id?.slice(0, 8) ?? "sistem"}</td><td className={`${cell} font-mono text-xs`}>{a.subject_id?.slice(0, 8)}</td>
+              <td className={`${cell} max-w-xs truncate font-mono text-xs`} title={JSON.stringify(a.metadata)}>{JSON.stringify(a.metadata)}</td>
             </tr>
           ))}
-        </Table>
+        </DataTable>
+        </div>
       </Card>
 
       <Card>

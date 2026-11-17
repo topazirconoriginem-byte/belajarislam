@@ -51,6 +51,8 @@ Konsep model yang tidak terlihat dari satu file:
 
 **Integrasi** (`src/lib/integrations`): Xendit Invoice (tanpa `XENDIT_SECRET_KEY` → mode simulasi `/checkout/simulasi`), Resend, WhatsApp Cloud API, abstraksi penyedia live (manual/Zoom). Tanpa kredensial, email/WA hanya di-log. Outbox notifikasi = tabel `notifications`, dikirim cron.
 
+**Pola UI**: tabel admin memakai `DataTable` + `TableToolbar` (`src/components/data-table.tsx`, `table-toolbar.tsx`) dengan parameter server-side dari `src/lib/table-params.ts` (`?q=&page=&size=&sort=&dir=` + filter whitelist; pengguna lewat `rpc_admin_users`). Halaman padat dipecah dengan `Tabs` link-based (`?tab=`) dan `Stepper` (`src/components/tabs.tsx`); peserta melihat satu aksi utama (`PrimaryAction`) dan `BottomNav` di mobile. Opsi katalog (durasi sesi privat/kelompok) dibaca dari `policy_settings` via `settingNumbers()` (`src/lib/settings.ts`) — jangan hardcode. Katalog harga/paket/promo/level di `admin/katalog`.
+
 **UI**: Tailwind v4 dengan token di `src/app/globals.css` (palet "mushaf hidup"; mode gelap via `html[data-theme]` + `ThemeToggle`). Primitif di `src/components/ui.tsx`, ikon/ilustrasi SVG di `src/components/icons.tsx`. Teks Arab memakai kelas `.quran` (RTL, font MSI/LPMQ placeholder). Komponen client yang menghitung geometri (SVG) harus membulatkan angka agar tidak hydration mismatch.
 
 ## Deploy

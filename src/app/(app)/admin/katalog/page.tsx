@@ -1,0 +1,193 @@
+import Link from "next/link";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { ActionForm, SubmitButton } from "@/components/forms";
+import { Badge, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { pickTab, Tabs } from "@/components/tabs";
+import { idr, label } from "@/lib/format";
+import { createProduct, createPromo, updateLevel, updateProduct, updateProgram, updatePromo, updateSetting } from "../actions";
+
+const TABS = ["program", "harga", "promo", "opsi"] as const;
+const CONTENT_STATUS = ["draft", "published", "archived"];
+/** Kunci kebijakan yang ditampilkan sebagai opsi katalog (sisanya di halaman Kebijakan). */
+const OPTION_KEYS = ["private.session_minutes", "group_class.session_minutes", "group_class.min_quota", "group_class.max_capacity"];
+
+/** Katalog yang bisa dikustom admin: program & level, paket & harga, kode promo, opsi durasi/kapasitas. */
+export default async function Katalog({ searchParams }: PageProps<"/admin/katalog">) {
+  await requireRole("admin");
+  const tab = pickTab((await searchParams).tab, TABS, "program");
+  const sb = await createClient();
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Katalog" subtitle="Atur apa yang dijual dan ditampilkan ke publik. Setiap perubahan tercatat di audit log." />
+      <Tabs base="/admin/katalog" active={tab} tabs={[
+        { key: "program", label: "Program & Level" }, { key: "harga", label: "Paket & Harga" }, { key: "promo", label: "Kode promo" }, { key: "opsi", label: "Opsi" },
+      ]} />
+      {tab === "program" && <Programs sb={sb} />}
+      {tab === "harga" && <Prices sb={sb} />}
+      {tab === "promo" && <Promos sb={sb} />}
+      {tab === "opsi" && <Options sb={sb} />}
+    </div>
+  );
+}
+
+type SB = Awaited<ReturnType<typeof createClient>>;
+
+async function Programs({ sb }: { sb: SB }) {
+  const { data: programs } = await sb.from("programs")
+    .select("id, slug, title, summary, description, status, sort_order, levels(id, number, title, focus, typical_learner, duration_weeks, status)")
+    .order("sort_order");
+  return (
+    <div className="space-y-4">
+      {programs?.map((pr) => (
+        <Card key={pr.id} className="space-y-4">
+          <ActionForm action={updateProgram} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="id" value={pr.id} />
+            <Field label="Nama program"><input name="title" defaultValue={pr.title} required className={inputClass} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Status"><select name="status" defaultValue={pr.status} className={inputClass}>{CONTENT_STATUS.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
+              <Field label="Urutan"><input name="sort_order" type="number" defaultValue={pr.sort_order} className={inputClass} /></Field>
+            </div>
+            <Field label="Ringkasan (tampil di kartu)"><input name="summary" defaultValue={pr.summary ?? ""} className={inputClass} /></Field>
+            <Field label="Deskripsi"><input name="description" defaultValue={pr.description ?? ""} className={inputClass} /></Field>
+            <div><SubmitButton variant="secondary">Simpan program</SubmitButton></div>
+          </ActionForm>
+          <div className="divide-y divide-line rounded-2xl border border-line">
+            {(pr.levels as { id: string; number: number; title: string; focus: string | null; typical_learner: string | null; duration_weeks: number; status: string }[])
+              .sort((a, b) => a.number - b.number).map((l) => (
+              <details key={l.id} className="p-3">
+                <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+                  <b>Level {l.number}</b> {l.title} <span className="text-sm text-muted">· {l.duration_weeks} minggu</span>
+                  <Badge tone={l.status === "published" ? "ok" : "neutral"}>{label(l.status)}</Badge>
+                </summary>
+                <ActionForm action={updateLevel} className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input type="hidden" name="id" value={l.id} />
+                  <Field label="Judul level"><input name="title" defaultValue={l.title} required className={inputClass} /></Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Durasi (minggu)"><input name="duration_weeks" type="number" min={1} max={52} defaultValue={l.duration_weeks} className={inputClass} /></Field>
+                    <Field label="Status"><select name="status" defaultValue={l.status} className={inputClass}>{CONTENT_STATUS.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
+                  </div>
+                  <Field label="Fokus belajar"><input name="focus" defaultValue={l.focus ?? ""} className={inputClass} /></Field>
+                  <Field label="Cocok untuk"><input name="typical_learner" defaultValue={l.typical_learner ?? ""} className={inputClass} /></Field>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <SubmitButton variant="secondary">Simpan level</SubmitButton>
+                    <Link href="/admin/konten" className="text-sm text-brand underline">Atur rubrik & materi →</Link>
+                  </div>
+                </ActionForm>
+              </details>
+            ))}
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+async function Prices({ sb }: { sb: SB }) {
+  const { data: products } = await sb.from("products")
+    .select("id, kind, name, description, credits, validity_days, price_idr, active, classes:class_id(code, status)")
+    .order("kind").order("price_idr");
+  const priv = (products ?? []).filter((p) => p.kind === "private_credits");
+  const other = (products ?? []).filter((p) => p.kind !== "private_credits");
+  return (
+    <div className="space-y-4">
+      <Notice>Perubahan harga hanya berlaku untuk checkout berikutnya. Order yang sudah dibuat (termasuk yang menunggu pembayaran) tetap memakai harga lamanya.</Notice>
+      <Card>
+        <h2 className="mb-3 font-semibold">Paket kelas privat (kredit)</h2>
+        <div className="space-y-3">
+          {priv.map((p) => (
+            <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto_auto]">
+              <input type="hidden" name="id" value={p.id} />
+              <Field label="Nama paket"><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
+              <Field label="Jumlah sesi"><input name="credits" type="number" min={1} defaultValue={p.credits ?? 1} className={inputClass} /></Field>
+              <Field label="Berlaku (hari)"><input name="validity_days" type="number" min={1} defaultValue={p.validity_days ?? 90} className={inputClass} /></Field>
+              <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} defaultValue={p.price_idr} className={inputClass} /></Field>
+              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Dijual</label>
+              <SubmitButton variant="secondary">Simpan</SubmitButton>
+              <input type="hidden" name="description" value={p.description ?? ""} />
+            </ActionForm>
+          ))}
+        </div>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-brand">+ Tambah paket privat</summary>
+          <ActionForm action={createProduct} className="mt-3 grid gap-2 sm:grid-cols-5">
+            <input name="name" required placeholder="Nama paket" className={inputClass} /><input name="credits" type="number" required min={1} placeholder="Jumlah sesi" className={inputClass} />
+            <input name="price_idr" type="number" required min={0} placeholder="Harga (Rp)" className={inputClass} /><input name="validity_days" type="number" defaultValue={90} aria-label="Berlaku (hari)" className={inputClass} />
+            <SubmitButton variant="secondary">Tambah</SubmitButton>
+          </ActionForm>
+        </details>
+      </Card>
+      <Card>
+        <h2 className="mb-1 font-semibold">Harga kelas kelompok & tes penempatan</h2>
+        <p className="mb-3 text-xs text-muted">Harga kelas juga bisa diubah dari halaman detail kelas.</p>
+        <div className="space-y-2">
+          {other.map((p) => {
+            const cls = p.classes as unknown as { code: string; status: string } | null;
+            return (
+              <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[2fr_1fr_auto_auto]">
+                <input type="hidden" name="id" value={p.id} /><input type="hidden" name="description" value={p.description ?? ""} />
+                <Field label={p.kind === "placement_test" ? "Tes penempatan" : `Kelas ${cls?.code ?? ""} · ${label(cls?.status)}`}><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
+                <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} defaultValue={p.price_idr} className={inputClass} /></Field>
+                <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Dijual</label>
+                <SubmitButton variant="secondary">Simpan</SubmitButton>
+              </ActionForm>
+            );
+          })}
+          {!other.length && <p className="text-sm text-muted">Belum ada.</p>}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+async function Promos({ sb }: { sb: SB }) {
+  const { data: promos } = await sb.from("promo_codes").select("id, code, percent_off, amount_off, used_count, quota, valid_until, active").order("code");
+  return (
+    <Card className="space-y-3">
+      {promos?.map((p) => (
+        <ActionForm key={p.id} action={updatePromo} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[1.5fr_1fr_1fr_auto_auto]">
+          <input type="hidden" name="id" value={p.id} />
+          <div><div className="font-mono font-semibold">{p.code}</div><div className="text-xs text-muted">{p.percent_off ? `Diskon ${p.percent_off}%` : `Potongan ${idr(p.amount_off ?? 0)}`} · terpakai {p.used_count}</div></div>
+          <Field label="Kuota (kosong = ∞)"><input name="quota" type="number" min={p.used_count || 1} defaultValue={p.quota ?? ""} className={inputClass} /></Field>
+          <Field label="Berlaku sampai"><input name="valid_until" type="date" defaultValue={p.valid_until?.slice(0, 10) ?? ""} className={inputClass} /></Field>
+          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Aktif</label>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </ActionForm>
+      ))}
+      {!promos?.length && <p className="text-sm text-muted">Belum ada kode promo.</p>}
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-brand">+ Buat kode promo</summary>
+        <ActionForm action={createPromo} className="mt-3 grid gap-2 sm:grid-cols-3">
+          <input name="code" required placeholder="KODE" className={inputClass} /><input name="percent_off" type="number" min={1} max={100} placeholder="% diskon" className={inputClass} />
+          <input name="amount_off" type="number" min={1} placeholder="atau potongan Rp" className={inputClass} /><input name="quota" type="number" min={1} placeholder="Kuota" className={inputClass} />
+          <input name="valid_until" type="date" aria-label="Berlaku sampai" className={inputClass} /><SubmitButton variant="secondary">Buat</SubmitButton>
+        </ActionForm>
+      </details>
+    </Card>
+  );
+}
+
+async function Options({ sb }: { sb: SB }) {
+  const { data: settings } = await sb.from("policy_settings").select("key, value, description").in("key", OPTION_KEYS).order("key");
+  return (
+    <div className="space-y-3">
+      {settings?.map((s) => {
+        const isList = Array.isArray(s.value);
+        return (
+          <Card key={s.key}>
+            <ActionForm action={updateSetting} className="grid items-end gap-2 sm:grid-cols-[1fr_260px_auto]">
+              <input type="hidden" name="key" value={s.key} />
+              <input type="hidden" name="format" value={isList ? "list" : "number"} />
+              <div><p className="font-semibold">{s.description}</p><p className="font-mono text-xs text-muted">{s.key}</p></div>
+              <Field label={isList ? "Pilihan (pisahkan koma)" : "Nilai"}>
+                <input name="value" defaultValue={isList ? (s.value as number[]).join(", ") : String(s.value)} inputMode="numeric" className={inputClass} />
+              </Field>
+              <SubmitButton variant="secondary">Simpan</SubmitButton>
+            </ActionForm>
+          </Card>
+        );
+      })}
+      <p className="text-sm text-muted">Kebijakan lain (SLA, pembatalan, retensi, bobot progres) ada di <Link href="/admin/pengaturan" className="text-brand underline">Kebijakan</Link>.</p>
+    </div>
+  );
+}

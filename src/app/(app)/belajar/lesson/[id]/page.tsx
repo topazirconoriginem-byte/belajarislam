@@ -20,7 +20,7 @@ export default async function LessonPage({ params, searchParams }: PageProps<"/b
   const asset = l.content_assets as { id: string; kind: string; video_provider: string | null; video_ref: string | null; downloadable: boolean } | null;
   const range = l.quran_range as { surah: number; from: number; to: number } | null;
   const [{ data: ayahs }, { data: questions }] = await Promise.all([
-    range ? sb.from("quran_ayahs").select("surah, ayah, text_ar, audio_path").eq("surah", range.surah).gte("ayah", range.from).lte("ayah", range.to).order("ayah") : Promise.resolve({ data: null }),
+    range ? sb.from("quran_ayahs").select("surah, ayah, text_ar, translit, translation_id, audio_path").eq("surah", range.surah).gte("ayah", range.from).lte("ayah", range.to).order("ayah") : Promise.resolve({ data: null }),
     l.quiz_id ? sb.from("quiz_questions").select("id, kind, prompt, prompt_ar, options, sort_order").eq("quiz_id", l.quiz_id).order("sort_order") : Promise.resolve({ data: null }),
   ]);
 

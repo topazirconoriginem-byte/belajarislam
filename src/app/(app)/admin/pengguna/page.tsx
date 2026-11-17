@@ -1,67 +1,108 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, inputClass, PageHeader } from "@/components/ui";
-import { label } from "@/lib/format";
+import { Badge, inputClass, PageHeader } from "@/components/ui";
+import { cell, DataTable } from "@/components/data-table";
+import { TableToolbar } from "@/components/table-toolbar";
+import { fmtDate, label } from "@/lib/format";
+import { parseTableParams } from "@/lib/table-params";
 import { grantRole, setUserStatus, updateTeacher } from "../actions";
 
-const ROLES = ["learner", "guardian", "teacher", "musyrif", "content_reviewer", "finance", "privacy_admin", "admin"];
+const ROLE_LABEL: Record<string, string> = {
+  learner: "Peserta", guardian: "Wali", teacher: "Pengajar", musyrif: "Pengawas mutu (musyrif)", content_reviewer: "Reviewer konten",
+  finance: "Keuangan", privacy_admin: "Admin privasi", admin: "Admin", super_admin: "Super admin",
+};
+const ROLES = Object.keys(ROLE_LABEL);
+const STATUSES = ["active", "pending_guardian", "suspended", "deactivated"];
+const TYPES: Record<string, string> = { adult: "Dewasa", minor: "Remaja", guardian: "Wali", staff: "Staf" };
 
-/** FR-ADM-01 & FR-TA-02: cari pengguna, peran, status pengajar, verifikasi profil, safeguarding. */
+type Row = { id: string; full_name: string; email: string; account_type: string; learning_group: string | null; status: string; created_at: string; roles: string[]; total: number };
+
+/** FR-ADM-01 & FR-TA-02: tabel pengguna (filter peran/status/tipe, cari, paginasi server-side) + kelola per baris. */
 export default async function AdminPengguna({ searchParams }: PageProps<"/admin/pengguna">) {
-  await requireRole("admin");
+  const v = await requireRole("admin");
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const p = parseTableParams(sp, {
+    sortable: ["full_name", "email", "created_at"], defaultSort: "created_at",
+    filters: { role: ROLES, status: STATUSES, type: Object.keys(TYPES) },
+  });
   const sb = await createClient();
-  let query = sb.from("profiles").select("id, full_name, email, account_type, learning_group, status, user_roles!user_roles_user_id_fkey(role)").order("created_at", { ascending: false }).limit(50);
-  if (q) query = query.or(`full_name.ilike.%${q.replace(/[%,()]/g, "")}%,email.ilike.%${q.replace(/[%,()]/g, "")}%`);
-  const [{ data: users }, { data: teachers }, { data: musyrifs }] = await Promise.all([
-    query,
-    sb.from("teacher_profiles").select("user_id, display_name, status, supervisor_id, can_teach_minors, profile_verified_at"),
+  const [{ data, error }, { data: musyrifs }] = await Promise.all([
+    sb.rpc("rpc_admin_users", {
+      p_q: p.q || null, p_role: p.filters.role ?? null, p_status: p.filters.status ?? null, p_account_type: p.filters.type ?? null,
+      p_sort: p.sort, p_desc: p.desc, p_limit: p.size, p_offset: p.from,
+    }),
     sb.from("user_roles").select("user_id, profiles!user_roles_user_id_fkey(full_name)").eq("role", "musyrif"),
   ]);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Row[];
+  const total = Number(rows[0]?.total ?? 0);
+  const teacherIds = rows.filter((r) => r.roles.includes("teacher")).map((r) => r.id);
+  const { data: teachers } = teacherIds.length
+    ? await sb.from("teacher_profiles").select("user_id, status, supervisor_id, can_teach_minors, profile_verified_at").in("user_id", teacherIds)
+    : { data: [] };
   const tBy = new Map((teachers ?? []).map((t) => [t.user_id, t]));
   // Akses data peserta oleh staf tercatat (§12.2)
-  if (q) await sb.rpc("log_audit", { p_action: "STAFF_USER_SEARCH", p_entity: "profiles", p_entity_id: null, p_subject: null, p_metadata: { q } });
+  if (p.q) await sb.rpc("log_audit", { p_action: "STAFF_USER_SEARCH", p_entity: "profiles", p_entity_id: null, p_subject: null, p_metadata: { q: p.q } });
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Pengguna & Pengajar" />
-      <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="Cari nama atau email" className={inputClass} /><button className="rounded-xl bg-brand px-4 text-sm font-semibold text-brand-ink">Cari</button></form>
-      {users?.map((u) => {
-        const t = tBy.get(u.id);
-        const roles = (u.user_roles as { role: string }[]).map((r) => r.role);
-        return (
-          <Card key={u.id} className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div><b>{u.full_name}</b> <span className="text-sm text-muted">{u.email}</span>
-                <div className="mt-1 flex flex-wrap gap-1"><Badge>{u.account_type}</Badge><Badge>{u.learning_group ?? "-"}</Badge><Badge tone={u.status === "active" ? "ok" : "warn"}>{label(u.status)}</Badge>{roles.map((r) => <Badge key={r} tone="warn">{r}</Badge>)}</div>
-              </div>
-              <ActionForm action={setUserStatus} className="flex gap-1">
-                <input type="hidden" name="user_id" value={u.id} />
-                <input type="hidden" name="status" value={u.status === "suspended" ? "active" : "suspended"} />
-                <input name="reason" placeholder="alasan" required className="w-28 rounded-lg border border-line bg-surface px-2 text-xs" />
-                <SubmitButton variant={u.status === "suspended" ? "secondary" : "danger"}>{u.status === "suspended" ? "Aktifkan" : "Nonaktifkan"}</SubmitButton>
-              </ActionForm>
-            </div>
-            <ActionForm action={grantRole} className="flex gap-2">
-              <input type="hidden" name="user_id" value={u.id} />
-              <select name="role" className={`${inputClass} max-w-56`}>{ROLES.filter((r) => !roles.includes(r)).map((r) => <option key={r}>{r}</option>)}</select>
-              <SubmitButton variant="secondary">Tambah peran</SubmitButton>
-            </ActionForm>
-            {t && (
-              <ActionForm action={updateTeacher} className="grid gap-2 rounded-xl bg-brand-soft p-3 text-sm sm:grid-cols-4">
-                <input type="hidden" name="user_id" value={u.id} />
-                <select name="status" defaultValue={t.status} className={inputClass}>{["candidate", "training", "active", "on_leave", "inactive"].map((s) => <option key={s}>{s}</option>)}</select>
-                <select name="supervisor_id" defaultValue={t.supervisor_id ?? ""} className={inputClass}><option value="">— musyrif —</option>{musyrifs?.map((m) => <option key={m.user_id} value={m.user_id}>{(m.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
-                <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding (boleh remaja)</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="verified" defaultChecked={!!t.profile_verified_at} /> Profil terverifikasi (tampil publik)</label>
-                <div className="sm:col-span-4"><SubmitButton>Simpan pengajar</SubmitButton></div>
-              </ActionForm>
-            )}
-          </Card>
-        );
-      })}
+      <PageHeader title="Pengguna & Pengajar" subtitle={`${total} pengguna cocok`} />
+      <TableToolbar placeholder="Cari nama atau email" filters={[
+        { key: "role", label: "Peran", options: ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] })) },
+        { key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: label(s) })) },
+        { key: "type", label: "Tipe akun", options: Object.entries(TYPES).map(([value, l]) => ({ value, label: l })) },
+      ]} />
+      <DataTable sp={sp} params={p} total={total} columns={[
+        { key: "full_name", label: "Nama", sortable: true }, { key: "email", label: "Email", sortable: true },
+        { key: "roles", label: "Peran" }, { key: "type", label: "Tipe · kelompok" }, { key: "status", label: "Status" },
+        { key: "created_at", label: "Dibuat", sortable: true }, { key: "act", label: "", className: "w-24" },
+      ]}>
+        {rows.map((u) => {
+          const t = tBy.get(u.id);
+          return (
+            <tr key={u.id}>
+              <td className={`${cell} font-medium`}>{u.full_name}</td>
+              <td className={`${cell} text-muted`}>{u.email}</td>
+              <td className={cell}><div className="flex flex-wrap gap-1">{u.roles.length ? u.roles.map((r) => <Badge key={r}>{ROLE_LABEL[r] ?? r}</Badge>) : <span className="text-muted">—</span>}</div></td>
+              <td className={cell}>{TYPES[u.account_type] ?? u.account_type}{u.learning_group && <span className="text-muted"> · {u.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}</span>}</td>
+              <td className={cell}><Badge tone={u.status === "active" ? "ok" : u.status === "suspended" ? "danger" : "warn"}>{label(u.status)}</Badge></td>
+              <td className={`${cell} whitespace-nowrap text-muted`}>{fmtDate(u.created_at, v.profile.timezone)}</td>
+              <td className={cell}>
+                <details className="group relative">
+                  <summary className="cursor-pointer list-none rounded-lg border border-line px-3 py-1 text-center text-xs font-semibold hover:bg-brand-soft">Kelola</summary>
+                  <div className="absolute right-0 z-20 mt-1 w-80 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-xl">
+                    <ActionForm action={setUserStatus} className="space-y-2">
+                      <input type="hidden" name="user_id" value={u.id} />
+                      <input type="hidden" name="status" value={u.status === "suspended" ? "active" : "suspended"} />
+                      <input name="reason" placeholder="Alasan (wajib, tercatat di audit)" required className={inputClass} />
+                      <SubmitButton variant={u.status === "suspended" ? "secondary" : "danger"} className="w-full">{u.status === "suspended" ? "Aktifkan kembali" : "Nonaktifkan akun"}</SubmitButton>
+                    </ActionForm>
+                    {ROLES.some((r) => !u.roles.includes(r) && r !== "super_admin") && (
+                      <ActionForm action={grantRole} className="flex gap-2">
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <select name="role" className={inputClass}>{ROLES.filter((r) => !u.roles.includes(r) && r !== "super_admin").map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+                        <SubmitButton variant="secondary">Tambah</SubmitButton>
+                      </ActionForm>
+                    )}
+                    {t && (
+                      <ActionForm action={updateTeacher} className="space-y-2 rounded-xl bg-brand-soft p-3 text-sm">
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <div className="font-semibold">Profil pengajar</div>
+                        <select name="status" defaultValue={t.status} className={inputClass}>{["candidate", "training", "active", "on_leave", "inactive"].map((s) => <option key={s} value={s}>{({ candidate: "Kandidat", training: "Pelatihan", active: "Aktif", on_leave: "Cuti", inactive: "Tidak aktif" } as Record<string, string>)[s]}</option>)}</select>
+                        <select name="supervisor_id" defaultValue={t.supervisor_id ?? ""} className={inputClass}><option value="">— pengawas mutu —</option>{musyrifs?.map((m) => <option key={m.user_id} value={m.user_id}>{(m.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
+                        <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding (boleh mengajar remaja)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" name="verified" defaultChecked={!!t.profile_verified_at} /> Profil terverifikasi (tampil publik)</label>
+                        <SubmitButton className="w-full">Simpan pengajar</SubmitButton>
+                      </ActionForm>
+                    )}
+                  </div>
+                </details>
+              </td>
+            </tr>
+          );
+        })}
+      </DataTable>
     </div>
   );
 }

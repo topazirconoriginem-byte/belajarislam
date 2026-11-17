@@ -15,11 +15,11 @@ export default async function KoreksiPage({ params }: PageProps<"/pengajar/korek
   if (!s) notFound();
   const cls = s.classes as unknown as { id: string; title: string; level_id: string };
   const [{ data: comps }, { data: previous }] = await Promise.all([
-    sb.from("level_competencies").select("required, min_score, competencies(id, name, descriptors, sort_order)").eq("level_id", cls.level_id),
+    sb.from("level_competencies").select("required, min_score, competencies(id, name, description, descriptors, sort_order)").eq("level_id", cls.level_id),
     sb.from("recitation_submissions").select("id, attempt, status, submitted_at").eq("user_id", s.user_id).eq("class_id", cls.id).neq("id", id).neq("status", "draft").order("submitted_at", { ascending: false }).limit(3),
   ]);
   const asg = s.assignments as unknown as { title: string; instructions: string | null; is_exam: boolean } | null;
-  const competencies = (comps ?? []).map((c) => ({ ...(c.competencies as unknown as { id: string; name: string; descriptors: Record<string, string>; sort_order: number }), required: c.required, min_score: c.min_score }))
+  const competencies = (comps ?? []).map((c) => ({ ...(c.competencies as unknown as { id: string; name: string; description: string | null; descriptors: Record<string, string>; sort_order: number }), required: c.required, min_score: c.min_score }))
     .sort((a, b) => a.sort_order - b.sort_order);
 
   return (

@@ -19,7 +19,7 @@ export type Progress = {
 const SCORE_LABEL = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
 
 /** §8: dua sumbu terpisah — tidak pernah digabung menjadi satu angka. */
-export function ProgressPanel({ p }: { p: Progress }) {
+export function ProgressPanel({ p, descriptions = {} }: { p: Progress; descriptions?: Record<string, string> }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-3">
@@ -45,6 +45,7 @@ export function ProgressPanel({ p }: { p: Progress }) {
               <div className="mt-1 flex h-1.5 gap-0.5" aria-label="Skala 1–4">
                 {[1, 2, 3, 4].map((n) => <div key={n} className={`flex-1 rounded ${c.score && n <= c.score ? "bg-brand" : "bg-brand-soft"} ${n === c.min_score ? "ring-1 ring-accent" : ""}`} />)}
               </div>
+              {descriptions[c.competency_id] && <p className="mt-0.5 text-xs text-muted">{descriptions[c.competency_id]}</p>}
               {c.trend.length > 1 && <div className="mt-0.5 text-xs text-muted">Tren: {c.trend.join(" → ")}</div>}
             </li>
           ))}

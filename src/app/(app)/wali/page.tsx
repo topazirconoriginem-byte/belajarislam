@@ -3,6 +3,7 @@ import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { competencyDescriptions } from "@/lib/settings";
 import { ProgressPanel, type Progress } from "@/components/progress";
 import { fmtDateTime, idr, label , nowMs } from "@/lib/format";
 import { createMinor, revokeConsent, startPhoneOtp, verifyPhoneOtp } from "./actions";
@@ -36,6 +37,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
     return { l, members, subs, notes, msgSummary: msgSummary as { teacher_name: string; messages_7d: number }[] | null, sessions, att: new Map((att ?? []).map((a) => [a.session_id, a.status])), progress };
   }));
 
+  const descriptions = await competencyDescriptions(sb);
   return (
     <div className="space-y-6">
       <PageHeader title="Portal Wali" subtitle="Pantau jadwal, kehadiran, dan kemajuan putra-putri Anda." />
@@ -79,7 +81,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
                 {!subs?.length && <p className="text-sm text-muted">Belum ada setoran.</p>}
               </div>
             </div>
-            {progress.filter(Boolean).map((pr, i) => <div key={i} className="rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">{(members?.[i]?.classes as unknown as { title: string })?.title}</p><ProgressPanel p={pr} /></div>)}
+            {progress.filter(Boolean).map((pr, i) => <div key={i} className="rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">{(members?.[i]?.classes as unknown as { title: string })?.title}</p><ProgressPanel p={pr} descriptions={descriptions} /></div>)}
             {!!notes?.length && <div><h3 className="text-sm font-semibold text-muted">Catatan pengajar</h3>{notes.map((n, i) => <p key={i} className="mt-1 text-sm">“{n.body}”</p>)}</div>}
             {!!msgSummary?.length && <p className="text-xs text-muted">Ringkasan pesan 7 hari: {msgSummary.map((m) => `${m.teacher_name} (${m.messages_7d})`).join(", ")}. Salinan penuh dapat diminta melalui Pusat Privasi.</p>}
             <details className="text-sm"><summary className="cursor-pointer text-danger">Cabut persetujuan</summary>

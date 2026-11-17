@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getViewer, hasRole, type Viewer } from "@/lib/auth";
 import { signOut } from "@/app/(auth)/actions";
 import { ThemeToggle } from "./theme-toggle";
+import { BottomNav } from "./bottom-nav";
 import { IconAward, IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, IconWallet, Khatam } from "./icons";
 
 type NavItem = { href: string; label: string; icon: typeof IconMushaf };
@@ -22,16 +23,19 @@ function navFor(v: Viewer): NavItem[] {
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const v = await getViewer();
   const nav = v ? navFor(v) : [];
+  // Peserta murni (tanpa peran staf/pengajar/wali) memakai navigasi bawah di layar kecil
+  const learnerOnly = !!v && hasRole(v, "learner") && !hasRole(v, "guardian", "teacher", "musyrif", "admin", "content_reviewer", "finance", "privacy_admin");
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-1.5 font-display text-lg font-bold" aria-label="Nahwa Institute, beranda"><Khatam size={24} className="text-accent" /><span className="hidden sm:inline">Nahwa</span></Link>
-          <nav className="-mx-1 flex flex-1 gap-1 overflow-x-auto text-sm" aria-label="Navigasi utama">
+          <nav className={`-mx-1 flex-1 gap-1 overflow-x-auto text-sm ${learnerOnly ? "hidden md:flex" : "flex"}`} aria-label="Navigasi utama">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 hover:bg-brand-soft"><n.icon size={18} className="text-brand" />{n.label}</Link>
             ))}
           </nav>
+          {learnerOnly && <div className="flex-1 md:hidden" />}
           <ThemeToggle />
           {v && (
             <form action={signOut}>
@@ -46,7 +50,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/belajar/persetujuan-wali" className="font-semibold underline">Kirim permintaan ke wali</Link>
         </div>
       )}
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className={`mx-auto max-w-6xl px-4 py-6 ${learnerOnly ? "pb-24 md:pb-6" : ""}`}>{children}</main>
+      {learnerOnly && <BottomNav />}
     </div>
   );
 }

@@ -3,52 +3,68 @@ import { requireRole, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, inputClass, PageHeader, Table, td } from "@/components/ui";
+import { cell, DataTable } from "@/components/data-table";
+import { TableToolbar } from "@/components/table-toolbar";
+import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, idr, label } from "@/lib/format";
-import { createProduct, createPromo, decideRefund, executeRefund, generateHonor, honorAdjust, honorAdjustApprove, honorTransition, requestRefund } from "../actions";
+import { parseTableParams, safeLike } from "@/lib/table-params";
+import { decideRefund, executeRefund, generateHonor, honorAdjust, honorAdjustApprove, honorTransition, requestRefund } from "../actions";
 
 /** FR-PAY-07/08 & FR-HON: transaksi, refund maker-checker, honor, produk, promo. */
 export default async function Keuangan({ searchParams }: PageProps<"/admin/keuangan">) {
   const v = await requireRole("admin", "finance");
   const isFinance = hasRole(v, "finance");
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const tab = pickTab(sp.tab, ["transaksi", "refund", "honor"] as const, "transaksi");
+  const ORDER_STATUSES = ["pending", "paid", "expired", "failed", "cancelled", "refunded", "partially_refunded"];
+  const p = parseTableParams(sp, { sortable: ["created_at", "total_idr", "number"], defaultSort: "created_at", filters: { status: ORDER_STATUSES } });
   const sb = await createClient();
-  let oq = sb.from("orders").select("id, number, status, total_idr, paid_at, created_at, beneficiary:beneficiary_id(full_name)").order("created_at", { ascending: false }).limit(30);
-  if (q) oq = oq.ilike("number", `%${q.replace(/[%,()]/g, "")}%`);
-  const [{ data: orders }, { data: refunds }, { data: statements }, { data: products }, { data: promos }] = await Promise.all([
-    oq,
+  let oq = sb.from("orders").select("id, number, status, total_idr, paid_at, created_at, beneficiary:beneficiary_id(full_name)", { count: "exact" })
+    .order(p.sort, { ascending: !p.desc }).range(p.from, p.to);
+  if (p.q) oq = oq.ilike("number", `%${safeLike(p.q)}%`);
+  if (p.filters.status) oq = oq.eq("status", p.filters.status);
+  const [{ data: orders, count: orderTotal }, { data: refunds }, { data: statements }] = await Promise.all([
+    tab === "transaksi" ? oq : Promise.resolve({ data: [], count: 0 }),
     sb.from("refunds").select("id, amount_idr, reason, status, requested_by, created_at, orders(number), requester:requested_by(full_name)").order("created_at", { ascending: false }).limit(30),
     sb.from("honor_statements").select("id, period_month, status, total_idr, reviewed_at, teacher_note, teacher_profiles(display_name), honor_adjustments(id, amount_idr, reason, requested_by, approved_by)").order("period_month", { ascending: false }).limit(40),
-    sb.from("products").select("id, kind, name, credits, price_idr, active").eq("kind", "private_credits"),
-    sb.from("promo_codes").select("code, percent_off, amount_off, used_count, quota, valid_until"),
   ]);
+  const openRefunds = (refunds ?? []).filter((r) => ["requested", "approved"].includes(r.status)).length;
   const thisMonth = new Date().toISOString().slice(0, 7);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Keuangan" />
-      <Card>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Transaksi</h2>
-          <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="No. order" className={`${inputClass} max-w-48`} /><button className="rounded-xl border border-line px-3 text-sm">Cari</button></form></div>
-        <Table head={["No.", "Peserta", "Total", "Status", "Refund"]}>
+      <PageHeader title="Keuangan" subtitle={<>Paket, harga & promo diatur di <Link href="/admin/katalog?tab=harga" className="text-brand underline">Katalog</Link>.</>} />
+      <Tabs base="/admin/keuangan" active={tab} tabs={[{ key: "transaksi", label: "Transaksi" }, { key: "refund", label: "Refund", badge: openRefunds }, { key: "honor", label: "Honor pengajar" }]} />
+      {tab === "transaksi" && <>
+        <TableToolbar placeholder="Cari no. order" filters={[{ key: "status", label: "Status", options: ORDER_STATUSES.map((s) => ({ value: s, label: label(s) })) }]} />
+        <DataTable sp={sp} params={p} total={orderTotal ?? 0} columns={[
+          { key: "number", label: "No.", sortable: true }, { key: "who", label: "Peserta" }, { key: "total_idr", label: "Total", sortable: true },
+          { key: "status", label: "Status" }, { key: "created_at", label: "Dibuat", sortable: true }, { key: "act", label: "" },
+        ]}>
           {orders?.map((o) => (
             <tr key={o.id}>
-              <td className={td}><Link href={`/belajar/transaksi/${o.id}`} className="font-mono text-brand underline">{o.number}</Link><div className="text-xs text-muted">{fmtDateTime(o.created_at, v.profile.timezone)}</div></td>
-              <td className={td}>{(o.beneficiary as unknown as { full_name: string }).full_name}</td>
-              <td className={td}>{idr(o.total_idr)}</td>
-              <td className={td}><Badge tone={o.status === "paid" ? "ok" : "neutral"}>{label(o.status)}</Badge></td>
-              <td className={td}>{["paid", "partially_refunded"].includes(o.status) && (
-                <ActionForm action={requestRefund} className="flex gap-1"><input type="hidden" name="order_id" value={o.id} />
-                  <input name="amount" type="number" defaultValue={o.total_idr} className="w-24 rounded-lg border border-line bg-surface px-2 text-xs" />
-                  <input name="reason" required placeholder="alasan" className="w-24 rounded-lg border border-line bg-surface px-2 text-xs" />
-                  <SubmitButton variant="ghost">Ajukan</SubmitButton></ActionForm>
+              <td className={cell}><Link href={`/belajar/transaksi/${o.id}`} className="font-mono text-brand underline">{o.number}</Link></td>
+              <td className={cell}>{(o.beneficiary as unknown as { full_name: string }).full_name}</td>
+              <td className={`${cell} tabular-nums`}>{idr(o.total_idr)}</td>
+              <td className={cell}><Badge tone={o.status === "paid" ? "ok" : ["failed", "expired", "cancelled"].includes(o.status) ? "danger" : "neutral"}>{label(o.status)}</Badge></td>
+              <td className={`${cell} whitespace-nowrap text-muted`}>{fmtDateTime(o.created_at, v.profile.timezone)}</td>
+              <td className={cell}>{["paid", "partially_refunded"].includes(o.status) && (
+                <details className="relative">
+                  <summary className="cursor-pointer list-none rounded-lg border border-line px-3 py-1 text-xs font-semibold hover:bg-brand-soft">Ajukan refund</summary>
+                  <ActionForm action={requestRefund} className="absolute right-0 z-20 mt-1 w-72 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+                    <input type="hidden" name="order_id" value={o.id} />
+                    <input name="amount" type="number" defaultValue={o.total_idr} aria-label="Nominal" className={inputClass} />
+                    <input name="reason" required placeholder="Alasan" className={inputClass} />
+                    <SubmitButton variant="secondary" className="w-full">Ajukan (perlu persetujuan keuangan)</SubmitButton>
+                  </ActionForm>
+                </details>
               )}</td>
             </tr>
           ))}
-        </Table>
-      </Card>
+        </DataTable>
+      </>}
 
-      <Card>
+      {tab === "refund" &&       <Card>
         <h2 className="mb-1 font-semibold">Refund (maker-checker)</h2>
         <p className="mb-3 text-xs text-muted">Pengaju dan penyetuju harus dua orang berbeda.</p>
         <Table head={["Order", "Nominal", "Alasan", "Pengaju", "Status", "Aksi"]}>
@@ -67,9 +83,9 @@ export default async function Keuangan({ searchParams }: PageProps<"/admin/keuan
             </tr>
           ))}
         </Table>
-      </Card>
+      </Card>}
 
-      <Card>
+      {tab === "honor" && <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Honor pengajar</h2>
           <ActionForm action={generateHonor} className="flex gap-2"><input name="month" type="month" defaultValue={thisMonth} className={`${inputClass} max-w-44`} /><SubmitButton variant="secondary">Hitung draf</SubmitButton></ActionForm>
@@ -102,28 +118,7 @@ export default async function Keuangan({ searchParams }: PageProps<"/admin/keuan
           ))}
         </Table>
         <p className="mt-2 text-xs text-muted">Ekspor transfer massal: <Link href="/api/ekspor/honor" className="underline">CSV honor disetujui</Link></p>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-2 font-semibold">Paket privat</h2>
-          <ul className="mb-3 text-sm">{products?.map((p) => <li key={p.id}>{p.name} · {p.credits} sesi · {idr(p.price_idr)}</li>)}</ul>
-          <ActionForm action={createProduct} className="grid grid-cols-2 gap-2">
-            <input name="name" required placeholder="Nama paket" className={inputClass} /><input name="credits" type="number" required min={1} placeholder="Kredit" className={inputClass} />
-            <input name="price_idr" type="number" required min={0} placeholder="Harga" className={inputClass} /><input name="validity_days" type="number" defaultValue={90} className={inputClass} />
-            <SubmitButton variant="secondary">Tambah paket</SubmitButton>
-          </ActionForm>
-        </Card>
-        <Card>
-          <h2 className="mb-2 font-semibold">Kode promo</h2>
-          <ul className="mb-3 text-sm">{promos?.map((p) => <li key={p.code} className="font-mono">{p.code} · {p.percent_off ? `${p.percent_off}%` : idr(p.amount_off ?? 0)} · {p.used_count}/{p.quota ?? "∞"}</li>)}</ul>
-          <ActionForm action={createPromo} className="grid grid-cols-2 gap-2">
-            <input name="code" required placeholder="KODE" className={inputClass} /><input name="percent_off" type="number" min={1} max={100} placeholder="% diskon" className={inputClass} />
-            <input name="amount_off" type="number" min={1} placeholder="atau Rp" className={inputClass} /><input name="quota" type="number" min={1} placeholder="Kuota" className={inputClass} />
-            <input name="valid_until" type="date" className={inputClass} /><SubmitButton variant="secondary">Buat</SubmitButton>
-          </ActionForm>
-        </Card>
-      </div>
+      </Card>}
     </div>
   );
 }

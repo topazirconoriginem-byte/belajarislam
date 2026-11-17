@@ -15,7 +15,7 @@ export default async function TesPenempatan({ searchParams }: PageProps<"/belaja
   const { data: test } = await sb.from("placement_tests")
     .select("id, status, submitted_at, placement_results(notes, levels:recommended_level_id(number, title)), placement_recordings(passage_id)")
     .eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const { data: passages } = await sb.from("placement_passages").select("id, tier, title, text_ar, hint").order("tier").order("sort_order");
+  const { data: passages } = await sb.from("placement_passages").select("id, tier, title, text_ar, translit, translation_id, hint").order("tier").order("sort_order");
   const recorded = new Set(((test?.placement_recordings ?? []) as { passage_id: string }[]).map((r) => r.passage_id));
 
   return (
@@ -44,6 +44,8 @@ export default async function TesPenempatan({ searchParams }: PageProps<"/belaja
             <Card key={p.id}>
               <div className="flex items-center justify-between"><h2 className="font-semibold">{p.title}</h2>{recorded.has(p.id) ? <Badge tone="ok">Terekam</Badge> : <Badge>Tingkat {p.tier}</Badge>}</div>
               <p className="quran my-3" lang="ar">{p.text_ar}</p>
+              {p.translit && <p className="text-sm italic text-ink/80" lang="ar-Latn">{p.translit}</p>}
+              {p.translation_id && <p className="mb-2 text-sm text-muted">Artinya: {p.translation_id}</p>}
               {p.hint && <p className="mb-2 text-xs text-muted">{p.hint}</p>}
               <PlacementRecorder testId={test.id} passageId={p.id} objectPath={`${v.userId}/placement/${test.id}-${p.id}`} />
             </Card>

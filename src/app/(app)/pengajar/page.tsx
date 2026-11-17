@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, buttonClass, Card, Empty, Notice, PageHeader, Stat } from "@/components/ui";
+import { Badge, buttonClass, Card, Empty, Notice, PageHeader } from "@/components/ui";
+import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime } from "@/lib/format";
 
 /** FR-TCH-01: dashboard hari ini — sesi, setoran menunggu, booking baru, ujian & tes penempatan untuk dinilai. */
@@ -22,6 +23,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
     sb.from("placement_tests").select("id, submitted_at, due_at, profiles:user_id(full_name)").eq("status", "submitted").order("due_at").limit(10),
     sb.from("classes").select("id, title, format, status").eq("teacher_id", v.userId).in("status", ["open", "confirmed", "running"]).order("created_at"),
   ]);
+  const tab = pickTab(sp.tab, ["hari-ini", "lainnya"] as const, "hari-ini");
   const overdue = (queue ?? []).filter((q) => q.due_review_at && new Date(q.due_review_at) < now).length;
 
   return (
@@ -29,27 +31,26 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
       <PageHeader title="Dashboard Pengajar" subtitle={fmtDateTime(now, tz, { hour: undefined, minute: undefined, timeZoneName: undefined })}
         action={<div className="flex gap-2"><Link href="/pengajar/ketersediaan" className={buttonClass("secondary")}>Ketersediaan</Link><Link href="/pengajar/honor" className={buttonClass("secondary")}>Honor</Link></div>} />
       {sp.ok === "placement" && <Notice tone="ok">Hasil tes penempatan terkirim ke peserta.</Notice>}
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label="Sesi 36 jam" value={sessions?.length ?? 0} />
-        <Stat label="Setoran menunggu" value={queue?.length ?? 0} hint={overdue ? `${overdue} melewati SLA 48 jam` : "Semua dalam SLA"} />
-        <Stat label="Booking baru" value={bookings?.length ?? 0} />
-        <Stat label="Tes penempatan" value={placements?.length ?? 0} />
-      </div>
-
+      <Tabs base="/pengajar" active={tab} tabs={[
+        { key: "hari-ini", label: "Hari ini", badge: (sessions?.length ?? 0) + (queue?.length ?? 0) },
+        { key: "lainnya", label: "Kelas, tes & booking", badge: (placements?.length ?? 0) + (bookings?.length ?? 0) },
+      ]} />
+      {overdue > 0 && <Notice tone="danger">{overdue} rekaman melewati batas koreksi 48 jam — dahulukan yang paling atas.</Notice>}
+      {tab === "hari-ini" && <>
       <Card>
-        <h2 className="mb-3 font-semibold">Sesi</h2>
+        <h2 className="mb-3 font-semibold">Sesi (36 jam ke depan)</h2>
         {!sessions?.length ? <Empty>Tidak ada sesi dalam 36 jam.</Empty> : (
           <ul className="divide-y divide-line">{sessions.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span><b>{fmtDateTime(s.start_at, tz)}</b> · {(s.classes as unknown as { title: string }).title}</span>
-              <span className="flex gap-2"><a href={`/api/sesi/${s.id}/masuk`} className={buttonClass("primary")}>Mulai sesi</a><Link href={`/pengajar/sesi/${s.id}`} className={buttonClass("secondary")}>Presensi & catatan</Link></span>
+              <span className="flex gap-2"><a href={`/api/sesi/${s.id}/masuk`} className={buttonClass("primary")}>Mulai sesi</a><Link href={`/pengajar/sesi/${s.id}`} className={buttonClass("secondary")}>Kelola sesi</Link></span>
             </li>
           ))}</ul>
         )}
       </Card>
 
       <Card>
-        <h2 className="mb-3 font-semibold">Antrian koreksi</h2>
+        <h2 className="mb-3 font-semibold">Antrian koreksi rekaman</h2>
         {!queue?.length ? <Empty>Tidak ada setoran menunggu.</Empty> : (
           <ul className="divide-y divide-line">{queue.map((q) => {
             const late = q.due_review_at && new Date(q.due_review_at) < now;
@@ -64,6 +65,9 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
         )}
       </Card>
 
+      </>}
+
+      {tab === "lainnya" && <>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 font-semibold">Kelas saya</h2>
@@ -83,6 +87,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
           <ul className="text-sm">{bookings.map((b) => <li key={b.id}>{(b.learner as unknown as { full_name: string }).full_name} · {fmtDateTime((b.sessions as unknown as { start_at: string }).start_at, tz)}</li>)}</ul>
         </Card>
       )}
+      </>}
     </div>
   );
 }

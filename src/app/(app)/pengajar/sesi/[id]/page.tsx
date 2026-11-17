@@ -2,15 +2,18 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { Stepper } from "@/components/tabs";
 import { fmtDateTime, label } from "@/lib/format";
 import { completeSession, createAssignment, markAttendance, setMeetingLink } from "../../actions";
 
 const OPTS = ["present", "late", "excused", "absent"] as const;
 
 /** FR-LIVE-05/07: presensi ditandai pengajar + catatan sesi + tugas setoran. */
-export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id]">) {
+export default async function SesiPage({ params, searchParams }: PageProps<"/pengajar/sesi/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const v = await requireRole("teacher", "admin");
   const sb = await createClient();
   const { data: s } = await sb.from("sessions").select("id, class_id, start_at, end_at, status, notes, assignment_note, classes(title, segment)").eq("id", id).maybeSingle();
@@ -21,11 +24,18 @@ export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id
   ]);
   const attBy = new Map((att ?? []).map((a) => [a.user_id, a.status]));
   const cls = s.classes as unknown as { title: string; segment: string };
+  // Stepper: (1) link meeting → (2) presensi → (3) catatan & tutup. Default melanjutkan dari langkah yang belum selesai.
+  const auto = s.status !== "scheduled" ? 2 : att?.length ? 2 : 0;
+  const step = ["1", "2", "3"].includes(String(sp.langkah)) ? Number(sp.langkah) - 1 : auto;
+  const go = (n: number) => `/pengajar/sesi/${id}?langkah=${n + 1}`;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title={cls.title} subtitle={`${fmtDateTime(s.start_at, v.profile.timezone)} · ${label(s.status)}`} />
       {cls.segment === "minor" && <Notice tone="warn">Kelas remaja: waiting room wajib aktif, share layar hanya host, chat privat peserta nonaktif. Jangan bertukar kontak pribadi.</Notice>}
+      <Stepper steps={["Link meeting", "Presensi", "Catatan & tutup"]} current={step} />
+      <nav className="flex gap-3 text-xs">{[0, 1, 2].map((n) => <Link key={n} href={go(n)} className={n === step ? "font-semibold text-brand" : "text-muted underline"}>Langkah {n + 1}</Link>)}</nav>
+      {step === 0 && <>
       <Card>
         <h2 className="mb-2 font-semibold">Link meeting</h2>
         <p className="mb-2 text-xs text-muted">Link tidak pernah ditampilkan ke peserta; mereka masuk lewat tombol &quot;Masuk Kelas&quot; yang tercatat.</p>
@@ -33,11 +43,14 @@ export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id
           <input type="hidden" name="session_id" value={id} />
           <input name="join_url" type="url" required placeholder="https://zoom.us/j/..." className={inputClass} />
           <input name="host_url" type="url" placeholder="Link host (opsional)" className={inputClass} />
-          <SubmitButton variant="secondary">Simpan link</SubmitButton>
+          <div className="flex flex-wrap gap-2"><SubmitButton variant="secondary">Simpan link</SubmitButton><Link href={go(1)} className={buttonClass("primary")}>Lanjut: presensi →</Link></div>
         </ActionForm>
       </Card>
+      </>}
+      {step === 1 && <>
       <Card>
-        <h2 className="mb-3 font-semibold">Presensi</h2>
+        <h2 className="mb-1 font-semibold">Presensi</h2>
+        <p className="mb-3 text-xs text-muted">Semua sudah ditandai &quot;Hadir&quot;. Ubah hanya yang tidak hadir/terlambat.</p>
         <ActionForm action={markAttendance}>
           <input type="hidden" name="session_id" value={id} />
           <ul className="divide-y divide-line">
@@ -47,17 +60,19 @@ export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id
                 <div className="flex gap-1">
                   {OPTS.map((o) => (
                     <label key={o} className="flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-xs has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
-                      <input type="radio" name={`att:${m.user_id}`} value={o} defaultChecked={attBy.get(m.user_id) === o} required /> {label(o)}
+                      <input type="radio" name={`att:${m.user_id}`} value={o} defaultChecked={(attBy.get(m.user_id) ?? "present") === o} required /> {label(o)}
                     </label>
                   ))}
                 </div>
               </li>
             ))}
           </ul>
-          <SubmitButton>Simpan presensi</SubmitButton>
+          <SubmitButton>Simpan presensi</SubmitButton>{!!att?.length && <Link href={go(2)} className={buttonClass("secondary", "ml-2")}>Lanjut: tutup sesi →</Link>}
         </ActionForm>
       </Card>
-      {s.status === "scheduled" && (
+      </>}
+      {step === 2 && <>
+      {s.status === "scheduled" ? (
         <Card>
           <h2 className="mb-3 font-semibold">Tutup sesi</h2>
           <ActionForm action={completeSession}>
@@ -67,10 +82,12 @@ export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id
             <SubmitButton>Selesaikan sesi</SubmitButton>
           </ActionForm>
         </Card>
-      )}
+      ) : <Notice tone="ok">Sesi sudah {label(s.status).toLowerCase()}.</Notice>}
+      </>}
       {s.notes && <Card><h2 className="font-semibold">Catatan sesi</h2><p className="text-sm">{s.notes}</p></Card>}
-      <Card>
-        <h2 className="mb-3 font-semibold">Beri tugas setoran</h2>
+      <details className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+        <summary className="cursor-pointer font-semibold">Beri tugas rekam bacaan (setoran)</summary>
+        <div className="mt-3">
         <ActionForm action={createAssignment}>
           <input type="hidden" name="class_id" value={s.class_id} /><input type="hidden" name="session_id" value={id} />
           <Field label="Judul"><input name="title" required className={inputClass} placeholder="Mis. QS Al-Mulk 1–5" /></Field>
@@ -81,7 +98,8 @@ export default async function SesiPage({ params }: PageProps<"/pengajar/sesi/[id
           </div>
           <SubmitButton variant="secondary">Kirim tugas</SubmitButton>
         </ActionForm>
-      </Card>
+        </div>
+      </details>
     </div>
   );
 }

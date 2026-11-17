@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Card } from "./ui";
 
-type Ayah = { surah: number; ayah: number; text_ar: string; audio_path: string | null };
+type Ayah = { surah: number; ayah: number; text_ar: string; translit?: string | null; translation_id?: string | null; audio_path: string | null };
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
@@ -20,13 +20,19 @@ export function QuranViewer({ ayahs }: { ayahs: Ayah[] }) {
         <button aria-label="Perkecil" className="h-9 w-9 rounded-lg bg-brand-soft" onClick={() => setScale((s) => Math.max(0.8, s - 0.15))}>A−</button>
         <button aria-label="Perbesar" className="h-9 w-9 rounded-lg bg-brand-soft" onClick={() => setScale((s) => Math.min(2.2, s + 0.15))}>A+</button>
       </div>
-      <div className="quran" lang="ar" dir="rtl" style={{ ["--quran-scale" as string]: scale }}>
+      <ol className="divide-y divide-line">
         {ayahs.map((a) => (
-          <span key={a.ayah} onClick={() => setActive(a.ayah)} className={`cursor-pointer rounded px-1 ${active === a.ayah ? "bg-warn-soft" : ""}`}>
-            {a.text_ar} <span className="text-accent">﴿{toArabicDigits(a.ayah)}﴾</span>{" "}
-          </span>
+          <li key={a.ayah} onClick={() => setActive(a.ayah)} className={`cursor-pointer space-y-1.5 rounded-xl px-2 py-3 ${active === a.ayah ? "bg-warn-soft" : ""}`}>
+            <p className="quran" lang="ar" dir="rtl" style={{ ["--quran-scale" as string]: scale }}>
+              {a.text_ar} <span className="text-accent">﴿{toArabicDigits(a.ayah)}﴾</span>
+            </p>
+            {/* Latin & arti selalu terlihat agar pembaca yang belum lancar huruf Arab tetap paham */}
+            {a.translit && <p className="text-sm italic text-ink/80" lang="ar-Latn">{a.translit}</p>}
+            {a.translation_id && <p className="text-sm text-muted"><span className="font-semibold">{a.ayah}.</span> {a.translation_id}</p>}
+          </li>
         ))}
-      </div>
+      </ol>
+      <p className="mt-2 text-xs text-muted">Latin hanya bantu pelafalan — tetap ikuti bacaan pengajar, karena beberapa bunyi Arab tidak ada padanannya.</p>
       {active != null && ayahs.find((a) => a.ayah === active)?.audio_path && (
         <audio className="mt-3 w-full" controls autoPlay src={`/api/media/murattal/${ayahs[0].surah}-${active}`} />
       )}

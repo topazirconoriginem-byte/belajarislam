@@ -6,7 +6,7 @@ import { Recorder } from "@/components/recorder";
 import { Button, Card, inputClass, Notice } from "@/components/ui";
 import { reviewSubmission } from "../../actions";
 
-type Comp = { id: string; name: string; descriptors: Record<string, string>; required: boolean; min_score: number };
+type Comp = { id: string; name: string; description?: string | null; descriptors: Record<string, string>; required: boolean; min_score: number };
 type Draft = Annotation & { audio_path?: string };
 
 const SCALE = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
@@ -64,6 +64,7 @@ export function ReviewForm({ submissionId, reviewerId, audioSrc, competencies, i
         {competencies.map((c) => (
           <fieldset key={c.id}>
             <legend className="text-sm font-medium">{c.name}{c.required && <span className="text-muted"> · wajib ≥{c.min_score}</span>}</legend>
+            {c.description && <p className="text-xs text-muted">{c.description}</p>}
             <div className="mt-1 grid grid-cols-4 gap-1">
               {[1, 2, 3, 4].map((n) => (
                 <button key={n} type="button" title={c.descriptors?.[n] ?? SCALE[n]} onClick={() => setScores((s) => ({ ...s, [c.id]: n }))}
