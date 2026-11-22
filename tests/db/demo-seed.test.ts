@@ -37,18 +37,26 @@ describe("demo seed", () => {
     const seed = readFileSync("supabase/demo/demo_seed.sql", "utf8");
     await db.exec(seed);
     await db.exec(seed);
-    const r = await db.query<{ title: string; status: string; sesi: number; peserta: number; materi: number }>(
-      `select k.title, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
+    const r = await db.query<{ k: string; status: string; sesi: number; peserta: number; materi: number }>(
+      `select right(k.id::text, 2) k, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
               (select count(*)::int from class_members m where m.class_id = k.id and m.status = 'active') peserta,
               (select count(*)::int from class_session_plans p where p.class_id = k.id) materi
-         from classes k where k.id::text like 'dc000000-%' order by k.starts_on`);
-    expect(r.rows.map((x) => x.status)).toEqual(["running", "confirmed", "open", "open", "draft"]);
-    expect(r.rows.map((x) => x.sesi)).toEqual([8, 8, 8, 8, 0]);
-    expect(r.rows.map((x) => x.materi)).toEqual([8, 8, 8, 8, 8]);
-    expect(r.rows.map((x) => x.peserta)).toEqual([6, 6, 1, 3, 0]);
-    const att = await db.query<{ n: number }>(`select count(*)::int n from attendance`);
+         from classes k where k.id::text like 'dc000000-%' order by k.id`);
+    const by = Object.fromEntries(r.rows.map((x) => [x.k, [x.status, x.sesi, x.peserta, x.materi]]));
+    expect(by).toEqual({
+      "0a": ["running", 8, 6, 8], "0b": ["confirmed", 8, 6, 8], "0c": ["open", 8, 3, 8], "0d": ["open", 8, 1, 8], "0e": ["draft", 0, 0, 8],
+      "0f": ["running", 8, 5, 8], "10": ["open", 8, 3, 8], "11": ["confirmed", 8, 6, 8], "12": ["open", 8, 3, 8], "13": ["running", 8, 6, 8],
+      "14": ["running", 4, 3, 0], "15": ["running", 8, 6, 8],
+    });
+    const att = await db.query<{ n: number; scored: number }>(`select count(*)::int n, count(score)::int scored from attendance`);
     expect(att.rows[0].n).toBeGreaterThan(0);
+    expect(att.rows[0].scored).toBeGreaterThan(0);
     const users = await db.query<{ n: number }>(`select count(*)::int n from profiles where email like '%@nahwa.test'`);
     expect(users.rows[0].n).toBe(base.length + 14);
+    const kids = await db.query<{ n: number }>(
+      `select count(*)::int n from profiles p join guardian_links g on g.minor_user_id = p.id and g.status = 'active' where p.account_type = 'child'`);
+    expect(kids.rows[0].n).toBe(7);
+    const credit = await db.query<{ n: number }>(`select credit_balance_product(user_id, product_id) n from credit_ledger where id = 'dc200000-0000-4000-8000-000000000001'`);
+    expect(credit.rows[0].n).toBe(4);
   });
 });

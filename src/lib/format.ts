@@ -40,5 +40,18 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 export const label = (s: string | null | undefined) => (s ? STATUS_LABEL[s] ?? s : "-");
 
+/** Segmen usia peserta (enum `segment`). */
+export const SEGMENT_LABEL: Record<string, string> = { child: "Anak 3–6 th", minor: "Remaja 13–17", adult: "Dewasa 18+" };
+export const segmentLabel = (s: string | null | undefined) => (s ? SEGMENT_LABEL[s] ?? s : "Semua usia");
+/** Kelompok belajar kelas; null = campuran (kelas anak/privat). */
+export const groupLabel = (g: string | null | undefined) => (g === "ikhwan" ? "Laki-laki" : g === "akhwat" ? "Perempuan" : "Campuran");
+export const AUDIENCE_LABEL: Record<string, string> = { individual: "Privat 1-1", family: "Keluarga / grup kecil", corporate: "Instansi / perusahaan" };
+
+/** Nama kurikulum: kurikulum standar memakai judul; kelas khusus berjenjang "Level N — judul". */
+export function levelLabel(l: { number?: number | null; title?: string | null; track?: string | null } | null | undefined) {
+  if (!l) return "-";
+  return l.track === "standard" ? (l.title ?? "-") : `Level ${l.number ?? "?"}${l.title ? ` — ${l.title}` : ""}`;
+}
+
 /** Waktu saat ini (server component: dirender per request). */
 export const nowMs = () => Date.now();

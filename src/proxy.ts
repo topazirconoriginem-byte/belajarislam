@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Proxy (Next 16; dulu middleware): menyegarkan sesi Supabase dan melindungi area privat.
  * Pemeriksaan peran detail tetap dilakukan di server (layout/aksi) dan di database (RLS/RPC).
  */
-const PRIVATE_PREFIXES = ["/belajar", "/wali", "/pengajar", "/musyrif", "/admin", "/privasi", "/onboarding", "/mfa", "/pesan"];
+const PRIVATE_PREFIXES = ["/belajar", "/gabung", "/wali", "/pengajar", "/musyrif", "/admin", "/privasi", "/onboarding", "/mfa", "/pesan"];
 // FR-ACC-09 menyebut admin, finance, musyrif, privacy admin (pengajar tidak termasuk).
 const STAFF_PREFIXES = ["/musyrif", "/admin", "/privasi/admin"];
 

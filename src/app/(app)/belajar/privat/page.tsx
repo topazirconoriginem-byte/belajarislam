@@ -4,11 +4,16 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, cx, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { Stepper } from "@/components/tabs";
-import { fmtDateTime, label, nowMs, WEEKDAYS } from "@/lib/format";
+import { AUDIENCE_LABEL, fmtDateTime, label, levelLabel, nowMs, WEEKDAYS } from "@/lib/format";
 import { settingNumbers } from "@/lib/settings";
 import { bookPrivate, cancelBooking } from "../actions";
 
-/** §5.4 / FR-BKG: wizard 3 langkah — pilih pengajar (aturan §5.5 di DB) → pilih waktu per hari → konfirmasi. */
+type Pkg = { product_id: string; name: string; audience: string; max_participants: number; session_minutes: number | null; remaining: number; expires_at: string | null };
+
+/**
+ * §5.4 / FR-BKG: wizard 3 langkah — pilih pengajar (aturan §5.5 di DB) → pilih waktu per hari → konfirmasi.
+ * Paket privat dinamis: durasi dari paket; paket keluarga/grup dapat memilih beberapa peserta (diri sendiri + anak).
+ */
 export default async function PrivatPage({ searchParams }: PageProps<"/belajar/privat">) {
   const v = await requireViewer();
   const sp = await searchParams;
@@ -25,12 +30,20 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   const [{ data: balance }, { data: teachers }, { data: levels }, { data: bookings }, { data: products }, durations] = await Promise.all([
     sb.rpc("credit_balance", { p_user: learnerId }),
     sb.from("teacher_profiles").select("user_id, display_name, bio, profiles!teacher_profiles_user_id_fkey!inner(learning_group)").eq("status", "active").eq("profiles.learning_group", learner?.learning_group ?? "ikhwan"),
-    sb.from("levels").select("id, number, title").eq("status", "published").order("number"),
+    sb.from("levels").select("id, number, title, track").eq("status", "published").order("track").order("number"),
     sb.from("bookings").select("id, status, sessions(start_at, end_at), teacher_profiles(display_name)").eq("learner_id", learnerId).order("created_at", { ascending: false }).limit(20),
     sb.from("products").select("id, name, credits, price_idr").eq("kind", "private_credits").eq("active", true).order("credits"),
     settingNumbers(sb, "private.session_minutes", [60]),
   ]);
-  const minutes = durations.includes(Number(one("durasi"))) ? Number(one("durasi")) : durations.includes(60) ? 60 : durations[0];
+  const { data: pkData } = await sb.rpc("rpc_my_private_packages", { p_learner: learnerId });
+  const pkgs = (pkData ?? []) as Pkg[];
+  const pkg = pkgs.find((p) => p.product_id === one("paket")) ?? (pkgs.length === 1 ? pkgs[0] : null);
+  const minutes = pkg?.session_minutes ?? (durations.includes(Number(one("durasi"))) ? Number(one("durasi")) : durations.includes(60) ? 60 : durations[0]);
+  // Calon peserta tambahan (paket > 1 orang): diri sendiri (bila booking atas nama anak) + anak/remaja yang diwakili
+  const extra = [
+    ...(learnerId !== v.userId && hasRole(v, "learner") ? [{ id: v.userId, name: `${v.profile.full_name} (saya)` }] : []),
+    ...(minors ?? []).filter((m) => m.minor_user_id !== learnerId).map((m) => ({ id: m.minor_user_id, name: (m.profiles as unknown as { full_name: string }).full_name })),
+  ];
   const teacher = teachers?.find((t) => t.user_id === one("pengajar"));
   const from = new Date().toISOString().slice(0, 10);
   const { data: slotData } = teacher ? await sb.rpc("rpc_open_slots", { p_teacher: teacher.user_id, p_from: from, p_days: 14, p_minutes: minutes }) : { data: [] };
@@ -48,24 +61,29 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   const slot = slots.some((s) => s.start_at === one("slot")) ? one("slot") : "";
   const step = !teacher ? 0 : !slot ? 1 : 2;
   const qs = (patch: Record<string, string | null>) => {
-    const base: Record<string, string | null> = { peserta: learnerId !== v.userId ? learnerId : null, pengajar: teacher?.user_id ?? null, durasi: String(minutes), hari: day ?? null, slot: slot || null };
+    const base: Record<string, string | null> = { peserta: learnerId !== v.userId ? learnerId : null, paket: pkg?.product_id ?? null, pengajar: teacher?.user_id ?? null, durasi: String(minutes), hari: day ?? null, slot: slot || null };
     const u = new URLSearchParams();
     for (const [k, val] of Object.entries({ ...base, ...patch })) if (val) u.set(k, val);
     return `/belajar/privat?${u}`;
   };
   const time = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-  const credits = (balance as number) ?? 0;
+  const credits = pkg ? pkg.remaining : (balance as number) ?? 0;
   const buyHref = products?.[0] ? `/belajar/beli/${products[0].id}${learnerId !== v.userId ? `?peserta=${learnerId}` : ""}` : "/program";
   const now = nowMs();
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Kelas privat 1-on-1" subtitle={<>{learner && learnerId !== v.userId ? `Untuk ${learner.full_name} · ` : ""}Sisa kredit: <b>{credits} sesi</b></>}
+      <PageHeader title="Kelas privat" subtitle={<>{learner && learnerId !== v.userId ? `Untuk ${learner.full_name} · ` : ""}{pkg ? `${pkg.name} · ` : ""}Sisa kredit: <b>{credits} sesi</b></>}
         action={<Link href={buyHref} className={buttonClass("secondary")}>Beli kredit</Link>} />
       {!!minors?.length && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/belajar/privat" className={buttonClass(learnerId === v.userId ? "primary" : "secondary")}>Saya</Link>
           {minors.map((m) => <Link key={m.minor_user_id} href={`/belajar/privat?peserta=${m.minor_user_id}`} className={buttonClass(learnerId === m.minor_user_id ? "primary" : "secondary")}>{(m.profiles as unknown as { full_name: string }).full_name}</Link>)}
+        </div>
+      )}
+      {pkgs.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm"><span className="text-muted">Paket:</span>
+          {pkgs.map((p) => <Link key={p.product_id} href={qs({ paket: p.product_id, hari: null, slot: null })} className={buttonClass(pkg?.product_id === p.product_id ? "primary" : "secondary")}>{p.name} · sisa {p.remaining}</Link>)}
         </div>
       )}
       {credits <= 0 && <Notice tone="warn">Kredit habis. <Link href={buyHref} className="font-semibold underline">Beli paket</Link> dulu agar bisa booking.</Notice>}
@@ -91,7 +109,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
         {step === 1 && teacher && (
           <div className="space-y-4">
             <p className="text-sm">Pengajar: <b>{teacher.display_name}</b> · <Link href={qs({ pengajar: null, hari: null, slot: null })} className="text-brand underline">ganti</Link></p>
-            {durations.length > 1 && (
+            {!pkg?.session_minutes && durations.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 text-sm"><span className="text-muted">Durasi:</span>
                 {durations.map((d) => <Link key={d} href={qs({ durasi: String(d), hari: null, slot: null })} className={cx("rounded-full border px-3 py-1", d === minutes ? "border-brand bg-brand-soft font-semibold" : "border-line")}>{d} menit</Link>)}
               </div>
@@ -122,12 +140,20 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
             <input type="hidden" name="learner_id" value={learnerId} />
             <input type="hidden" name="start_at" value={slot} />
             <input type="hidden" name="minutes" value={minutes} />
+            {pkg && <input type="hidden" name="product_id" value={pkg.product_id} />}
             <div className="rounded-2xl bg-brand-soft p-4">
               <p className="text-lg font-bold">{fmtDateTime(slot, tz)}</p>
               <p className="text-sm text-muted">{minutes} menit bersama {teacher.display_name} · memakai 1 kredit</p>
               <Link href={qs({ slot: null })} className="text-sm text-brand underline">ganti waktu</Link>
             </div>
-            <Field label="Level yang dipelajari"><select name="level_id" className={inputClass}>{levels?.map((l) => <option key={l.id} value={l.id}>Level {l.number} — {l.title}</option>)}</select></Field>
+            <Field label="Kurikulum yang dipelajari"><select name="level_id" className={inputClass}>{levels?.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)}</option>)}</select></Field>
+            {pkg && pkg.max_participants > 1 && (
+              <fieldset className="rounded-2xl border border-line p-3">
+                <legend className="px-1 text-sm font-semibold">Peserta lain ({AUDIENCE_LABEL[pkg.audience] ?? pkg.audience}, maks {pkg.max_participants} orang termasuk {learner?.full_name})</legend>
+                {!extra.length && <p className="text-sm text-muted">Tambahkan profil anak di menu Anak & Wali, atau bagikan kode kelas (muncul setelah booking pertama) ke anggota keluarga dewasa.</p>}
+                {extra.map((x) => <label key={x.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" name="participants" value={x.id} /> {x.name}</label>)}
+              </fieldset>
+            )}
             <label className="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" name="recurring" /> Ulangi di jam yang sama setiap minggu selama
               <select name="weeks" className="rounded-lg border border-line bg-surface px-2 py-1">{[2, 4, 8, 12].map((w) => <option key={w}>{w}</option>)}</select> minggu</label>
             <SubmitButton className="w-full sm:w-auto">Konfirmasi booking</SubmitButton>

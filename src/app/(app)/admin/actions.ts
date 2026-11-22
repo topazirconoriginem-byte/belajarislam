@@ -32,7 +32,7 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   if (pErr) return { error: friendlyError(pErr) };
   const { data: cls, error } = await sb.from("classes").insert({
     title: String(fd.get("title")), level_id: String(fd.get("level_id")), format: "group",
-    segment: String(fd.get("segment")), learning_group: String(fd.get("learning_group")), teacher_id: String(fd.get("teacher_id")),
+    segment: String(fd.get("segment")), learning_group: String(fd.get("learning_group") ?? "") || null, teacher_id: String(fd.get("teacher_id")),
     capacity, min_quota: Number(fd.get("min_quota") ?? 5), schedule, starts_on: String(fd.get("starts_on")),
     // Jumlah sesi kosong → mengikuti default level; tanggal selesai dihitung DB dari jadwal + jumlah sesi
     session_count: Number(fd.get("session_count")) || null,
@@ -44,6 +44,36 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   }
   await sb.from("products").update({ class_id: cls.id }).eq("id", product.id);
   redirect(`/admin/kelas/${cls.id}`);
+}
+
+/** Kelas privat instansi/perusahaan: jadwal tetap, N sesi, kode gabung, tagihan manual. */
+export async function createPrivateClass(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const schedule = fd.getAll("weekday").map((d, i) => ({
+    weekday: Number(d), time: String(fd.getAll("time")[i]), minutes: Number(fd.getAll("minutes")[i] ?? 90),
+  })).filter((s) => s.time);
+  if (!schedule.length) return { error: "Isi minimal satu hari & jam pertemuan" };
+  const { data: id, error } = await sb.rpc("rpc_admin_create_private_class", {
+    p_title: String(fd.get("title") ?? "").trim(), p_level: String(fd.get("level_id")), p_teacher: String(fd.get("teacher_id")),
+    p_client: String(fd.get("client_name") ?? "").trim(), p_capacity: Number(fd.get("capacity") ?? 10),
+    p_segment: String(fd.get("segment")), p_group: String(fd.get("learning_group") ?? "") || null,
+    p_schedule: schedule, p_starts: String(fd.get("starts_on")), p_count: Number(fd.get("session_count") ?? 8),
+    p_contract_note: String(fd.get("contract_note") ?? "") || null,
+  });
+  if (error) return { error: friendlyError(error) };
+  redirect(`/admin/kelas/${id}`);
+}
+
+/** Kode gabung baru (kode lama tidak berlaku). */
+export async function regenerateJoinCode(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = String(fd.get("class_id"));
+  const { error } = await sb.rpc("rpc_regenerate_join_code", { p_class: id });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/kelas/${id}`);
+  return { ok: true, message: "Kode gabung baru dibuat." };
 }
 
 /** Materi sesi per kelas (salinan template level yang bisa disesuaikan). */
@@ -226,12 +256,26 @@ export async function honorAdjust(_: ActionState, fd: FormData): Promise<ActionS
 export async function honorAdjustApprove(_: ActionState, fd: FormData): Promise<ActionState> {
   return rpc("rpc_honor_adjust_approve", { p_adjustment: String(fd.get("adjustment_id")) }, "/admin/keuangan");
 }
+/** Atribut paket privat dinamis dari form (jenis, maks peserta, durasi, segmen, program). */
+function pkgAttrs(fd: FormData): Record<string, unknown> {
+  const seg = String(fd.get("segment") ?? "");
+  const aud = String(fd.get("audience") ?? "individual");
+  return {
+    audience: ["individual", "family", "corporate"].includes(aud) ? aud : "individual",
+    max_participants: Math.min(100, Math.max(1, Number(fd.get("max_participants") || 1))),
+    session_minutes: Number(fd.get("session_minutes")) || null,
+    segment: ["child", "minor", "adult"].includes(seg) ? seg : null,
+    program_id: String(fd.get("program_id") ?? "") || null,
+  };
+}
+
 export async function createProduct(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole("admin");
   const sb = await createClient();
   const credits = Number(fd.get("credits") ?? 0);
   const { error } = await sb.from("products").insert({
     kind: "private_credits", name: String(fd.get("name")), credits, validity_days: Number(fd.get("validity_days") ?? 90), price_idr: Number(fd.get("price_idr")),
+    description: String(fd.get("description") ?? "") || null, ...pkgAttrs(fd),
   });
   if (error) return { error: friendlyError(error) };
   revalidatePath("/admin/keuangan");
@@ -300,6 +344,7 @@ export async function updateProduct(_: ActionState, fd: FormData): Promise<Actio
   const patch: Record<string, unknown> = { name: str(fd, "name"), description: optStr(fd, "description"), price_idr: price, active: fd.get("active") === "on" };
   if (fd.has("credits")) patch.credits = Number(fd.get("credits"));
   if (fd.has("validity_days")) patch.validity_days = Number(fd.get("validity_days")) || null;
+  if (fd.has("audience")) Object.assign(patch, pkgAttrs(fd));
   const { data: before } = await sb.from("products").select("price_idr").eq("id", id).single();
   const { error } = await sb.from("products").update(patch).eq("id", id);
   if (error) return { error: friendlyError(error) };

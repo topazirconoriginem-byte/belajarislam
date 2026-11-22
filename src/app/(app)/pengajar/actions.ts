@@ -14,15 +14,18 @@ const rpc = async (fn: string, args: Record<string, unknown>, path?: string): Pr
 };
 
 export async function markAttendance(_: ActionState, fd: FormData): Promise<ActionState> {
+  // Presensi + nilai 1–5 + catatan per peserta dalam satu RPC (pengganti setoran audio)
   const session = String(fd.get("session_id"));
   const sb = await createClient();
-  for (const [k, val] of fd.entries()) {
-    if (!k.startsWith("att:")) continue;
-    const { error } = await sb.rpc("rpc_mark_attendance", { p_session: session, p_user: k.slice(4), p_status: String(val) });
-    if (error) return { error: friendlyError(error) };
-  }
+  const rows = [...fd.entries()].filter(([k]) => k.startsWith("att:")).map(([k, val]) => {
+    const uid = k.slice(4);
+    const score = String(fd.get(`score:${uid}`) ?? "");
+    return { user_id: uid, status: String(val), score: score ? Number(score) : null, note: String(fd.get(`note:${uid}`) ?? "").trim() || null };
+  });
+  const { error } = await sb.rpc("rpc_save_session_assessment", { p_session: session, p_rows: rows });
+  if (error) return { error: friendlyError(error) };
   revalidatePath(`/pengajar/sesi/${session}`);
-  return { ok: true, message: "Presensi tersimpan." };
+  return { ok: true, message: "Presensi & nilai tersimpan." };
 }
 
 export async function completeSession(_: ActionState, fd: FormData): Promise<ActionState> {

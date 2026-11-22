@@ -5,10 +5,10 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Field, inputClass, Notice, PageHeader, Table, td } from "@/components/ui";
 import { ScheduleFields } from "@/components/schedule-fields";
 import { pickTab, Tabs } from "@/components/tabs";
-import { fmtDateTime, idr, label, nowMs } from "@/lib/format";
+import { fmtDateTime, groupLabel, idr, label, levelLabel, nowMs, segmentLabel } from "@/lib/format";
 import { settingNumbers } from "@/lib/settings";
 import { SessionPlanEditor, type SessionPlan } from "@/components/session-plan-editor";
-import { adminEnroll, resetClassSessionPlans, saveClassSessionPlan, setClassStatus, substitute, transferMember, updateClass } from "../../actions";
+import { adminEnroll, regenerateJoinCode, resetClassSessionPlans, saveClassSessionPlan, setClassStatus, substitute, transferMember, updateClass } from "../../actions";
 
 const NEXT: Record<string, string[]> = {
   draft: ["open", "cancelled"], open: ["confirmed", "not_met", "cancelled"], confirmed: ["running", "cancelled"],
@@ -22,7 +22,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
   const tab = pickTab((await searchParams).tab, TABS, "ringkas");
   const v = await requireRole("admin");
   const sb = await createClient();
-  const { data: c } = await sb.from("classes").select("*, levels(number, title), teacher_profiles(display_name)").eq("id", id).maybeSingle();
+  const { data: c } = await sb.from("classes").select("*, levels(number, title, track), teacher_profiles(display_name)").eq("id", id).maybeSingle();
   if (!c) notFound();
   const [{ data: members }, { data: sessions }, { data: teachers }, { data: siblings }, { data: product }, minutes, { data: plans }, { data: mods }, { count: wlCount }] = await Promise.all([
     sb.from("class_members").select("id, user_id, status, enrolled_reason, hold_expires_at, profiles:user_id(full_name, email)").eq("class_id", id).order("joined_at"),
@@ -44,13 +44,22 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
   const active = (members ?? []).filter((m) => m.status === "active").length;
   return (
     <div className="space-y-5">
-      <PageHeader title={c.title} subtitle={<>Kode {c.code} · Level {(c.levels as { number: number }).number} · {(c.teacher_profiles as { display_name: string }).display_name} · {active}/{c.capacity} (min {c.min_quota}){c.quota_deadline && ` · batas kuota ${fmtDateTime(c.quota_deadline, v.profile.timezone)}`}</>}
+      <PageHeader title={c.title} subtitle={<>Kode {c.code} · {levelLabel(c.levels as { number: number; title: string; track: string })} · {segmentLabel(c.segment)} · {groupLabel(c.learning_group)}{c.client_name ? ` · ${c.client_name}` : ""} · {(c.teacher_profiles as { display_name: string }).display_name} · {active}/{c.capacity} (min {c.min_quota}){c.quota_deadline && ` · batas kuota ${fmtDateTime(c.quota_deadline, v.profile.timezone)}`}</>}
         action={<Badge tone={c.status === "not_met" ? "danger" : "neutral"}>{label(c.status)}</Badge>} />
       {c.status_reason && <p className="text-sm text-muted">Alasan status: {c.status_reason}</p>}
       <Tabs base={`/admin/kelas/${id}`} active={tab} tabs={[
         { key: "ringkas", label: "Ringkasan & ubah" }, { key: "peserta", label: `Peserta (${active})` }, { key: "sesi", label: `Sesi (${scheduled} terjadwal)` }, { key: "materi", label: `Materi sesi (${plans?.length ?? 0}/${sessionCount})` },
       ]} />
       {tab === "ringkas" && <>
+      {c.join_code && (
+        <Card className="space-y-2">
+          <h2 className="font-semibold">Kode gabung {c.client_name ? `— ${c.client_name}` : "(privat keluarga)"}</h2>
+          <p className="text-sm">Bagikan ke peserta: <span className="rounded-lg bg-brand-soft px-2 py-1 font-mono text-lg font-bold tracking-widest">{c.join_code}</span></p>
+          <p className="text-sm text-muted">Tautan: <span className="font-mono">/gabung/{c.join_code}</span> — peserta login/daftar lalu bergabung tanpa pembayaran, sampai kuota {c.capacity} terisi.</p>
+          {c.contract_note && <p className="text-sm text-muted">Catatan kontrak: {c.contract_note}</p>}
+          <ActionForm action={regenerateJoinCode}><input type="hidden" name="class_id" value={id} /><SubmitButton variant="secondary">Buat kode baru</SubmitButton></ActionForm>
+        </Card>
+      )}
       <Card>
         <h2 className="mb-2 font-semibold">Ubah status</h2>
         <p className="mb-2 text-xs text-muted">Membuka kelas (draf → open) membuat sesi otomatis dari jadwal berulang, melewati hari libur.</p>
@@ -142,7 +151,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
             <SubmitButton variant="ghost">Sinkron ulang dari template level</SubmitButton>
           </ActionForm>
         </div>
-        <p className="text-xs text-muted">Disalin dari rencana sesi Level {(c.levels as { number: number }).number} saat kelas dibuat. Perubahan di sini hanya berlaku untuk kelas ini. Murid melihat judul & ringkasan semua sesi; isi materi terbuka menjelang sesi.</p>
+        <p className="text-xs text-muted">Disalin dari rencana sesi {levelLabel(c.levels as { number: number; title: string; track: string })} saat kelas dibuat. Perubahan di sini hanya berlaku untuk kelas ini. Murid melihat judul & ringkasan semua sesi; isi materi terbuka menjelang sesi.</p>
         <SessionPlanEditor count={sessionCount} action={saveClassSessionPlan} hidden={{ class_id: id }} dates={dates}
           plans={(plans ?? []).map((p): SessionPlan => ({ ...p, lesson_ids: [...p.class_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id) }))}
           lessons={(mods ?? []).flatMap((m) => [...(m.lessons as { id: string; title: string; status: string; sort_order: number }[])].sort((a, b) => a.sort_order - b.sort_order).map((l) => ({ id: l.id, title: l.title, module: m.title, status: l.status })))} />

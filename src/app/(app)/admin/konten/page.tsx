@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, cx, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { pickTab, Tabs } from "@/components/tabs";
-import { label } from "@/lib/format";
+import { label, levelLabel, segmentLabel } from "@/lib/format";
 import { contentReview } from "../actions";
 import { SessionPlanEditor, type SessionPlan } from "@/components/session-plan-editor";
 import {
@@ -18,7 +18,7 @@ type Tpl = { id: string; name: string; description: string | null; is_system: bo
 type Lesson = { id: string; title: string; kind: string; label: string; status: string; version: number; body_md: string | null; quran_range: { surah: number; from: number; to: number } | null; est_minutes: number; is_required: boolean; sort_order: number; musyrif_reviewed_by: string | null };
 type Mod = { id: string; title: string; status: string; sort_order: number; lessons: Lesson[] };
 type LC = { competency_id: string; required: boolean; min_score: number; sort_order: number };
-type Lvl = { id: string; number: number; title: string; focus: string | null; typical_learner: string | null; duration_weeks: number; session_count: number; status: string; level_competencies: LC[]; modules: Mod[];
+type Lvl = { id: string; number: number; title: string; track: string; segment: string | null; focus: string | null; typical_learner: string | null; duration_weeks: number; session_count: number; status: string; level_competencies: LC[]; modules: Mod[];
   level_session_plans: { seq: number; title: string; summary: string | null; objectives: string | null; body_md: string | null; level_session_plan_lessons: { lesson_id: string; sort_order: number }[] }[] };
 
 const TABS = ["kurikulum", "kompetensi", "template"] as const;
@@ -61,7 +61,7 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
   const pid = typeof sp.program === "string" && programs?.some((p) => p.id === sp.program) ? sp.program : programs?.[0]?.id;
   const program = programs?.find((p) => p.id === pid);
   const { data: levels } = pid
-    ? await sb.from("levels").select("id, number, title, focus, typical_learner, duration_weeks, session_count, status, level_session_plans(seq, title, summary, objectives, body_md, level_session_plan_lessons(lesson_id, sort_order)), level_competencies(competency_id, required, min_score, sort_order), modules(id, title, status, sort_order, lessons(id, title, kind, label, status, version, body_md, quran_range, est_minutes, is_required, sort_order, musyrif_reviewed_by))").eq("program_id", pid).order("number")
+    ? await sb.from("levels").select("id, number, title, track, segment, focus, typical_learner, duration_weeks, session_count, status, level_session_plans(seq, title, summary, objectives, body_md, level_session_plan_lessons(lesson_id, sort_order)), level_competencies(competency_id, required, min_score, sort_order), modules(id, title, status, sort_order, lessons(id, title, kind, label, status, version, body_md, quran_range, est_minutes, is_required, sort_order, musyrif_reviewed_by))").eq("program_id", pid).order("number")
     : { data: [] };
   const active = comps.filter((c) => c.active);
 
@@ -93,7 +93,7 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
           {(levels as Lvl[] | null)?.map((l) => (
             <details key={l.id} className="rounded-3xl border border-line bg-surface p-4 sm:p-5" open={sp.level === l.id}>
               <summary className="flex cursor-pointer flex-wrap items-center gap-2">
-                <b>Level {l.number} — {l.title}</b>
+                <b>{levelLabel(l)}</b> <Badge>{l.track === "standard" ? `Kurikulum standar · ${segmentLabel(l.segment)}` : "Kelas khusus berjenjang"}</Badge>
                 <Badge tone={l.status === "published" ? "ok" : "neutral"}>{label(l.status)}</Badge>
                 <span className="text-sm text-muted">{l.modules.length} modul · {l.modules.reduce((n, m) => n + m.lessons.length, 0)} materi · {l.session_count} sesi ({l.level_session_plans.length} berisi) · rubrik {l.level_competencies.length} kompetensi</span>
               </summary>
@@ -144,7 +144,7 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
           ))}
 
           <Card>
-            <h3 className="mb-2 font-semibold">+ Level baru di {program.title}</h3>
+            <h3 className="mb-2 font-semibold">+ Kurikulum baru di {program.title}</h3>
             <LevelForm programId={program.id} nextNumber={((levels as Lvl[] | null) ?? []).reduce((n, l) => Math.max(n, l.number + 1), 0)} tpls={tpls} />
           </Card>
         </>}
@@ -171,14 +171,16 @@ function LevelForm({ l, programId, nextNumber, tpls }: { l?: Lvl; programId?: st
   return (
     <ActionForm action={saveLevel} className="grid gap-2 sm:grid-cols-4">
       {l ? <input type="hidden" name="id" value={l.id} /> : <input type="hidden" name="program_id" value={programId} />}
-      <Field label="No. level"><input name="number" type="number" min={0} max={20} required defaultValue={l?.number ?? nextNumber} className={inputClass} /></Field>
-      <div className="sm:col-span-2"><Field label="Nama level"><input name="title" required defaultValue={l?.title} className={inputClass} /></Field></div>
+      <Field label="Jenis"><select name="track" defaultValue={l?.track ?? "standard"} className={inputClass}><option value="standard">Kurikulum standar</option><option value="special">Kelas khusus berjenjang</option></select></Field>
+      <Field label="Segmen usia" hint="Kosong = semua"><select name="segment" defaultValue={l?.segment ?? ""} className={inputClass}><option value="">Semua usia</option><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option><option value="adult">Dewasa 18+</option></select></Field>
+      <Field label="No. urut" hint="Level N untuk kelas khusus"><input name="number" type="number" min={0} max={50} required defaultValue={l?.number ?? nextNumber} className={inputClass} /></Field>
+      <Field label="Nama kurikulum"><input name="title" required defaultValue={l?.title} placeholder="Mis. Tahsin Anak" className={inputClass} /></Field>
       <Field label="Durasi (minggu)"><input name="duration_weeks" type="number" min={1} max={52} defaultValue={l?.duration_weeks ?? 10} className={inputClass} /></Field>
       <Field label="Jumlah sesi" hint="Default kelas baru"><input name="session_count" type="number" min={1} max={60} defaultValue={l?.session_count ?? 8} className={inputClass} /></Field>
       <div className="sm:col-span-2"><Field label="Fokus belajar"><input name="focus" defaultValue={l?.focus ?? ""} className={inputClass} /></Field></div>
       <div className="sm:col-span-2"><Field label="Cocok untuk"><input name="typical_learner" defaultValue={l?.typical_learner ?? ""} className={inputClass} /></Field></div>
       {tpls && <div className="sm:col-span-2"><Field label="Rubrik awal"><select name="template_id" className={inputClass}><option value="">— kosong, atur nanti —</option>{tpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field></div>}
-      <div className="self-end"><SubmitButton variant="secondary">{l ? "Simpan level" : "Buat level"}</SubmitButton></div>
+      <div className="self-end"><SubmitButton variant="secondary">{l ? "Simpan kurikulum" : "Buat kurikulum"}</SubmitButton></div>
     </ActionForm>
   );
 }

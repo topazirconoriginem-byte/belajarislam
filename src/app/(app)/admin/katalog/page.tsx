@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { pickTab, Tabs } from "@/components/tabs";
-import { idr, label } from "@/lib/format";
+import { AUDIENCE_LABEL, idr, label } from "@/lib/format";
 import { createProduct, createPromo, updateLevel, updateProduct, updateProgram, updatePromo, updateSetting } from "../actions";
 
 const TABS = ["program", "harga", "promo", "opsi"] as const;
@@ -83,37 +83,62 @@ async function Programs({ sb }: { sb: SB }) {
   );
 }
 
+
+type PkgRow = { audience?: string; max_participants?: number; session_minutes?: number | null; segment?: string | null; program_id?: string | null; description?: string | null };
+/** Atribut paket privat dinamis: jenis, jumlah peserta, durasi, segmen, program, deskripsi. */
+function PkgFields({ p, programs }: { p?: PkgRow; programs: { id: string; title: string }[] }) {
+  return (
+    <>
+      <Field label="Jenis"><select name="audience" defaultValue={p?.audience ?? "individual"} className={inputClass}>{Object.entries(AUDIENCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+      <Field label="Maks peserta"><input name="max_participants" type="number" min={1} max={100} defaultValue={p?.max_participants ?? 1} className={inputClass} /></Field>
+      <Field label="Durasi/sesi (mnt)" hint="Kosong = pilihan umum"><input name="session_minutes" type="number" min={15} max={240} defaultValue={p?.session_minutes ?? ""} className={inputClass} /></Field>
+      <Field label="Segmen"><select name="segment" defaultValue={p?.segment ?? ""} className={inputClass}><option value="">Semua usia</option><option value="child">Anak 3–6</option><option value="minor">Remaja</option><option value="adult">Dewasa</option></select></Field>
+      <Field label="Program"><select name="program_id" defaultValue={p?.program_id ?? ""} className={inputClass}><option value="">Semua program</option>{programs.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></Field>
+      <div className="sm:col-span-3"><Field label="Deskripsi"><input name="description" defaultValue={p?.description ?? ""} className={inputClass} placeholder="Mis. cocok untuk kakak-adik belajar bersama" /></Field></div>
+    </>
+  );
+}
+
 async function Prices({ sb }: { sb: SB }) {
-  const { data: products } = await sb.from("products")
-    .select("id, kind, name, description, credits, validity_days, price_idr, active, classes:class_id(code, status)")
-    .order("kind").order("price_idr");
+  const [{ data: products }, { data: programs }] = await Promise.all([
+    sb.from("products")
+      .select("id, kind, name, description, credits, validity_days, price_idr, active, audience, max_participants, session_minutes, segment, program_id, classes:class_id(code, status)")
+      .order("kind").order("price_idr"),
+    sb.from("programs").select("id, title").order("sort_order"),
+  ]);
   const priv = (products ?? []).filter((p) => p.kind === "private_credits");
   const other = (products ?? []).filter((p) => p.kind !== "private_credits");
   return (
     <div className="space-y-4">
       <Notice>Perubahan harga hanya berlaku untuk checkout berikutnya. Order yang sudah dibuat (termasuk yang menunggu pembayaran) tetap memakai harga lamanya.</Notice>
       <Card>
-        <h2 className="mb-3 font-semibold">Paket kelas privat (kredit)</h2>
+        <h2 className="mb-1 font-semibold">Paket kelas privat (kredit)</h2>
+        <p className="mb-3 text-xs text-muted">Privat 1-1, keluarga/grup kecil (beberapa peserta dalam satu sesi, kredit dipotong per sesi), atau instansi. Kelas instansi berjadwal tetap dibuat dari menu Kelas → &quot;Buat kelas privat instansi&quot;.</p>
         <div className="space-y-3">
           {priv.map((p) => (
-            <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto_auto]">
+            <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-4">
               <input type="hidden" name="id" value={p.id} />
               <Field label="Nama paket"><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
               <Field label="Jumlah sesi"><input name="credits" type="number" min={1} defaultValue={p.credits ?? 1} className={inputClass} /></Field>
               <Field label="Berlaku (hari)"><input name="validity_days" type="number" min={1} defaultValue={p.validity_days ?? 90} className={inputClass} /></Field>
               <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} defaultValue={p.price_idr} className={inputClass} /></Field>
-              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Dijual</label>
-              <SubmitButton variant="secondary">Simpan</SubmitButton>
-              <input type="hidden" name="description" value={p.description ?? ""} />
+              <PkgFields p={p} programs={programs ?? []} />
+              <div className="flex items-center gap-3 sm:col-span-4">
+                <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Dijual</label>
+                <SubmitButton variant="secondary">Simpan</SubmitButton>
+              </div>
             </ActionForm>
           ))}
         </div>
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-semibold text-brand">+ Tambah paket privat</summary>
-          <ActionForm action={createProduct} className="mt-3 grid gap-2 sm:grid-cols-5">
-            <input name="name" required placeholder="Nama paket" className={inputClass} /><input name="credits" type="number" required min={1} placeholder="Jumlah sesi" className={inputClass} />
-            <input name="price_idr" type="number" required min={0} placeholder="Harga (Rp)" className={inputClass} /><input name="validity_days" type="number" defaultValue={90} aria-label="Berlaku (hari)" className={inputClass} />
-            <SubmitButton variant="secondary">Tambah</SubmitButton>
+          <ActionForm action={createProduct} className="mt-3 grid items-end gap-2 sm:grid-cols-4">
+            <Field label="Nama paket"><input name="name" required placeholder="Privat Keluarga 8 sesi" className={inputClass} /></Field>
+            <Field label="Jumlah sesi"><input name="credits" type="number" required min={1} defaultValue={8} className={inputClass} /></Field>
+            <Field label="Berlaku (hari)"><input name="validity_days" type="number" defaultValue={90} className={inputClass} /></Field>
+            <Field label="Harga (Rp)"><input name="price_idr" type="number" required min={0} step={1000} className={inputClass} /></Field>
+            <PkgFields programs={programs ?? []} />
+            <div className="sm:col-span-4"><SubmitButton variant="secondary">Tambah paket</SubmitButton></div>
           </ActionForm>
         </details>
       </Card>

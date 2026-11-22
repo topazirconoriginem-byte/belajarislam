@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, Notice, PageHeader, Stat, Table, td } from "@/components/ui";
-import { fmtDate, fmtDateTime, label, WEEKDAYS } from "@/lib/format";
+import { fmtDate, fmtDateTime, label, levelLabel, WEEKDAYS } from "@/lib/format";
 import { CLASS_STATUSES, enrollmentPeriod, type EnrollmentRow } from "@/lib/enrollment";
 import { friendlyError } from "@/lib/errors";
 
@@ -13,7 +13,7 @@ export default async function RekapPendaftaran({ searchParams }: PageProps<"/adm
   const sb = await createClient();
   const [{ data, error }, { data: levels }] = await Promise.all([
     sb.rpc("rpc_admin_enrollment_summary", { p_from: per.from, p_to: per.to, p_level: per.level, p_status: per.status }),
-    sb.from("levels").select("id, number, title").order("number"),
+    sb.from("levels").select("id, number, title, track").order("track").order("number"),
   ]);
   const rows = (data ?? []) as EnrollmentRow[];
   const sum = (k: "active" | "held" | "waitlisted" | "seats_left") => rows.reduce((n, r) => n + Number(r[k]), 0);
@@ -28,7 +28,7 @@ export default async function RekapPendaftaran({ searchParams }: PageProps<"/adm
       <form method="get" className="grid gap-2 rounded-3xl border border-line bg-surface p-4 sm:grid-cols-5 sm:items-end">
         <Field label="Mulai dari"><input name="from" type="date" defaultValue={per.from} className={inputClass} /></Field>
         <Field label="Sampai"><input name="to" type="date" defaultValue={per.to} className={inputClass} /></Field>
-        <Field label="Level"><select name="level" defaultValue={per.level ?? ""} className={inputClass}><option value="">Semua level</option>{levels?.map((l) => <option key={l.id} value={l.id}>Level {l.number} — {l.title}</option>)}</select></Field>
+        <Field label="Kurikulum"><select name="level" defaultValue={per.level ?? ""} className={inputClass}><option value="">Semua kurikulum</option>{levels?.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)}</option>)}</select></Field>
         <Field label="Status"><select name="status" defaultValue={per.status ?? ""} className={inputClass}><option value="">Semua status</option>{CLASS_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
         <button className={buttonClass("primary")}>Terapkan</button>
       </form>

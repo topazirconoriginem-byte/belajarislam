@@ -1,19 +1,21 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCalendar, IconChat, IconMushaf, IconUser } from "./icons";
+import { IconCalendar, IconChat, IconMushaf, IconUser, IconUsers } from "./icons";
 import { cx } from "./ui";
 
-const ITEMS = [
+const BASE = [
   { href: "/belajar", label: "Belajar", icon: IconMushaf, exact: true },
   { href: "/belajar/privat", label: "Jadwal privat", icon: IconCalendar },
-  { href: "/belajar/setoran", label: "Rekaman", icon: IconChat },
-  { href: "/privasi", label: "Akun", icon: IconUser },
 ];
+const REKAMAN = { href: "/belajar/setoran", label: "Rekaman", icon: IconChat };
+const ANAK = { href: "/wali", label: "Anak", icon: IconUsers };
+const AKUN = { href: "/privasi", label: "Akun", icon: IconUser };
 
 /** Navigasi bawah untuk peserta di layar kecil (satu ketukan ke empat tujuan utama). */
-export function BottomNav() {
+export function BottomNav({ recitation = false }: { recitation?: boolean }) {
   const path = usePathname();
+  const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : ANAK, AKUN];
   return (
     <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">

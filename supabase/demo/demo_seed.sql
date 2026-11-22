@@ -294,6 +294,209 @@ select p.id, l.lesson::uuid, 100, now() - interval '5 days'
  where p.email = 'peserta@nahwa.test'
 on conflict (user_id, lesson_id) do nothing;
 
+-- ===========================================================================
+-- Program per segmen umur (migrasi 0018/0019): anak tanpa login, kelas standar,
+-- nilai per sesi, privat keluarga, kelas instansi. Setoran audio nonaktif.
+-- ===========================================================================
+update public.policy_settings set value = 'false' where key = 'feature.recitation';
+
+-- Profil anak (dibuat orang tua; tanpa password) — lewat permintaan sah seperti alur aplikasi
+create temp table demo_kids on commit drop as
+select * from (values
+  (1, 'peserta@nahwa.test',       'Ali Ahmad',        'ikhwan', 5),
+  (2, 'peserta@nahwa.test',       'Aisyah Ahmad',     'akhwat', 4),
+  (3, 'pesertaakhwat@nahwa.test', 'Khadijah Fatimah', 'akhwat', 5),
+  (4, 'pesertaakhwat@nahwa.test', 'Musa Fatimah',     'ikhwan', 3),
+  (5, 'nadia@nahwa.test',         'Yahya Nadia',      'ikhwan', 5),
+  (6, 'hana@nahwa.test',          'Fatih Hana',       'ikhwan', 4),
+  (7, 'salma@nahwa.test',         'Zainab Salma',     'akhwat', 6)
+) as t(n, parent_email, full_name, grp, age);
+
+insert into public.user_roles (user_id, role)
+select distinct p.id, 'guardian'::public.app_role from demo_kids k join public.profiles p on p.email = k.parent_email
+on conflict do nothing;
+
+insert into public.child_requests (id, guardian_user_id, full_name, birth_year_month, learning_group, token_hash, expires_at)
+select ('d2000000-0000-4000-8000-' || lpad(k.n::text, 12, '0'))::uuid, p.id, k.full_name,
+       date_trunc('month', current_date - make_interval(years => k.age, months => 3))::date, k.grp::public.learning_group,
+       encode(sha256(convert_to('demo-child-' || k.n, 'UTF8')), 'hex'), now() + interval '1 hour'
+  from demo_kids k join public.profiles p on p.email = k.parent_email
+ where not exists (select 1 from auth.users u where u.id = ('d1000000-0000-4000-8000-' || lpad(k.n::text, 12, '0'))::uuid)
+on conflict (id) do update set used_at = null, expires_at = excluded.expires_at, token_hash = excluded.token_hash;
+
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change, email_change_token_new)
+select '00000000-0000-0000-0000-000000000000', ('d1000000-0000-4000-8000-' || lpad(k.n::text, 12, '0'))::uuid,
+       'authenticated', 'authenticated', 'anak-d2000000-' || lpad(k.n::text, 4, '0') || '@anak.nahwa.invalid', '', now(),
+       '{"provider":"email","providers":["email"]}'::jsonb,
+       jsonb_build_object('flow', 'child', 'child_request_id', 'd2000000-0000-4000-8000-' || lpad(k.n::text, 12, '0'), 'token', 'demo-child-' || k.n),
+       now(), now(), '', '', '', ''
+  from demo_kids k
+ where not exists (select 1 from auth.users u where u.id = ('d1000000-0000-4000-8000-' || lpad(k.n::text, 12, '0'))::uuid);
+
+-- Kelas standar per program × segmen
+--   F  Tahsin Anak (campuran)    — BERJALAN, 5 anak, nilai per sesi
+--   G  PAI Anak (campuran)       — DIBUKA, 3 dari min 4
+--   H  Tahsin Dewasa Ikhwan      — TERKONFIRMASI, mulai H+4
+--   I  Tahsin Dewasa Akhwat      — DIBUKA, mulai H+14
+--   J  PAI Dewasa Akhwat         — BERJALAN, nilai per sesi
+create temp table demo_cls2 on commit drop as
+select * from (values
+  ('dc000000-0000-4000-8000-00000000000f'::uuid, 'Tahsin Anak — Sabtu Pagi (Campuran)', '00000000-0000-4000-8000-000000000001'::uuid, 10, 'child', null, 'ustadzah@nahwa.test', 8, 4, 350000,
+   '[{"weekday":6,"time":"08:00","minutes":45}]'::jsonb, current_date - 22, 'running'),
+  ('dc000000-0000-4000-8000-000000000010'::uuid, 'PAI Anak — Ahad Pagi (Campuran)', '00000000-0000-4000-8000-000000000002'::uuid, 1, 'child', null, 'ustadzah@nahwa.test', 8, 4, 300000,
+   '[{"weekday":0,"time":"09:00","minutes":45}]'::jsonb, current_date + 6, 'open'),
+  ('dc000000-0000-4000-8000-000000000011'::uuid, 'Tahsin Dewasa — Rabu Malam Ikhwan', '00000000-0000-4000-8000-000000000001'::uuid, 11, 'adult', 'ikhwan', 'ustadz@nahwa.test', 10, 5, 450000,
+   '[{"weekday":3,"time":"20:00","minutes":90}]'::jsonb, current_date + 4, 'confirmed'),
+  ('dc000000-0000-4000-8000-000000000012'::uuid, 'Tahsin Dewasa — Senin Pagi Akhwat', '00000000-0000-4000-8000-000000000001'::uuid, 11, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 450000,
+   '[{"weekday":1,"time":"09:00","minutes":90}]'::jsonb, current_date + 14, 'open'),
+  ('dc000000-0000-4000-8000-000000000013'::uuid, 'PAI Dewasa — Kamis Malam Akhwat', '00000000-0000-4000-8000-000000000002'::uuid, 2, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 400000,
+   '[{"weekday":4,"time":"19:30","minutes":90}]'::jsonb, current_date - 25, 'running')
+) as t(id, title, program_id, lvl, segment, grp, teacher_email, capacity, min_quota, price, schedule, starts_on, status);
+
+insert into public.products (id, kind, name, price_idr, level_id)
+select ('dc100000' || substr(c.id::text, 9))::uuid, 'group_class', c.title, c.price, l.id
+  from demo_cls2 c join public.levels l on l.number = c.lvl and l.program_id = c.program_id
+on conflict (id) do nothing;
+
+insert into public.classes (id, title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota,
+                            status, schedule, starts_on, price_product_id, created_by, quota_deadline)
+select c.id, c.title, l.id, 'group', c.segment::public.segment, c.grp::public.learning_group,
+       (select id from public.profiles where email = c.teacher_email), c.capacity, c.min_quota,
+       c.status::public.class_status, c.schedule, c.starts_on, ('dc100000' || substr(c.id::text, 9))::uuid,
+       (select id from public.profiles where email = 'admin@nahwa.test'),
+       (c.starts_on - 3)::timestamptz
+  from demo_cls2 c join public.levels l on l.number = c.lvl and l.program_id = c.program_id
+on conflict (id) do nothing;
+
+update public.products p set class_id = c.id
+  from demo_cls2 c where p.id = ('dc100000' || substr(c.id::text, 9))::uuid and p.class_id is null;
+
+-- Kelas privat keluarga (paket "Privat Keluarga · 8 sesi") milik peserta@: Ahmad + Ali + Aisyah
+insert into public.classes (id, title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, status,
+                            owner_user_id, private_product_id, join_code, created_by)
+select 'dc000000-0000-4000-8000-000000000014', 'Privat Keluarga — Ahmad Peserta', l.id, 'private', 'child', null,
+       (select id from public.profiles where email = 'ustadz@nahwa.test'), 4, 1, 'running',
+       (select id from public.profiles where email = 'peserta@nahwa.test'),
+       (select id from public.products where name = 'Privat Keluarga · 8 sesi' limit 1), 'DEMOKLG1',
+       (select id from public.profiles where email = 'peserta@nahwa.test')
+  from public.levels l where l.program_id = '00000000-0000-4000-8000-000000000001' and l.number = 10
+on conflict (id) do nothing;
+
+-- Kelas instansi: jadwal tetap 8 sesi, karyawan bergabung dengan kode PTCONTOH
+insert into public.classes (id, title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, status,
+                            schedule, starts_on, session_count, client_name, contract_note, join_code, created_by)
+select 'dc000000-0000-4000-8000-000000000015', 'Tahsin Karyawan — PT Contoh Sejahtera', l.id, 'private', 'adult', null,
+       (select id from public.profiles where email = 'ustadz@nahwa.test'), 15, 1, 'running',
+       '[{"weekday":5,"time":"12:00","minutes":60}]'::jsonb, current_date - 8, 8, 'PT Contoh Sejahtera',
+       'Data demo — invoice per termin ke HRD (di luar sistem)', 'PTCONTOH',
+       (select id from public.profiles where email = 'admin@nahwa.test')
+  from public.levels l where l.program_id = '00000000-0000-4000-8000-000000000001' and l.number = 11
+on conflict (id) do nothing;
+
+-- Sesi: kelas standar & instansi dari jadwal; privat keluarga Jumat 16:00 (4 sesi booking)
+insert into public.sessions (class_id, teacher_id, start_at, end_at, seq, status, completed_at, notes)
+select k.id, k.teacher_id, d.start_at, d.end_at, d.seq,
+       case when d.end_at < now() then 'completed'::public.session_status else 'scheduled' end,
+       case when d.end_at < now() then d.end_at end,
+       case when d.end_at < now() then 'Materi sesi tuntas dibahas; lanjutkan latihan di rumah bersama keluarga.' end
+  from public.classes k
+  cross join lateral public.fn_plan_session_dates(
+    case when k.id = 'dc000000-0000-4000-8000-000000000014' then '[{"weekday":5,"time":"16:00","minutes":60}]'::jsonb else k.schedule end,
+    case when k.id = 'dc000000-0000-4000-8000-000000000014' then current_date - 15 else k.starts_on end,
+    coalesce(k.session_count, 4), k.schedule_timezone) d
+ where k.id in (select id from demo_cls2 where status <> 'draft' union all
+                select 'dc000000-0000-4000-8000-000000000014'::uuid union all select 'dc000000-0000-4000-8000-000000000015'::uuid)
+   and not exists (select 1 from public.sessions s where s.class_id = k.id);
+
+update public.classes k set ends_on = x.last_day
+  from (select class_id, (max(start_at) at time zone 'Asia/Jakarta')::date last_day from public.sessions
+         where class_id in (select id from demo_cls2) group by class_id) x
+ where k.id = x.class_id;
+
+insert into public.session_meeting_links (session_id, join_url, passcode)
+select s.id, 'https://zoom.us/j/0000000000?demo=' || substr(s.class_id::text, 34) || '-' || s.seq, 'nahwa'
+  from public.sessions s
+ where s.class_id::text like 'dc000000-0000-4000-8000-0000000000%' and s.status = 'scheduled'
+on conflict (session_id) do nothing;
+
+-- Peserta kelas standar, keluarga, instansi
+insert into public.class_members (class_id, user_id, status, enrolled_reason, enrolled_by)
+select x.cls::uuid, x.uid, 'active', x.reason, (select id from public.profiles where email = 'admin@nahwa.test')
+  from (
+    select c, ('d1000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid uid, 'Data demo' reason
+      from (values ('dc000000-0000-4000-8000-00000000000f', 1), ('dc000000-0000-4000-8000-00000000000f', 2),
+                   ('dc000000-0000-4000-8000-00000000000f', 3), ('dc000000-0000-4000-8000-00000000000f', 5),
+                   ('dc000000-0000-4000-8000-00000000000f', 6), ('dc000000-0000-4000-8000-000000000010', 1),
+                   ('dc000000-0000-4000-8000-000000000010', 4), ('dc000000-0000-4000-8000-000000000010', 7),
+                   ('dc000000-0000-4000-8000-000000000014', 1), ('dc000000-0000-4000-8000-000000000014', 2)) v(c, n)
+    union all
+    select c, p.id, case when c = 'dc000000-0000-4000-8000-000000000015' then 'kode gabung' else 'Data demo' end
+      from (values ('dc000000-0000-4000-8000-000000000011', 'peserta@nahwa.test'), ('dc000000-0000-4000-8000-000000000011', 'zaid@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000011', 'umar@nahwa.test'),    ('dc000000-0000-4000-8000-000000000011', 'rizki@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000011', 'irfan@nahwa.test'),   ('dc000000-0000-4000-8000-000000000011', 'fajar@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000012', 'pesertaakhwat@nahwa.test'), ('dc000000-0000-4000-8000-000000000012', 'hana@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000012', 'maryam@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000013', 'pesertaakhwat@nahwa.test'), ('dc000000-0000-4000-8000-000000000013', 'laila@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000013', 'zahra@nahwa.test'),   ('dc000000-0000-4000-8000-000000000013', 'nadia@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000013', 'salma@nahwa.test'),   ('dc000000-0000-4000-8000-000000000013', 'maryam@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000014', 'peserta@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000015', 'bilal@nahwa.test'),   ('dc000000-0000-4000-8000-000000000015', 'hamzah@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000015', 'yusuf@nahwa.test'),   ('dc000000-0000-4000-8000-000000000015', 'nadia@nahwa.test'),
+                   ('dc000000-0000-4000-8000-000000000015', 'hana@nahwa.test'),    ('dc000000-0000-4000-8000-000000000015', 'laila@nahwa.test')) v(c, email)
+      join public.profiles p on p.email = v.email
+  ) x(cls, uid, reason)
+ where exists (select 1 from public.profiles p where p.id = x.uid)
+   and not exists (select 1 from public.class_members m where m.class_id = x.cls::uuid and m.user_id = x.uid);
+
+-- Kredit & booking privat keluarga: 8 kredit dibeli, 1 kredit per sesi
+insert into public.credit_ledger (id, user_id, product_id, delta, reason, balance_after, expires_at)
+select 'dc200000-0000-4000-8000-000000000001', p.id, (select id from public.products where name = 'Privat Keluarga · 8 sesi' limit 1),
+       8, 'admin_adjust', 8, now() + interval '75 days'
+  from public.profiles p where p.email = 'peserta@nahwa.test'
+on conflict (id) do nothing;
+
+insert into public.bookings (learner_id, teacher_id, class_id, session_id, status, booked_by)
+select k.owner_user_id, s.teacher_id, k.id, s.id,
+       case when s.status = 'completed' then 'completed'::public.booking_status else 'booked' end, k.owner_user_id
+  from public.sessions s join public.classes k on k.id = s.class_id
+ where k.id = 'dc000000-0000-4000-8000-000000000014'
+   and not exists (select 1 from public.bookings b where b.session_id = s.id);
+
+insert into public.credit_ledger (user_id, grant_id, delta, reason, booking_id, balance_after, created_by)
+select b.learner_id, 'dc200000-0000-4000-8000-000000000001', -1, 'booking', b.id, 8 - s.seq, b.learner_id
+  from public.bookings b join public.sessions s on s.id = b.session_id
+ where b.class_id = 'dc000000-0000-4000-8000-000000000014' and b.credit_ledger_id is null
+   and not exists (select 1 from public.credit_ledger c where c.booking_id = b.id);
+update public.bookings b set credit_ledger_id = c.id
+  from public.credit_ledger c where c.booking_id = b.id and b.class_id = 'dc000000-0000-4000-8000-000000000014' and b.credit_ledger_id is null;
+
+-- Presensi + nilai 1–5 + catatan per peserta untuk sesi lampau (pengganti setoran audio)
+insert into public.attendance (session_id, user_id, status, marked_by, marked_at, score, teacher_note)
+select s.id, m.user_id,
+       (case (abs(hashtext(s.id::text || m.user_id::text)) % 12) when 0 then 'absent' when 1 then 'late' when 2 then 'excused' else 'present' end)::public.attendance_status,
+       s.teacher_id, s.end_at,
+       case when (abs(hashtext(s.id::text || m.user_id::text)) % 12) in (0, 2) then null else 3 + (abs(hashtext(m.user_id::text || s.seq)) % 3) end,
+       case when (abs(hashtext(s.id::text || m.user_id::text)) % 12) in (0, 2) then null
+            else (array['Masyaallah, semangat sekali hari ini. Pertahankan!',
+                        'Sudah bagus; latih lagi pelafalan huruf yang mirip di rumah.',
+                        'Mulai lancar. Ulangi materi 10 menit sehari bersama orang tua/keluarga.',
+                        'Fokus dan aktif bertanya. Lanjutkan!'])[1 + abs(hashtext(s.id::text || m.user_id::text)) % 4] end
+  from public.sessions s
+  join public.class_members m on m.class_id = s.class_id and m.status = 'active'
+ where s.class_id in ('dc000000-0000-4000-8000-00000000000f', 'dc000000-0000-4000-8000-000000000013',
+                      'dc000000-0000-4000-8000-000000000014', 'dc000000-0000-4000-8000-000000000015')
+   and s.status = 'completed'
+on conflict (session_id, user_id) do nothing;
+
+-- Nilai sesi juga untuk kelas A (yang sebelumnya hanya presensi)
+update public.attendance a set score = 3 + (abs(hashtext(a.user_id::text || s.seq)) % 3),
+       teacher_note = 'Bacaan bersambung makin lancar; perhatikan panjang mad.'
+  from public.sessions s
+ where s.id = a.session_id and s.class_id = 'dc000000-0000-4000-8000-00000000000a'
+   and a.status in ('present', 'late') and a.score is null;
+
 commit;
 
 -- Ringkasan

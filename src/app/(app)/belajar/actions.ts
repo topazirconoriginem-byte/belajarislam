@@ -161,6 +161,9 @@ export async function bookPrivate(_: ActionState, fd: FormData): Promise<ActionS
     p_start: String(fd.get("start_at")),
     p_minutes: Number(fd.get("minutes") ?? 60),
     p_weeks: fd.get("recurring") === "on" ? Number(fd.get("weeks") ?? 4) : 1,
+    // Paket privat (keluarga/grup): kredit dari paket ini; peserta tambahan = diri sendiri/anak yang diwakili
+    p_product: String(fd.get("product_id") ?? "") || null,
+    p_participants: fd.getAll("participants").map(String).filter(Boolean),
   });
   if (error) return { error: friendlyError(error) };
   revalidatePath("/belajar/privat");

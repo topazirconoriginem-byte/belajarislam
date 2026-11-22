@@ -6,19 +6,22 @@ import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { fmtDate, idr, WEEKDAYS } from "@/lib/format";
 import { checkout } from "../../actions";
 
-/** Checkout. Remaja tidak dapat membayar sendiri — wali yang membayar (FR-PAY-05). */
+/** Checkout. Anak & remaja tidak membayar sendiri — orang tua/wali yang membayar (FR-PAY-05). */
 export default async function BeliPage({ params, searchParams }: PageProps<"/belajar/beli/[productId]">) {
   const { productId } = await params;
   const sp = await searchParams;
   const v = await requireViewer();
   const sb = await createClient();
-  const { data: p } = await sb.from("products").select("id, kind, name, description, credits, validity_days, price_idr").eq("id", productId).eq("active", true).maybeSingle();
+  const { data: p } = await sb.from("products").select("id, kind, name, description, credits, validity_days, price_idr, max_participants, session_minutes").eq("id", productId).eq("active", true).maybeSingle();
   if (!p) notFound();
   const classId = typeof sp.kelas === "string" ? sp.kelas : "";
-  const { data: cls } = classId ? await sb.from("classes").select("title, schedule, starts_on, ends_on, session_count").eq("id", classId).maybeSingle() : { data: null };
+  const { data: cls } = classId ? await sb.from("classes").select("title, schedule, starts_on, ends_on, session_count, segment").eq("id", classId).maybeSingle() : { data: null };
   const { data: minors } = hasRole(v, "guardian")
-    ? await sb.from("guardian_links").select("minor_user_id, profiles:minor_user_id(full_name, status)").eq("guardian_user_id", v.userId).eq("status", "active")
+    ? await sb.from("guardian_links").select("minor_user_id, profiles:minor_user_id(full_name, status, account_type)").eq("guardian_user_id", v.userId).eq("status", "active")
     : { data: [] };
+  // Kelas anak: hanya profil anak yang relevan; selain itu diri sendiri + anak/remaja
+  const kids = (minors ?? []).filter((m) => cls?.segment !== "child" || (m.profiles as unknown as { account_type: string }).account_type === "child");
+  const selfOk = hasRole(v, "learner") && cls?.segment !== "child";
   const isMinor = v.profile.account_type === "minor";
 
   return (
@@ -31,23 +34,27 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
           <p>{cls.session_count ? `${cls.session_count} sesi · ` : ""}setiap {((cls.schedule ?? []) as { weekday: number; time: string }[]).map((x) => `${WEEKDAYS[x.weekday]} ${x.time}`).join(" & ")} WIB</p>
           {cls.starts_on && <p>Mulai {fmtDate(cls.starts_on)}{cls.ends_on && ` – selesai ${fmtDate(cls.ends_on)}`}</p>}
         </div>}
-        {p.credits && <p className="text-sm text-muted">{p.credits} sesi privat · berlaku {p.validity_days ?? 90} hari</p>}
+        {p.credits && <p className="text-sm text-muted">{p.credits} sesi privat{p.session_minutes ? ` × ${p.session_minutes} mnt` : ""} · {p.max_participants > 1 ? `hingga ${p.max_participants} peserta (Anda + anak/keluarga)` : "1 peserta"} · berlaku {p.validity_days ?? 90} hari</p>}
         <p className="mt-2 text-2xl font-bold">{idr(p.price_idr)}</p>
       </Card>
       {isMinor ? (
         <Notice tone="warn">Pembayaran untuk peserta remaja dilakukan oleh orang tua/wali dari Portal Wali. Minta wali membuka tautan program ini.</Notice>
+      ) : cls?.segment === "child" && !kids.length ? (
+        <Notice tone="warn">Kelas ini untuk anak usia 3–6 tahun. <a href="/wali#tambah-anak" className="font-semibold underline">Tambahkan profil anak</a> terlebih dahulu, lalu kembali ke halaman ini.</Notice>
       ) : (
         <ActionForm action={checkout}>
           <input type="hidden" name="product_id" value={p.id} />
           <input type="hidden" name="class_id" value={classId} />
-          {!!minors?.length && (
+          {!!kids.length && p.kind !== "private_credits" && (
             <Field label="Untuk siapa?">
               <select name="beneficiary_id" defaultValue={typeof sp.peserta === "string" ? sp.peserta : ""} className={inputClass}>
-                {hasRole(v, "learner") && <option value={v.userId}>Saya sendiri</option>}
-                {minors.map((m) => <option key={m.minor_user_id} value={m.minor_user_id}>{(m.profiles as unknown as { full_name: string }).full_name} (remaja)</option>)}
+                {selfOk && <option value={v.userId}>Saya sendiri</option>}
+                {kids.map((m) => { const k = m.profiles as unknown as { full_name: string; account_type: string };
+                  return <option key={m.minor_user_id} value={m.minor_user_id}>{k.full_name} ({k.account_type === "child" ? "anak" : "remaja"})</option>; })}
               </select>
             </Field>
           )}
+          {p.kind === "private_credits" && p.max_participants > 1 && <p className="text-sm text-muted">Kredit paket tercatat atas nama Anda. Saat booking, pilih peserta (Anda dan/atau anak). Anggota keluarga dewasa lain bergabung dengan kode kelas.</p>}
           <Field label="Kode promo (opsional)"><input name="promo" className={inputClass} autoComplete="off" /></Field>
           <p className="text-xs text-muted">Pembayaran via QRIS, Virtual Account, atau e-wallet melalui payment gateway berizin. Kursi kelas ditahan 30 menit selama pembayaran diproses.</p>
           <SubmitButton className="w-full">Lanjut bayar</SubmitButton>

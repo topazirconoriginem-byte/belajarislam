@@ -51,6 +51,31 @@ export async function createMinor(_: ActionState, fd: FormData): Promise<ActionS
   return { ok: true, message: `Undangan login dikirim ke ${email}.` };
 }
 
+/**
+ * Profil anak 3–12 tahun tanpa login: orang tua membuat permintaan (RPC, cek usia & hak),
+ * lalu server membuat auth user sintetis tanpa password (service role) yang divalidasi trigger.
+ */
+export async function addChild(_: ActionState, fd: FormData): Promise<ActionState> {
+  if (fd.get("consent") !== "on") return { error: "Centang pernyataan persetujuan orang tua." };
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("rpc_guardian_add_child", {
+    p_name: String(fd.get("full_name") ?? "").trim(),
+    p_birth_ym: String(fd.get("birth_ym") ?? ""),
+    p_group: String(fd.get("learning_group") ?? ""),
+  });
+  if (error) return { error: friendlyError(error) };
+  const req = (data as { request_id: string; token: string }[] | null)?.[0];
+  if (!req) return { error: "Gagal membuat profil anak." };
+  const { error: e2 } = await createAdminClient().auth.admin.createUser({
+    email: `anak-${req.request_id}@anak.nahwa.invalid`,
+    email_confirm: true,
+    user_metadata: { flow: "child", child_request_id: req.request_id, token: req.token },
+  });
+  if (e2) return { error: "Profil anak gagal dibuat. Coba lagi atau hubungi admin." };
+  revalidatePath("/wali");
+  return { ok: true, message: "Profil anak dibuat. Sekarang Anda bisa mendaftarkannya ke kelas anak." };
+}
+
 /** §6.3: wali menyetujui permintaan remaja yang mendaftar sendiri. */
 export async function approveConsent(_: ActionState, fd: FormData): Promise<ActionState> {
   if (fd.get("consent") !== "on") return { error: "Centang pernyataan persetujuan." };

@@ -44,7 +44,7 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
         <p className="text-xs text-muted">Kami hanya menyimpan tahun & bulan — untuk memastikan layanan sesuai usia.</p>
       </fieldset>
       {age != null && age < 13 && (
-        <Notice tone="warn">Mohon maaf, layanan kami saat ini untuk usia 13 tahun ke atas. Insya Allah program anak akan hadir.</Notice>
+        <Notice tone="warn">Anak di bawah 13 tahun didaftarkan oleh orang tua. <a href="/daftar?sebagai=wali" className="font-semibold underline">Daftar sebagai orang tua</a>, lalu tambahkan profil anak dan pilih kelas anak (usia 3–6 tahun).</Notice>
       )}
       {flow === "adult" && age != null && age >= 13 && age < 18 && (
         <Notice tone="warn">Karena usiamu di bawah 18 tahun, akun akan aktif setelah orang tua/wali menyetujui. Kamu akan diminta email wali setelah verifikasi.</Notice>

@@ -12,11 +12,22 @@ export type Progress = {
     pct: number | null;
     met: number;
     required: number;
+    /** 'session' bila penguasaan dihitung dari nilai per sesi (belum ada skor rubrik). */
+    source?: "rubric" | "session";
+    session_avg?: number | null;
+    session_scored?: number;
     competencies: { competency_id: string; name: string; required: boolean; min_score: number; score: number | null; trend: number[] }[];
   };
 };
 
 const SCORE_LABEL = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
+
+/** Label sumbu Penguasaan: dari kompetensi rubrik, atau dari rata-rata nilai sesi pengajar. */
+export function masteryLabel(p: Progress) {
+  return p.mastery.source === "session"
+    ? `Rata-rata nilai sesi ${p.mastery.session_avg ?? "-"}/5 (${p.mastery.session_scored ?? 0} sesi dinilai)`
+    : `Kompetensi wajib tercapai (${p.mastery.met}/${p.mastery.required})`;
+}
 
 /** §8: dua sumbu terpisah — tidak pernah digabung menjadi satu angka. */
 export function ProgressPanel({ p, descriptions = {} }: { p: Progress; descriptions?: Record<string, string> }) {
@@ -27,13 +38,13 @@ export function ProgressPanel({ p, descriptions = {} }: { p: Progress; descripti
         <Meter label="Keterlibatan level" value={p.engagement.pct} />
         <ul className="space-y-1 text-sm text-muted">
           <li>Kehadiran: {p.engagement.attendance.done}/{p.engagement.attendance.total} sesi</li>
-          <li>Setoran wajib: {p.engagement.recitation.done}/{p.engagement.recitation.total}</li>
+          {p.engagement.recitation.total > 0 && <li>Setoran wajib: {p.engagement.recitation.done}/{p.engagement.recitation.total}</li>}
           <li>Materi mandiri: {p.engagement.lessons.done}/{p.engagement.lessons.total}</li>
         </ul>
       </div>
       <div className="space-y-3">
         <h3 className="font-semibold">Penguasaan <span className="text-sm font-normal text-muted">— seberapa baik bacaan</span></h3>
-        <Meter label={`Kompetensi wajib tercapai (${p.mastery.met}/${p.mastery.required})`} value={p.mastery.pct} />
+        <Meter label={masteryLabel(p)} value={p.mastery.pct} />
         <CompetencyRadar competencies={p.mastery.competencies} />
         <ul className="space-y-2">
           {p.mastery.competencies.map((c) => (

@@ -42,6 +42,8 @@ export async function saveLevel(_: ActionState, fd: FormData): Promise<ActionSta
   const row: Record<string, unknown> = {
     number: Number(fd.get("number")), title: str(fd, "title"), focus: opt(fd, "focus"), typical_learner: opt(fd, "typical_learner"),
     duration_weeks: Number(fd.get("duration_weeks") ?? 10), session_count: Number(fd.get("session_count") || 8),
+    track: str(fd, "track") === "special" ? "special" : "standard",
+    segment: ["child", "minor", "adult"].includes(str(fd, "segment")) ? str(fd, "segment") : null,
   };
   if (!id) row.program_id = str(fd, "program_id");
   const res = id ? await sb.from("levels").update(row).eq("id", id).select("id").single() : await sb.from("levels").insert(row).select("id").single();

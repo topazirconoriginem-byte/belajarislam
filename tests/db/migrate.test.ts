@@ -17,9 +17,9 @@ describe("seed", () => {
     await db.exec(seed);
     await db.exec(seed);
     const r = await db.query<{ n: number }>(`select count(*)::int n from levels`);
-    expect(r.rows[0].n).toBe(5);
+    expect(r.rows[0].n).toBe(9); // 5 level khusus Tahsin + 4 kurikulum standar (Tahsin/PAI × Anak/Dewasa)
     const p = await db.query<{ n: number }>(`select count(*)::int n from products`);
-    expect(p.rows[0].n).toBe(3);
+    expect(p.rows[0].n).toBe(6);
     const pp = await db.query<{ n: number }>(`select count(*)::int n from placement_passages`);
     expect(pp.rows[0].n).toBe(5);
   });

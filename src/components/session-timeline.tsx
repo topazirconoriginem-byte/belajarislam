@@ -36,10 +36,13 @@ export function sessionPhases(rows: OutlineRow[], now: number): Map<number, Phas
  * mode `member` menampilkan materi yang sudah terbuka, presensi, dan tombol masuk.
  */
 export function SessionTimeline({
-  rows, tz, now, mode = "member", attendance, notes, classId,
+  rows, tz, now, mode = "member", attendance, notes, grades, classId,
 }: {
   rows: OutlineRow[]; tz: string; now: number; mode?: "member" | "public";
-  attendance?: Map<string, string>; notes?: Map<string, string | null>; classId?: string;
+  attendance?: Map<string, string>; notes?: Map<string, string | null>;
+  /** Nilai 1–5 & catatan pengajar per sesi untuk peserta ini (key: session_id). */
+  grades?: Map<string, { score: number | null; teacher_note: string | null }>;
+  classId?: string;
 }) {
   const phases = sessionPhases(rows, now);
   return (
@@ -48,6 +51,7 @@ export function SessionTimeline({
         const ph = phases.get(r.seq)!;
         const att = r.session_id ? attendance?.get(r.session_id) : undefined;
         const note = r.session_id ? notes?.get(r.session_id) : undefined;
+        const grade = r.session_id ? grades?.get(r.session_id) : undefined;
         return (
           <li key={`${r.seq}-${r.session_id ?? r.start_at}`} className="relative pl-11">
             <span className={cx(
@@ -63,6 +67,7 @@ export function SessionTimeline({
                 {ph === "next" && mode === "member" && <Badge tone="warn">Berikutnya</Badge>}
                 {ph === "cancelled" && <Badge tone="danger">Dibatalkan</Badge>}
                 {att && <Badge tone={["present", "late"].includes(att) ? "ok" : "warn"}>{label(att)}</Badge>}
+                {grade?.score != null && <Badge tone="ok">Nilai {grade.score}/5</Badge>}
                 {r.start_at && <span className="ml-auto text-xs text-muted">{fmtDateTime(r.start_at, tz)}</span>}
               </div>
               <h3 className="mt-1 font-semibold">{r.title}</h3>
@@ -83,7 +88,8 @@ export function SessionTimeline({
               ) : r.unlock_at && ph !== "cancelled" && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><IconLock size={14} /> Materi terbuka {fmtDateTime(r.unlock_at, tz)}</p>
               ))}
-              {mode === "member" && note && <p className="mt-2 text-xs text-muted">Catatan pengajar: {note}</p>}
+              {mode === "member" && grade?.teacher_note && <p className="mt-2 rounded-xl bg-accent-soft/40 p-2 text-sm">Catatan untuk peserta: {grade.teacher_note}</p>}
+              {mode === "member" && note && <p className="mt-2 text-xs text-muted">Materi dibahas: {note}</p>}
               {mode === "member" && r.session_id && r.status === "scheduled" && (ph === "now" || ph === "next") && (
                 <a href={`/api/sesi/${r.session_id}/masuk`} className="mt-2 inline-block text-sm font-semibold text-brand">Masuk sesi →</a>
               )}

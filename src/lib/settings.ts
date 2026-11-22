@@ -12,3 +12,9 @@ export async function competencyDescriptions(sb: SupabaseClient): Promise<Record
   const { data } = await sb.from("competencies").select("id, description");
   return Object.fromEntries((data ?? []).filter((c) => c.description).map((c) => [c.id, c.description as string]));
 }
+
+/** Saklar fitur dari policy_settings (mis. feature.recitation), dengan fallback bila belum ada. */
+export async function settingBool(sb: SupabaseClient, key: string, fallback: boolean): Promise<boolean> {
+  const { data } = await sb.from("policy_settings").select("value").eq("key", key).maybeSingle();
+  return typeof data?.value === "boolean" ? data.value : fallback;
+}

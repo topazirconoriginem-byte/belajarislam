@@ -5,9 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, PageHeader } from "@/components/ui";
 import { ProgressPanel, type Progress } from "@/components/progress";
 import { pickTab, Tabs } from "@/components/tabs";
-import { fmtDateTime, label, nowMs } from "@/lib/format";
+import { fmtDateTime, label, levelLabel, nowMs } from "@/lib/format";
 import { SessionTimeline, sessionPhases, type OutlineRow } from "@/components/session-timeline";
-import { competencyDescriptions } from "@/lib/settings";
+import { competencyDescriptions, settingBool } from "@/lib/settings";
 
 const TABS = ["sesi", "materi", "setoran", "progres"] as const;
 
@@ -16,12 +16,12 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
   const sp = await searchParams;
   const v = await requireViewer();
   const sb = await createClient();
-  const { data: c } = await sb.from("classes").select("id, title, format, status, capacity, min_quota, level_id, teacher_id, levels(number, title), teacher_profiles(display_name)").eq("id", id).maybeSingle();
+  const { data: c } = await sb.from("classes").select("id, title, format, status, capacity, min_quota, level_id, teacher_id, levels(number, title, track), teacher_profiles(display_name)").eq("id", id).maybeSingle();
   if (!c) notFound();
   const tz = v.profile.timezone;
   const [{ data: sessions }, { data: att }, { data: modules }, { data: lp }, { data: asg }, { data: subs }, { data: mates }, { data: ann }, { data: prog }, { data: outline }, { data: left }] = await Promise.all([
     sb.from("sessions").select("id, start_at, status, topic, notes, assignment_note").eq("class_id", id).order("start_at"),
-    sb.from("attendance").select("session_id, status").eq("user_id", v.userId),
+    sb.from("attendance").select("session_id, status, score, teacher_note").eq("user_id", v.userId),
     sb.from("modules").select("id, title, sort_order, lessons(id, title, kind, est_minutes, sort_order, is_required)").eq("level_id", c.level_id).eq("status", "published").order("sort_order"),
     sb.from("lesson_progress").select("lesson_id, completed_at").eq("user_id", v.userId),
     sb.from("assignments").select("id, title, instructions, due_at, is_exam").eq("class_id", id).order("due_at"),
@@ -42,20 +42,26 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
   const filled = Math.max(0, c.capacity - Number(left ?? 0));
   const attBy = new Map((att ?? []).map((a) => [a.session_id, a.status]));
   const done = new Set((lp ?? []).filter((x) => x.completed_at).map((x) => x.lesson_id));
-  const lvl = c.levels as unknown as { number: number; title: string };
-  const todo = (asg ?? []).filter((a) => { const st = subs?.find((x) => x.assignment_id === a.id)?.status; return !st || st === "needs_redo"; }).length;
-  // Tab bawaan: setoran bila ada tugas tertunda, selain itu materi
-  const tab = pickTab(sp.tab, TABS, todo ? "setoran" : "sesi");
+  const lvl = c.levels as unknown as { number: number; title: string; track: string };
+  // Setoran nonaktif → hanya tugas ujian level yang tampil; tab setoran hilang bila tidak ada
+  const recitationOn = await settingBool(sb, "feature.recitation", false);
+  const tasks = (asg ?? []).filter((a) => recitationOn || a.is_exam);
+  const todo = tasks.filter((a) => { const st = subs?.find((x) => x.assignment_id === a.id)?.status; return !st || st === "needs_redo"; }).length;
+  const showSetoran = recitationOn || tasks.length > 0;
+  const tabs = TABS.filter((t) => t !== "setoran" || showSetoran);
+  // Tab bawaan: setoran bila ada tugas tertunda, selain itu sesi
+  const tab = pickTab(sp.tab, tabs, todo ? "setoran" : "sesi");
 
   return (
     <div className="space-y-6">
-      <PageHeader title={c.title} subtitle={<>Level {lvl.number} — {lvl.title} · {(c.teacher_profiles as unknown as { display_name: string })?.display_name}{live.length > 0 && <> · {current ? `Sesi ${current.seq} dari ${live.length}` : `${doneCount}/${live.length} sesi selesai`}</>}</>}
+      <PageHeader title={c.title} subtitle={<>{levelLabel(lvl)} · {(c.teacher_profiles as unknown as { display_name: string })?.display_name}{live.length > 0 && <> · {current ? `Sesi ${current.seq} dari ${live.length}` : `${doneCount}/${live.length} sesi selesai`}</>}</>}
         action={<Link href={`/pesan?pengajar=${c.teacher_id}`} className={buttonClass("secondary")}>Pesan ke pengajar</Link>} />
 
       {ann?.map((a) => <Card key={a.id} className="bg-brand-soft"><b>{a.title}</b><p className="text-sm">{a.body}</p></Card>)}
 
       <Tabs base={`/belajar/kelas/${id}`} active={tab} tabs={[
-        { key: "sesi", label: `Sesi (${live.length})` }, { key: "materi", label: "Materi mandiri" }, { key: "setoran", label: "Setoran", badge: todo }, { key: "progres", label: "Progres" },
+        { key: "sesi", label: `Sesi (${live.length})` }, { key: "materi", label: "Materi mandiri" },
+        ...(showSetoran ? [{ key: "setoran", label: recitationOn ? "Setoran" : "Ujian", badge: todo }] : []), { key: "progres", label: "Progres" },
       ]} />
 
       {tab === "progres" && prog && <Card><ProgressPanel p={prog as Progress} descriptions={await competencyDescriptions(sb)} /></Card>}
@@ -77,10 +83,10 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
           ))}
         </Card>}
       {tab === "setoran" && <Card>
-          <h2 className="mb-3 font-semibold">Tugas rekam bacaan (setoran)</h2>
-          {!asg?.length && <Empty>Belum ada tugas.</Empty>}
+          <h2 className="mb-3 font-semibold">{recitationOn ? "Tugas rekam bacaan (setoran)" : "Ujian rekaman"}</h2>
+          {!tasks.length && <Empty>Belum ada tugas.</Empty>}
           <ul className="space-y-3">
-            {asg?.map((a) => {
+            {tasks.map((a) => {
               const s = subs?.find((x) => x.assignment_id === a.id);
               return (
                 <li key={a.id} className="rounded-xl border border-line p-3">
@@ -98,7 +104,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
               );
             })}
           </ul>
-          <Link href={`/belajar/setoran/baru?kelas=${id}`} className="mt-3 inline-block text-sm text-brand underline">+ Rekaman tambahan di luar tugas (maks. 3/minggu)</Link>
+          {recitationOn && <Link href={`/belajar/setoran/baru?kelas=${id}`} className="mt-3 inline-block text-sm text-brand underline">+ Rekaman tambahan di luar tugas (maks. 3/minggu)</Link>}
         </Card>}
 
       {tab === "sesi" && <>
@@ -110,6 +116,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
         {!rows.length ? <Empty>Jadwal sesi akan tampil setelah kelas dibuka.</Empty> : (
           <SessionTimeline rows={rows} tz={tz} now={now} classId={id}
             attendance={attBy}
+            grades={new Map((att ?? []).map((a) => [a.session_id, { score: a.score, teacher_note: a.teacher_note }]))}
             notes={new Map((sessions ?? []).map((s) => [s.id, s.notes]))} />
         )}
       </Card>

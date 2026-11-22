@@ -3,27 +3,29 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card } from "@/components/ui";
-import { fmtDate, fmtDateTime, idr, WEEKDAYS } from "@/lib/format";
+import { fmtDate, fmtDateTime, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
 
 type Slot = { weekday: number; time: string; minutes?: number };
 
 /** FR-PUB-04: tidak menampilkan link meeting atau data peserta lain. */
-export default async function KelasDetail({ params }: PageProps<"/kelas/[id]">) {
+export default async function KelasDetail({ params, searchParams }: PageProps<"/kelas/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
+  const peserta = typeof sp.peserta === "string" && /^[0-9a-f-]{36}$/.test(sp.peserta) ? sp.peserta : "";
   const sb = await createClient();
   const { data: c } = await sb
     .from("classes")
-    .select("id, title, segment, learning_group, capacity, min_quota, schedule, starts_on, ends_on, session_count, status, levels(number, title, focus, duration_weeks), teacher_profiles(display_name, bio, method_sanad), products:price_product_id(id, price_idr)")
+    .select("id, title, segment, learning_group, capacity, min_quota, schedule, starts_on, ends_on, session_count, status, levels(number, title, focus, duration_weeks, track, programs(title)), teacher_profiles(display_name, bio, method_sanad), products:price_product_id(id, price_idr)")
     .eq("id", id).eq("format", "group").maybeSingle();
   if (!c) notFound();
   const { data: left } = await sb.rpc("class_seats_left", { p_class: id });
-  const lvl = c.levels as unknown as { number: number; title: string; focus: string; duration_weeks: number };
+  const lvl = c.levels as unknown as { number: number; title: string; focus: string; duration_weeks: number; track: string; programs: { title: string } | null };
   const t = c.teacher_profiles as unknown as { display_name: string; bio: string | null; method_sanad: string | null } | null;
   const product = c.products as unknown as { id: string; price_idr: number } | null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="flex flex-wrap gap-1.5"><Badge>Level {lvl.number} — {lvl.title}</Badge><Badge tone="warn">{c.segment === "minor" ? "Remaja 13–17" : "Dewasa 18+"}</Badge><Badge>{c.learning_group === "ikhwan" ? "Kelas laki-laki" : "Kelas perempuan"}</Badge></div>
+      <div className="flex flex-wrap gap-1.5">{lvl.programs && <Badge>{lvl.programs.title}</Badge>}<Badge>{levelLabel(lvl)}</Badge><Badge tone="warn">{segmentLabel(c.segment)}</Badge><Badge>{groupLabel(c.learning_group)}</Badge></div>
       <h1 className="mt-3 text-3xl font-bold">{c.title}</h1>
       <p className="mt-2 text-muted">{lvl.focus}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -47,7 +49,7 @@ export default async function KelasDetail({ params }: PageProps<"/kelas/[id]">) 
           <div className="text-sm text-muted">{(left as number) > 0 ? `Sisa ${left} dari ${c.capacity} kursi` : "Kelas penuh"}</div>
         </div>
         {product && (left as number) > 0 ? (
-          <Link href={`/belajar/beli/${product.id}?kelas=${c.id}`} className={buttonClass("primary")}>Daftar kelas ini</Link>
+          <Link href={`/belajar/beli/${product.id}?kelas=${c.id}${peserta ? `&peserta=${peserta}` : ""}`} className={buttonClass("primary")}>{c.segment === "child" ? "Daftarkan anak" : "Daftar kelas ini"}</Link>
         ) : (
           <Link href={`/belajar/daftar-tunggu/${c.id}`} className={buttonClass("secondary")}>Masuk daftar tunggu</Link>
         )}

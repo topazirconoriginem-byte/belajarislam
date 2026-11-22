@@ -42,6 +42,8 @@ beforeAll(async () => {
   const lvl = await one<{ id: string }>(`insert into levels (program_id, number, title, status) values ($1, 1, 'Membaca Lancar', 'published') returning id`, [prog.id]);
   ids.level = lvl.id;
   await db.query(`insert into level_competencies (level_id, competency_id) select $1, id from competencies where code in ('kelancaran','mad')`, [lvl.id]);
+  // Alur setoran lama tetap diuji; default produksi mematikannya (lihat tes "Segmen anak & privat dinamis").
+  await db.query(`update policy_settings set value = 'true' where key = 'feature.recitation'`);
 });
 
 describe("Akun & Wali", () => {
@@ -416,5 +418,116 @@ describe("Kelas N sesi & materi per sesi", () => {
   it("sesi privat mendapat nomor urut otomatis", async () => {
     const s = await db.query<{ seq: number }>(`select seq from sessions where class_id=$1 order by start_at`, [ids.smallClass]);
     expect(s.rows.every((r) => r.seq != null)).toBe(true);
+  });
+});
+
+describe("Segmen anak, nilai per sesi & privat dinamis", () => {
+  const addChild = async (parent: string, name: string, age: number, group = "ikhwan") => {
+    const r = await db.as(parent, (tx) => tx.query<{ request_id: string; token: string }>(
+      `select * from rpc_guardian_add_child($1, $2, $3)`, [name, ym(age), group]));
+    const { request_id, token } = r.rows[0];
+    return db.signUp(`anak-${request_id}@anak.invalid`, { flow: "child", child_request_id: request_id, token });
+  };
+
+  it("orang tua menambah profil anak tanpa login; flow anak palsu ditolak; usia di luar rentang ditolak", async () => {
+    ids.kid1 = await addChild(ids.adult, "Ali Kecil", 4);
+    ids.kid2 = await addChild(ids.adult, "Umar Kecil", 5);
+    ids.kid8 = await addChild(ids.adult, "Hasan Besar", 8);
+    const p = await one<{ account_type: string; status: string }>(`select account_type, status from profiles where id=$1`, [ids.kid1]);
+    expect(p).toMatchObject({ account_type: "child", status: "active" });
+    expect((await one<{ ok: boolean }>(`select is_guardian_of($1, $2) ok`, [ids.kid1, ids.adult])).ok).toBe(true);
+    expect((await one<{ n: string }>(`select count(*) n from user_roles where user_id=$1 and role='guardian'`, [ids.adult])).n).toBe(1);
+    await expectErr(db.signUp("palsu@x.id", { flow: "child", child_request_id: "00000000-0000-4000-8000-000000000000", token: "x" }), "NHW_INVITE_INVALID");
+    const r = await db.as(ids.adult, (tx) => tx.query<{ request_id: string }>(`select * from rpc_guardian_add_child('Anak X', $1, 'ikhwan')`, [ym(4)]));
+    await expectErr(db.signUp("anak-y@anak.invalid", { flow: "child", child_request_id: r.rows[0].request_id, token: "salah" }), "NHW_INVITE_INVALID");
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select * from rpc_guardian_add_child('Bayi', $1, 'ikhwan')`, [ym(1)])), "NHW_AGE_RANGE");
+    await expectErr(db.signUp("kecil@x.id", { full_name: "Anak Daftar Sendiri", birth_ym: ym(5), learning_group: "ikhwan" }), "NHW_UNDER_13");
+  });
+
+  it("kelas anak campuran: safeguarding pengajar, segmen & rentang usia, order oleh orang tua", async () => {
+    await expectErr(db.query(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota)
+      values ('X', $1, 'group', 'adult', null, $2, 8, 2)`, [ids.level, ids.teacher]), "classes_mixed_group");
+    await expectErr(db.query(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota)
+      values ('X', $1, 'group', 'child', null, $2, 8, 2)`, [ids.level, ids.teacher2]), "NHW_TEACHER_NO_SAFEGUARDING");
+    const c = await one<{ id: string }>(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, status)
+      values ('Tahsin Anak', $1, 'group', 'child', null, $2, 8, 2, 'open') returning id`, [ids.level, ids.teacher]);
+    ids.kidClass = c.id;
+    const prod = await one<{ id: string }>(`insert into products (kind, name, class_id, price_idr) values ('group_class', 'Tahsin Anak', $1, 300000) returning id`, [c.id]);
+    await expectErr(db.as(ids.other, (tx) => tx.query(`select rpc_create_order($1, $2)`, [prod.id, ids.kid1])), "NHW_GUARDIAN_REQUIRED");
+    await db.as(ids.adult, (tx) => tx.query(`select rpc_create_order($1, $2)`, [prod.id, ids.kid1]));
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_create_order($1, $2)`, [prod.id, ids.kid8])), "NHW_AGE_RANGE");
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_create_order($1, $2)`, [prod.id, ids.adult])), "NHW_SEGMENT_MISMATCH");
+    await expectErr(db.query(`select check_learner_fits_class($1, $2)`, [ids.kid1, ids.smallClass]), "NHW_SEGMENT_MISMATCH");
+    await db.query(`update class_members set status='active' where class_id=$1 and user_id=$2`, [c.id, ids.kid1]);
+    // notifikasi untuk anak dialihkan ke orang tua
+    await db.query(`insert into notifications (user_id, channel, template) values ($1, 'email', 'uji_anak')`, [ids.kid1]);
+    const n = await one<{ user_id: string; child: string }>(`select user_id, payload->>'child_id' child from notifications where template='uji_anak'`);
+    expect(n).toEqual({ user_id: ids.adult, child: ids.kid1 });
+  });
+
+  it("nilai per sesi oleh pengajar → terbaca orang tua & mengisi penguasaan; link sesi bisa dibuka orang tua", async () => {
+    const s = await one<{ id: string }>(`insert into sessions (class_id, teacher_id, start_at, end_at) values ($1, $2, now() - interval '5 minutes', now() + interval '9 minutes') returning id`,
+      [ids.kidClass, ids.teacher]);
+    const rows = JSON.stringify([{ user_id: ids.kid1, status: "present", score: 4, note: "Makhraj ba sudah tepat" }]);
+    await expectErr(db.as(ids.teacher2, (tx) => tx.query(`select rpc_save_session_assessment($1, $2)`, [s.id, rows])), "NHW_FORBIDDEN");
+    await expectErr(db.as(ids.teacher, (tx) => tx.query(`select rpc_save_session_assessment($1, $2)`,
+      [s.id, JSON.stringify([{ user_id: ids.kid1, status: "present", score: 9 }])])), "NHW_BAD_INPUT");
+    await db.as(ids.teacher, (tx) => tx.query(`select rpc_save_session_assessment($1, $2)`, [s.id, rows]));
+    const a = await db.as(ids.adult, (tx) => tx.query<{ score: number; teacher_note: string }>(`select score, teacher_note from attendance where session_id=$1`, [s.id]));
+    expect(a.rows[0]).toEqual({ score: 4, teacher_note: "Makhraj ba sudah tepat" });
+    const pr = await db.as(ids.adult, (tx) => tx.query<{ p: { mastery: { pct: number; source: string } } }>(`select fn_class_progress($1, $2) p`, [ids.kidClass, ids.kid1]));
+    expect(pr.rows[0].p.mastery).toMatchObject({ pct: 80, source: "session" });
+    await db.query(`insert into session_meeting_links (session_id, join_url, updated_by) values ($1, 'https://zoom.us/j/1', $2)`, [s.id, ids.teacher]);
+    const url = await db.as(ids.adult, (tx) => tx.query<{ u: string }>(`select rpc_get_join_url($1) u`, [s.id]));
+    expect(url.rows[0].u).toBe("https://zoom.us/j/1");
+    await expectErr(db.as(ids.other, (tx) => tx.query(`select rpc_get_join_url($1)`, [s.id])), "NHW_FORBIDDEN");
+  });
+
+  it("setoran audio mati: tugas non-ujian ditolak", async () => {
+    await db.query(`update policy_settings set value = 'false' where key = 'feature.recitation'`);
+    await expectErr(db.as(ids.teacher, (tx) => tx.query(`select rpc_create_assignment($1, 'Rekam', 'x', now() + interval '1 day')`, [ids.kidClass])), "NHW_FEATURE_OFF");
+    await db.query(`update policy_settings set value = 'true' where key = 'feature.recitation'`);
+  });
+
+  it("privat keluarga: satu paket untuk beberapa peserta, kredit per sesi, batas peserta", async () => {
+    const prod = await one<{ id: string }>(`insert into products (kind, name, credits, price_idr, max_participants, session_minutes, audience)
+      values ('private_credits', 'Privat Keluarga', 4, 900000, 3, 60, 'family') returning id`);
+    await db.query(`insert into credit_ledger (user_id, product_id, delta, reason, balance_after, expires_at) values ($1, $2, 4, 'purchase', 4, now() + interval '60 days')`, [ids.adult, prod.id]);
+    const start = await one<{ t: string }>(`select (date_trunc('day', now()) + interval '20 days 2 hours')::text t`);
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_book_private($1, $2, $3, $4, 60, 1, $5, $6)`,
+      [ids.adult, ids.teacher, ids.level, start.t, prod.id, [ids.kid1, ids.kid2, ids.kid8]])), "NHW_CLASS_FULL");
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_book_private($1, $2, $3, $4, 60, 1, $5, $6)`,
+      [ids.adult, ids.teacher, ids.level, start.t, prod.id, [ids.other]])), "NHW_FORBIDDEN");
+    await db.as(ids.adult, (tx) => tx.query(`select rpc_book_private($1, $2, $3, $4, 60, 2, $5, $6)`,
+      [ids.adult, ids.teacher, ids.level, start.t, prod.id, [ids.kid1, ids.kid2]]));
+    const c = await one<{ id: string; capacity: number; segment: string; join_code: string | null; members: number }>(
+      `select c.id, c.capacity, c.segment::text, c.join_code, (select count(*)::int from class_members m where m.class_id=c.id and m.status='active') members
+         from classes c where c.private_product_id=$1`, [prod.id]);
+    expect(c).toMatchObject({ capacity: 3, segment: "child", members: 3 });
+    expect(c.join_code).toBeTruthy();
+    expect((await one<{ n: number }>(`select credit_balance_product($1, $2) n`, [ids.adult, prod.id])).n).toBe(2);
+    const pk = await db.as(ids.adult, (tx) => tx.query<{ remaining: number; max_participants: number }>(`select remaining, max_participants from rpc_my_private_packages()`));
+    expect(pk.rows.find((x) => x.max_participants === 3)?.remaining).toBe(2);
+  });
+
+  it("kelas instansi: dibuat admin dengan N sesi, karyawan bergabung via kode sampai penuh", async () => {
+    const sched = '[{"weekday":3,"time":"12:00","minutes":60}]';
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_admin_create_private_class('X', $1, $2, 'PT X', 2, 'adult', null, $3, current_date + 3, 4)`,
+      [ids.level, ids.teacher, sched])), "NHW_FORBIDDEN");
+    const r = await db.as(ids.admin, (tx) => tx.query<{ id: string }>(
+      `select rpc_admin_create_private_class('Tahsin PT Contoh', $1, $2, 'PT Contoh', 2, 'adult', null, $3, current_date + 3, 4, 'Invoice manual') id`,
+      [ids.level, ids.teacher, sched]));
+    const id = r.rows[0].id;
+    const c = await one<{ status: string; join_code: string; n: number }>(
+      `select status::text, join_code, (select count(*)::int from sessions s where s.class_id=c.id) n from classes c where id=$1`, [id]);
+    expect(c).toMatchObject({ status: "confirmed", n: 4 });
+    const info = await db.as(ids.other, (tx) => tx.query<{ client_name: string; seats_left: number }>(
+      `select client_name, seats_left from rpc_private_class_by_code($1)`, [c.join_code.toLowerCase()]));
+    expect(info.rows[0]).toMatchObject({ client_name: "PT Contoh", seats_left: 2 });
+    await db.as(ids.other, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code]));
+    await expectErr(db.as(ids.other, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code])), "NHW_ALREADY");
+    await db.as(ids.finance1, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code]));
+    await expectErr(db.as(ids.finance2, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code])), "NHW_CLASS_FULL");
+    await expectErr(db.as(ids.finance2, (tx) => tx.query(`select rpc_join_private_by_code('SALAH123')`)), "NHW_NOT_FOUND");
   });
 });
