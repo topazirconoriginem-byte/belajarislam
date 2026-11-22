@@ -16,11 +16,12 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
   const sp = await searchParams;
   const v = await requireRole("teacher", "admin");
   const sb = await createClient();
-  const { data: s } = await sb.from("sessions").select("id, class_id, start_at, end_at, status, notes, assignment_note, classes(title, segment)").eq("id", id).maybeSingle();
+  const { data: s } = await sb.from("sessions").select("id, class_id, seq, start_at, end_at, status, notes, assignment_note, classes(title, segment)").eq("id", id).maybeSingle();
   if (!s) notFound();
-  const [{ data: members }, { data: att }] = await Promise.all([
+  const [{ data: members }, { data: att }, { data: plan }] = await Promise.all([
     sb.from("class_members").select("user_id, profiles:user_id(full_name)").eq("class_id", s.class_id).in("status", ["active", "completed"]),
     sb.from("attendance").select("user_id, status").eq("session_id", id),
+    s.seq ? sb.from("class_session_plans").select("title, summary, objectives, body_md, class_session_plan_lessons(sort_order, lessons(id, title))").eq("class_id", s.class_id).eq("seq", s.seq).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const attBy = new Map((att ?? []).map((a) => [a.user_id, a.status]));
   const cls = s.classes as unknown as { title: string; segment: string };
@@ -31,7 +32,21 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title={cls.title} subtitle={`${fmtDateTime(s.start_at, v.profile.timezone)} · ${label(s.status)}`} />
+      <PageHeader title={cls.title} subtitle={`${s.seq ? `Sesi ${s.seq} · ` : ""}${fmtDateTime(s.start_at, v.profile.timezone)} · ${label(s.status)}`} />
+      {plan && (
+        <details className="rounded-3xl border border-line bg-surface p-4" open={step === 0}>
+          <summary className="cursor-pointer font-semibold">Materi sesi {s.seq}: {plan.title}</summary>
+          <div className="mt-2 space-y-2 text-sm">
+            {plan.summary && <p className="text-muted">{plan.summary}</p>}
+            {plan.objectives && <p><b>Target:</b> {plan.objectives}</p>}
+            {plan.body_md && <div className="whitespace-pre-line leading-relaxed">{plan.body_md}</div>}
+            {(plan.class_session_plan_lessons as unknown as { sort_order: number; lessons: { id: string; title: string } | null }[]).length > 0 && (
+              <ul className="list-disc pl-5">{(plan.class_session_plan_lessons as unknown as { sort_order: number; lessons: { id: string; title: string } | null }[])
+                .sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lessons && <li key={x.lessons.id}>{x.lessons.title}</li>)}</ul>
+            )}
+          </div>
+        </details>
+      )}
       {cls.segment === "minor" && <Notice tone="warn">Kelas remaja: waiting room wajib aktif, share layar hanya host, chat privat peserta nonaktif. Jangan bertukar kontak pribadi.</Notice>}
       <Stepper steps={["Link meeting", "Presensi", "Catatan & tutup"]} current={step} />
       <nav className="flex gap-3 text-xs">{[0, 1, 2].map((n) => <Link key={n} href={go(n)} className={n === step ? "font-semibold text-brand" : "text-muted underline"}>Langkah {n + 1}</Link>)}</nav>

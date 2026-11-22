@@ -41,7 +41,7 @@ export async function saveLevel(_: ActionState, fd: FormData): Promise<ActionSta
   const id = str(fd, "id");
   const row: Record<string, unknown> = {
     number: Number(fd.get("number")), title: str(fd, "title"), focus: opt(fd, "focus"), typical_learner: opt(fd, "typical_learner"),
-    duration_weeks: Number(fd.get("duration_weeks") ?? 10),
+    duration_weeks: Number(fd.get("duration_weeks") ?? 10), session_count: Number(fd.get("session_count") || 8),
   };
   if (!id) row.program_id = str(fd, "program_id");
   const res = id ? await sb.from("levels").update(row).eq("id", id).select("id").single() : await sb.from("levels").insert(row).select("id").single();
@@ -53,6 +53,19 @@ export async function saveLevel(_: ActionState, fd: FormData): Promise<ActionSta
     if (error) return { error: friendlyError(error) };
   }
   return done(id ? "LEVEL_UPDATED" : "LEVEL_CREATED", "levels", res.data.id, row, id ? "Level disimpan." : "Level dibuat sebagai draf.");
+}
+
+/** Template rencana sesi per level (sesi 1..N); disalin ke kelas baru dan bisa diubah per kelas. */
+export async function saveLevelSessionPlan(_: ActionState, fd: FormData): Promise<ActionState> {
+  await author();
+  const sb = await createClient();
+  const { error } = await sb.rpc("rpc_save_level_session_plan", {
+    p_level: str(fd, "level_id"), p_seq: Number(fd.get("seq")), p_title: str(fd, "title"), p_summary: opt(fd, "summary"),
+    p_objectives: opt(fd, "objectives"), p_body: opt(fd, "body"), p_lessons: fd.getAll("lesson_ids").map(String),
+  });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/admin/konten");
+  return ok(str(fd, "title") ? `Sesi ${fd.get("seq")} disimpan. Kelas baru di level ini memakai rencana ini.` : `Sesi ${fd.get("seq")} dihapus dari template.`);
 }
 
 export async function saveModule(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -5,16 +5,17 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Field, inputClass, Notice, PageHeader, Table, td } from "@/components/ui";
 import { ScheduleFields } from "@/components/schedule-fields";
 import { pickTab, Tabs } from "@/components/tabs";
-import { fmtDateTime, idr, label } from "@/lib/format";
+import { fmtDateTime, idr, label, nowMs } from "@/lib/format";
 import { settingNumbers } from "@/lib/settings";
-import { adminEnroll, setClassStatus, substitute, transferMember, updateClass } from "../../actions";
+import { SessionPlanEditor, type SessionPlan } from "@/components/session-plan-editor";
+import { adminEnroll, resetClassSessionPlans, saveClassSessionPlan, setClassStatus, substitute, transferMember, updateClass } from "../../actions";
 
 const NEXT: Record<string, string[]> = {
   draft: ["open", "cancelled"], open: ["confirmed", "not_met", "cancelled"], confirmed: ["running", "cancelled"],
   running: ["completed", "cancelled"], not_met: ["open", "cancelled"],
 };
 
-const TABS = ["ringkas", "peserta", "sesi"] as const;
+const TABS = ["ringkas", "peserta", "sesi", "materi"] as const;
 
 export default async function AdminKelasDetail({ params, searchParams }: PageProps<"/admin/kelas/[id]">) {
   const { id } = await params;
@@ -23,14 +24,21 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
   const sb = await createClient();
   const { data: c } = await sb.from("classes").select("*, levels(number, title), teacher_profiles(display_name)").eq("id", id).maybeSingle();
   if (!c) notFound();
-  const [{ data: members }, { data: sessions }, { data: teachers }, { data: siblings }, { data: product }, minutes] = await Promise.all([
+  const [{ data: members }, { data: sessions }, { data: teachers }, { data: siblings }, { data: product }, minutes, { data: plans }, { data: mods }, { count: wlCount }] = await Promise.all([
     sb.from("class_members").select("id, user_id, status, enrolled_reason, hold_expires_at, profiles:user_id(full_name, email)").eq("class_id", id).order("joined_at"),
-    sb.from("sessions").select("id, start_at, status, substitute_for, teacher_profiles:teacher_id(display_name)").eq("class_id", id).order("start_at"),
+    sb.from("sessions").select("id, seq, start_at, status, substitute_for, teacher_profiles:teacher_id(display_name)").eq("class_id", id).order("start_at"),
     sb.from("teacher_profiles").select("user_id, display_name").eq("status", "active"),
     sb.from("classes").select("id, title").eq("level_id", c.level_id).neq("id", id).in("status", ["open", "confirmed", "running"]),
     c.price_product_id ? sb.from("products").select("price_idr").eq("id", c.price_product_id).maybeSingle() : Promise.resolve({ data: null }),
     settingNumbers(sb, "group_class.session_minutes", [60, 75, 90]),
+    sb.from("class_session_plans").select("seq, title, summary, objectives, body_md, class_session_plan_lessons(lesson_id, sort_order)").eq("class_id", id),
+    sb.from("modules").select("title, sort_order, lessons(id, title, status, sort_order)").eq("level_id", c.level_id).order("sort_order"),
+    sb.from("waitlist_entries").select("id", { count: "exact", head: true }).eq("class_id", id).in("status", ["waiting", "offered"]),
   ]);
+  const sessionCount = c.session_count ?? (sessions ?? []).filter((s) => s.status !== "cancelled").length;
+  const held = (members ?? []).filter((m) => m.status === "held" && m.hold_expires_at && new Date(m.hold_expires_at).getTime() > nowMs()).length;
+  const dates: Record<number, string> = {};
+  for (const s of sessions ?? []) if (s.seq && s.status !== "cancelled") dates[s.seq] = fmtDateTime(s.start_at, v.profile.timezone);
   const editable = c.format === "group" && ["draft", "open", "confirmed", "not_met"].includes(c.status);
   const scheduled = (sessions ?? []).filter((s) => s.status === "scheduled").length;
   const active = (members ?? []).filter((m) => m.status === "active").length;
@@ -40,7 +48,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
         action={<Badge tone={c.status === "not_met" ? "danger" : "neutral"}>{label(c.status)}</Badge>} />
       {c.status_reason && <p className="text-sm text-muted">Alasan status: {c.status_reason}</p>}
       <Tabs base={`/admin/kelas/${id}`} active={tab} tabs={[
-        { key: "ringkas", label: "Ringkasan & ubah" }, { key: "peserta", label: `Peserta (${active})` }, { key: "sesi", label: `Sesi (${scheduled} terjadwal)` },
+        { key: "ringkas", label: "Ringkasan & ubah" }, { key: "peserta", label: `Peserta (${active})` }, { key: "sesi", label: `Sesi (${scheduled} terjadwal)` }, { key: "materi", label: `Materi sesi (${plans?.length ?? 0}/${sessionCount})` },
       ]} />
       {tab === "ringkas" && <>
       <Card>
@@ -66,8 +74,10 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
             <Field label="Harga (Rp)" hint="Berlaku untuk checkout berikutnya"><input name="price_idr" type="number" min={0} step={1000} defaultValue={product?.price_idr ?? 0} className={inputClass} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Mulai"><input name="starts_on" type="date" defaultValue={c.starts_on} disabled={!editable} className={inputClass} /></Field>
-            <Field label="Selesai"><input name="ends_on" type="date" defaultValue={c.ends_on} disabled={!editable} className={inputClass} /></Field>
+            <Field label="Tanggal mulai"><input name="starts_on" type="date" defaultValue={c.starts_on} disabled={!editable} className={inputClass} /></Field>
+            {c.session_count
+              ? <Field label="Jumlah sesi" hint={c.ends_on ? `Selesai ${c.ends_on} (otomatis)` : undefined}><input name="session_count" type="number" min={1} max={60} defaultValue={c.session_count} disabled={!editable} className={inputClass} /></Field>
+              : <Field label="Selesai"><input name="ends_on" type="date" defaultValue={c.ends_on} disabled={!editable} className={inputClass} /></Field>}
           </div>
           {c.format === "group" && <div className="sm:col-span-2"><ScheduleFields initial={c.schedule as { weekday: number; time: string; minutes: number }[]} minutes={minutes} disabled={!editable} />
             {editable && c.status !== "draft" && <p className="mt-1 text-xs text-muted">Mengubah jadwal menyusun ulang sesi mendatang yang belum punya presensi/tugas. Bentrok jadwal pengajar ditolak otomatis.</p>}</div>}
@@ -77,7 +87,8 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
       </Card>
       </>}
       {tab === "peserta" && <Card>
-        <h2 className="mb-3 font-semibold">Peserta</h2>
+        <h2 className="mb-1 font-semibold">Peserta</h2>
+        <p className="mb-3 text-sm text-muted">Aktif <b className="text-ink">{active}</b>/{c.capacity} · minimal {c.min_quota} {active >= c.min_quota ? "✓ kuota terpenuhi" : `(kurang ${c.min_quota - active})`} · menunggu bayar {held} · daftar tunggu {wlCount ?? 0}. Teman sekelas terlihat oleh murid setelah kelas dikonfirmasi.</p>
         <Table head={["Nama", "Status", "Catatan", "Pindah kelas"]}>
           {members?.map((m) => (
             <tr key={m.id}>
@@ -104,9 +115,10 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
       </Card>}
       {tab === "sesi" && <Card>
         <h2 className="mb-3 font-semibold">Sesi</h2>
-        <Table head={["Waktu", "Pengajar", "Status", "Substitusi"]}>
+        <Table head={["Sesi", "Waktu", "Pengajar", "Status", "Substitusi"]}>
           {sessions?.map((s) => (
             <tr key={s.id}>
+              <td className={`${td} tabular-nums`}>{s.seq ?? "–"}</td>
               <td className={td}>{fmtDateTime(s.start_at, v.profile.timezone)}</td>
               <td className={td}>{(s.teacher_profiles as unknown as { display_name: string }).display_name}{s.substitute_for && <Badge tone="warn">pengganti</Badge>}</td>
               <td className={td}>{label(s.status)}</td>
@@ -121,6 +133,19 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
             </tr>
           ))}
         </Table>
+      </Card>}
+      {tab === "materi" && <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Materi per sesi</h2>
+          <ActionForm action={resetClassSessionPlans} className="flex items-center gap-2">
+            <input type="hidden" name="class_id" value={id} />
+            <SubmitButton variant="ghost">Sinkron ulang dari template level</SubmitButton>
+          </ActionForm>
+        </div>
+        <p className="text-xs text-muted">Disalin dari rencana sesi Level {(c.levels as { number: number }).number} saat kelas dibuat. Perubahan di sini hanya berlaku untuk kelas ini. Murid melihat judul & ringkasan semua sesi; isi materi terbuka menjelang sesi.</p>
+        <SessionPlanEditor count={sessionCount} action={saveClassSessionPlan} hidden={{ class_id: id }} dates={dates}
+          plans={(plans ?? []).map((p): SessionPlan => ({ ...p, lesson_ids: [...p.class_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id) }))}
+          lessons={(mods ?? []).flatMap((m) => [...(m.lessons as { id: string; title: string; status: string; sort_order: number }[])].sort((a, b) => a.sort_order - b.sort_order).map((l) => ({ id: l.id, title: l.title, module: m.title, status: l.status })))} />
       </Card>}
     </div>
   );

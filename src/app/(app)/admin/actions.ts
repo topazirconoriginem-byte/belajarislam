@@ -24,6 +24,7 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   const schedule = fd.getAll("weekday").map((d, i) => ({
     weekday: Number(d), time: String(fd.getAll("time")[i]), minutes: Number(fd.getAll("minutes")[i] ?? 90),
   })).filter((s) => s.time);
+  if (!schedule.length) return { error: "Isi minimal satu hari & jam pertemuan" };
   const capacity = Number(fd.get("capacity") ?? 8);
   const { data: product, error: pErr } = await sb.from("products").insert({
     kind: "group_class", name: String(fd.get("title")), price_idr: Number(fd.get("price_idr") ?? 0), level_id: String(fd.get("level_id")),
@@ -32,7 +33,9 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   const { data: cls, error } = await sb.from("classes").insert({
     title: String(fd.get("title")), level_id: String(fd.get("level_id")), format: "group",
     segment: String(fd.get("segment")), learning_group: String(fd.get("learning_group")), teacher_id: String(fd.get("teacher_id")),
-    capacity, min_quota: Number(fd.get("min_quota") ?? 5), schedule, starts_on: String(fd.get("starts_on")), ends_on: String(fd.get("ends_on")),
+    capacity, min_quota: Number(fd.get("min_quota") ?? 5), schedule, starts_on: String(fd.get("starts_on")),
+    // Jumlah sesi kosong → mengikuti default level; tanggal selesai dihitung DB dari jadwal + jumlah sesi
+    session_count: Number(fd.get("session_count")) || null,
     price_product_id: product.id, created_by: v.userId,
   }).select("id").single();
   if (error) {
@@ -41,6 +44,25 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   }
   await sb.from("products").update({ class_id: cls.id }).eq("id", product.id);
   redirect(`/admin/kelas/${cls.id}`);
+}
+
+/** Materi sesi per kelas (salinan template level yang bisa disesuaikan). */
+export async function saveClassSessionPlan(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const id = String(fd.get("class_id"));
+  const { error } = await sb.rpc("rpc_save_class_session_plan", {
+    p_class: id, p_seq: Number(fd.get("seq")), p_title: String(fd.get("title") ?? "").trim(),
+    p_summary: String(fd.get("summary") ?? "").trim() || null, p_objectives: String(fd.get("objectives") ?? "").trim() || null,
+    p_body: String(fd.get("body") ?? "") || null, p_lessons: fd.getAll("lesson_ids").map(String),
+  });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/kelas/${id}`);
+  return ok(`Materi sesi ${fd.get("seq")} disimpan untuk kelas ini.`);
+}
+export async function resetClassSessionPlans(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  return rpc("rpc_reset_class_session_plans", { p_class: String(fd.get("class_id")) }, `/admin/kelas/${fd.get("class_id")}`);
 }
 
 export async function setClassStatus(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -329,7 +351,10 @@ export async function updateClass(_: ActionState, fd: FormData): Promise<ActionS
       weekday: Number(d), time: String(fd.getAll("time")[i]), minutes: Number(fd.getAll("minutes")[i]),
     })).filter((s) => s.time);
     if (!locked) {
-      const { error: sErr } = await sb.rpc("rpc_update_class_schedule", { p_class: id, p_schedule: schedule, p_starts: str(fd, "starts_on"), p_ends: str(fd, "ends_on") });
+      const { error: sErr } = await sb.rpc("rpc_update_class_schedule", {
+        p_class: id, p_schedule: schedule, p_starts: str(fd, "starts_on"), p_ends: optStr(fd, "ends_on"),
+        p_count: Number(fd.get("session_count")) || null,
+      });
       if (sErr) return { error: friendlyError(sErr) };
     }
   }

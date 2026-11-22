@@ -52,7 +52,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
     : !pl ? { kind: "placement", title: "Mulai dari tes penempatan", body: "Baca beberapa potongan ayat (±10 menit). Pengajar menilai dan merekomendasikan level yang pas.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
     : pl.status === "scored" && !progresses.length ? { kind: "placement", title: `Rekomendasi: Level ${plLevel?.number ?? ""} — ${plLevel?.title ?? ""}`, body: "Pilih kelas kelompok atau privat sesuai jadwalmu.", href: "/program", cta: "Pilih kelas" }
-    : next ? { kind: "next", title: "Sesi berikutnya", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: `/belajar/kelas/${next.class_id}?tab=jadwal`, cta: "Lihat jadwal" }
+    : next ? { kind: "next", title: "Sesi berikutnya", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: `/belajar/kelas/${next.class_id}?tab=sesi`, cta: "Lihat sesi" }
     : { kind: "idle", title: "Semua tugas beres. Alhamdulillah!", body: "Ulangi materi atau dengarkan kemajuan rekamanmu.", href: "/belajar/setoran", cta: "Riwayat rekaman" };
 
   return (

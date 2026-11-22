@@ -37,6 +37,23 @@ select l.id, c.id, true, 3
  where l.program_id = '00000000-0000-4000-8000-000000000001'
 on conflict do nothing;
 
+-- Contoh rencana 8 sesi Level 1 (template; disalin ke kelas baru, bisa diubah admin)
+insert into public.level_session_plans (level_id, seq, title, summary)
+select l.id, x.seq, x.title, x.summary
+  from public.levels l
+  cross join (values
+    (1, 'Orientasi & tes bacaan awal', 'Kenalan, target kelas, dan membaca singkat untuk memetakan kebutuhan.'),
+    (2, 'Harakat & tanwin', 'Membaca fathah, kasrah, dhammah, dan tanwin dengan tepat.'),
+    (3, 'Sukun & tasydid', 'Huruf mati dan huruf bertasydid dalam kata bersambung.'),
+    (4, 'Mad thabi''i', 'Panjang dua harakat: alif, wawu, ya'' sebagai huruf mad.'),
+    (5, 'Bacaan bersambung', 'Melatih kelancaran membaca ayat pendek tanpa terputus.'),
+    (6, 'Lam jalalah & alif lam', 'Membedakan qamariyah dan syamsiyah serta tebal-tipis lafaz Allah.'),
+    (7, 'Latihan surat pendek', 'Praktik membaca surat-surat pendek dengan koreksi langsung.'),
+    (8, 'Evaluasi akhir', 'Setoran akhir dan umpan balik kesiapan naik level.')
+  ) as x(seq, title, summary)
+ where l.program_id = '00000000-0000-4000-8000-000000000001' and l.number = 1
+on conflict (level_id, seq) do nothing;
+
 insert into public.quran_sources (name, version, tashih_status, license_note, is_default)
 select 'PLACEHOLDER — ganti dengan sumber MSI resmi', 'dev', 'belum_dikonfirmasi', 'Konfirmasi LPMQ (PMA 44/2016) & lisensi murattal sebelum produksi', true
 where not exists (select 1 from public.quran_sources where is_default);

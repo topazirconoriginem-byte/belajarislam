@@ -328,3 +328,93 @@ describe("Kredibilitas pengajar", () => {
     expect(re.status).toBe("pending");
   });
 });
+
+describe("Kelas N sesi & materi per sesi", () => {
+  it("kelas dibuat dari hari + tanggal mulai + jumlah sesi; libur dilewati; materi template tersalin", async () => {
+    const lvl = await one<{ id: string }>(`insert into levels (program_id, number, title, status, session_count) values ($1, 7, 'Level Sesi', 'published', 4) returning id`, [ids.program]);
+    for (let i = 1; i <= 4; i++) {
+      await db.as(ids.admin, (tx) => tx.query(`select rpc_save_level_session_plan($1, $2, $3, $4, null, $5)`, [lvl.id, i, `Topik ${i}`, `Ringkas ${i}`, `Isi ${i}`]));
+    }
+    // Mulai 10 hari lagi, Senin & Kamis, libur pada Senin pertama
+    const start = await one<{ d: string }>(`select (current_date + 10)::text d`);
+    const firstMon = await one<{ d: string }>(`select (current_date + 10 + ((8 - extract(dow from current_date + 10)::int) % 7))::text d`);
+    await db.query(`insert into holidays (day, name) values ($1, 'Libur uji') on conflict do nothing`, [firstMon.d]);
+    const c = await db.as(ids.admin, (tx) => tx.query<{ id: string; session_count: number; ends_on: string }>(
+      `insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, schedule, starts_on)
+       values ('Kelas Sesi', $1, 'group', 'adult', 'ikhwan', $2, 3, 2, '[{"weekday":1,"time":"20:00","minutes":60},{"weekday":4,"time":"20:00","minutes":60}]', $3)
+       returning id, session_count, ends_on::text`, [lvl.id, ids.teacher, start.d]));
+    const cls = c.rows[0];
+    ids.seqClass = cls.id;
+    expect(cls.session_count).toBe(4);
+    const plans = await one<{ n: string }>(`select count(*) n from class_session_plans where class_id=$1`, [cls.id]);
+    expect(Number(plans.n)).toBe(4);
+    // draf: garis besar dari tanggal rencana
+    const draft = await db.as(ids.admin, (tx) => tx.query<{ seq: number; title: string }>(`select seq, title from rpc_class_session_outline($1)`, [cls.id]));
+    expect(draft.rows.map((r) => r.title)).toEqual(["Topik 1", "Topik 2", "Topik 3", "Topik 4"]);
+
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_set_class_status($1, 'open')`, [cls.id]));
+    const s = await db.query<{ seq: number; d: string }>(`select seq, (start_at at time zone 'Asia/Jakarta')::date::text d from sessions where class_id=$1 order by seq`, [cls.id]);
+    expect(s.rows.map((r) => r.seq)).toEqual([1, 2, 3, 4]);
+    expect(s.rows.map((r) => r.d)).not.toContain(firstMon.d);
+    const ends = await one<{ ends_on: string }>(`select ends_on::text from classes where id=$1`, [cls.id]);
+    expect(ends.ends_on).toBe(s.rows[3].d);
+
+    // edit per kelas tidak mengubah template; reset mengembalikan
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_save_class_session_plan($1, 2, 'Khusus kelas ini')`, [cls.id]));
+    expect((await one<{ title: string }>(`select title from level_session_plans where level_id=$1 and seq=2`, [lvl.id])).title).toBe("Topik 2");
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_reset_class_session_plans($1)`, [cls.id]));
+    expect((await one<{ title: string }>(`select title from class_session_plans where class_id=$1 and seq=2`, [cls.id])).title).toBe("Topik 2");
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select rpc_save_class_session_plan($1, 1, 'x')`, [cls.id])), "NHW_FORBIDDEN");
+  });
+
+  it("peserta melihat semua sesi; isi materi terkunci sampai jendela buka; publik hanya judul", async () => {
+    const cls = ids.seqClass;
+    await db.query(`insert into class_members (class_id, user_id, status) values ($1, $2, 'active')`, [cls, ids.adult]);
+    // sesi 1 dimajukan ke 2 jam lagi → terbuka (jendela 24 jam)
+    await db.query(`update sessions set start_at = now() + interval '2 hours', end_at = now() + interval '3 hours' where class_id=$1 and seq=1`, [cls]);
+    const o = await db.as(ids.adult, (tx) => tx.query<{ seq: number; unlocked: boolean; body_md: string | null; summary: string; session_id: string | null }>(
+      `select seq, unlocked, body_md, summary, session_id from rpc_class_session_outline($1)`, [cls]));
+    expect(o.rows).toHaveLength(4);
+    expect(o.rows[0]).toMatchObject({ seq: 1, unlocked: true, body_md: "Isi 1" });
+    expect(o.rows[1]).toMatchObject({ seq: 2, unlocked: false, body_md: null, summary: "Ringkas 2" });
+    const pub = await db.as(ids.other, (tx) => tx.query<{ body_md: string | null; session_id: string | null; title: string }>(
+      `select body_md, session_id, title from rpc_class_session_outline($1)`, [cls]));
+    expect(pub.rows).toHaveLength(4);
+    expect(pub.rows.every((r) => r.body_md === null && r.session_id === null)).toBe(true);
+    const t = await db.as(ids.teacher, (tx) => tx.query<{ unlocked: boolean }>(`select unlocked from rpc_class_session_outline($1)`, [cls]));
+    expect(t.rows.every((r) => r.unlocked)).toBe(true);
+  });
+
+  it("ubah jadwal mempertahankan sesi berpresensi; nomor kosong diisi lagi hingga N", async () => {
+    const cls = ids.seqClass;
+    const s1 = await one<{ id: string }>(`select id from sessions where class_id=$1 and seq=1`, [cls]);
+    await db.query(`insert into attendance (session_id, user_id, status, marked_by) values ($1, $2, 'present', $3)`, [s1.id, ids.adult, ids.teacher]);
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_update_class_schedule($1, '[{"weekday":2,"time":"05:00","minutes":60}]', current_date + 10, null, 4)`, [cls]));
+    const s = await db.query<{ seq: number }>(`select seq from sessions where class_id=$1 and status <> 'cancelled' order by seq`, [cls]);
+    expect(s.rows.map((r) => r.seq)).toEqual([1, 2, 3, 4]);
+    expect((await one<{ id: string }>(`select id from sessions where class_id=$1 and seq=1`, [cls])).id).toBe(s1.id);
+  });
+
+  it("teman sekelas baru terlihat setelah kelas dikonfirmasi", async () => {
+    const cls = ids.seqClass;
+    await db.query(`insert into class_members (class_id, user_id, status) values ($1, $2, 'active')`, [cls, ids.other]);
+    const before = await db.as(ids.adult, (tx) => tx.query(`select * from rpc_classmates($1)`, [cls]));
+    expect(before.rows).toHaveLength(0);
+    await db.as(ids.admin, (tx) => tx.query(`select rpc_set_class_status($1, 'confirmed')`, [cls]));
+    const after = await db.as(ids.adult, (tx) => tx.query<{ first_name: string }>(`select first_name from rpc_classmates($1)`, [cls]));
+    expect(after.rows.map((r) => r.first_name)).toEqual(["Ahmad", "Orang"]);
+  });
+
+  it("rekap pendaftaran per periode untuk admin; non-admin ditolak", async () => {
+    const r = await db.as(ids.admin, (tx) => tx.query<{ class_id: string; active: number; seats_left: number; quota_met: boolean; session_count: number }>(
+      `select class_id, active, seats_left, quota_met, session_count from rpc_admin_enrollment_summary(current_date, current_date + 30)`));
+    const row = r.rows.find((x) => x.class_id === ids.seqClass)!;
+    expect(row).toMatchObject({ active: 2, seats_left: 1, quota_met: true, session_count: 4 });
+    await expectErr(db.as(ids.adult, (tx) => tx.query(`select * from rpc_admin_enrollment_summary(current_date, current_date + 30)`)), "NHW_FORBIDDEN");
+  });
+
+  it("sesi privat mendapat nomor urut otomatis", async () => {
+    const s = await db.query<{ seq: number }>(`select seq from sessions where class_id=$1 order by start_at`, [ids.smallClass]);
+    expect(s.rows.every((r) => r.seq != null)).toBe(true);
+  });
+});

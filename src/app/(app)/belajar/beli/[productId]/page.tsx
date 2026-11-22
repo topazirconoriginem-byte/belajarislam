@@ -3,7 +3,7 @@ import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
-import { idr } from "@/lib/format";
+import { fmtDate, idr, WEEKDAYS } from "@/lib/format";
 import { checkout } from "../../actions";
 
 /** Checkout. Remaja tidak dapat membayar sendiri — wali yang membayar (FR-PAY-05). */
@@ -15,7 +15,7 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
   const { data: p } = await sb.from("products").select("id, kind, name, description, credits, validity_days, price_idr").eq("id", productId).eq("active", true).maybeSingle();
   if (!p) notFound();
   const classId = typeof sp.kelas === "string" ? sp.kelas : "";
-  const { data: cls } = classId ? await sb.from("classes").select("title").eq("id", classId).maybeSingle() : { data: null };
+  const { data: cls } = classId ? await sb.from("classes").select("title, schedule, starts_on, ends_on, session_count").eq("id", classId).maybeSingle() : { data: null };
   const { data: minors } = hasRole(v, "guardian")
     ? await sb.from("guardian_links").select("minor_user_id, profiles:minor_user_id(full_name, status)").eq("guardian_user_id", v.userId).eq("status", "active")
     : { data: [] };
@@ -26,7 +26,11 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
       <PageHeader title="Pembayaran" />
       <Card>
         <h2 className="font-semibold">{p.name}</h2>
-        {cls && <p className="text-sm text-muted">{cls.title}</p>}
+        {cls && <div className="text-sm text-muted">
+          <p className="font-medium text-ink">{cls.title}</p>
+          <p>{cls.session_count ? `${cls.session_count} sesi · ` : ""}setiap {((cls.schedule ?? []) as { weekday: number; time: string }[]).map((x) => `${WEEKDAYS[x.weekday]} ${x.time}`).join(" & ")} WIB</p>
+          {cls.starts_on && <p>Mulai {fmtDate(cls.starts_on)}{cls.ends_on && ` – selesai ${fmtDate(cls.ends_on)}`}</p>}
+        </div>}
         {p.credits && <p className="text-sm text-muted">{p.credits} sesi privat · berlaku {p.validity_days ?? 90} hari</p>}
         <p className="mt-2 text-2xl font-bold">{idr(p.price_idr)}</p>
       </Card>
