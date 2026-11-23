@@ -7,6 +7,7 @@ export function MfaClient({ next }: { next: string }) {
   const sb = createClient();
   const [factorId, setFactorId] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,6 +23,7 @@ export function MfaClient({ next }: { next: string }) {
       if (e) return setError(e.message);
       setFactorId(en.id);
       setQr(en.totp.qr_code);
+      setSecret(en.totp.secret);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -44,6 +46,13 @@ export function MfaClient({ next }: { next: string }) {
           <p className="text-sm">Pindai kode QR ini dengan aplikasi autentikator:</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="Kode QR TOTP" className="h-48 w-48 rounded-xl bg-white p-2" />
+          {secret && (
+            <details className="text-sm">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand">Tidak bisa memindai? Masukkan kode manual</summary>
+              <p className="mt-1 text-muted">Di aplikasi autentikator pilih &ldquo;masukkan kunci&rdquo;, lalu ketik:</p>
+              <code data-testid="totp-secret" className="mt-2 block break-all rounded-xl bg-brand-soft px-3 py-2 font-mono text-base tracking-wider">{secret.replace(/(.{4})/g, "$1 ").trim()}</code>
+            </details>
+          )}
         </div>
       )}
       <Field label="Kode 6 digit">

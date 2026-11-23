@@ -119,7 +119,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
                 {progress.filter(Boolean).map((pr, i) => <div key={i} className="rounded-xl border border-line p-3"><p className="mb-2 text-sm font-semibold">{(members?.[i]?.classes as unknown as { title: string })?.title}</p><ProgressPanel p={pr} descriptions={descriptions} /></div>)}
                 {!!notes?.length && <div><h3 className="text-sm font-semibold text-muted">Catatan pengajar</h3>{notes.map((n, i) => <p key={i} className="mt-1 text-sm">“{n.body}”</p>)}</div>}
                 {!!msgSummary?.length && <p className="text-xs text-muted">Ringkasan pesan 7 hari: {msgSummary.map((m) => `${m.teacher_name} (${m.messages_7d})`).join(", ")}. Salinan penuh dapat diminta melalui Pusat Privasi.</p>}
-                {!isChild && <details className="text-sm"><summary className="cursor-pointer text-danger">Cabut persetujuan</summary>
+                {!isChild && <details className="text-sm"><summary className="flex min-h-11 cursor-pointer items-center text-danger">Cabut persetujuan</summary>
                   <ActionForm action={revokeConsent} className="mt-2 space-y-2"><input type="hidden" name="minor_id" value={p.id} />
                     <input name="reason" placeholder="Alasan (opsional)" className={inputClass} /><SubmitButton variant="danger">Cabut persetujuan & nonaktifkan akun</SubmitButton></ActionForm>
                 </details>}
@@ -139,8 +139,8 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
           </RailCard>
           <RailCard title="Tambah anggota keluarga">
             <div className="space-y-2">
-      <details id="tambah-anak" className="group rounded-2xl border border-line p-3" open={!minors.length}>
-        <summary className="cursor-pointer font-semibold">+ Profil anak (3–12 tahun)</summary>
+      <details id="tambah-anak" className="group rounded-2xl border border-line px-3 py-1" open={!minors.length}>
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">+ Profil anak (3–12 tahun)</summary>
         <p className="mt-1 text-sm text-muted">Anak tidak perlu akun/login. Anda yang mendaftarkan, membayar, dan mendampingi anak saat sesi.</p>
         <ActionForm action={addChild} className="mt-3 grid gap-3">
           <Field label="Nama anak"><input name="full_name" required minLength={2} className={inputClass} /></Field>
@@ -151,8 +151,8 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
           <div><SubmitButton>Simpan profil anak</SubmitButton></div>
         </ActionForm>
       </details>
-      <details id="tambah-remaja" className="group rounded-2xl border border-line p-3">
-        <summary className="cursor-pointer font-semibold">+ Profil remaja (13–17 tahun)</summary>
+      <details id="tambah-remaja" className="group rounded-2xl border border-line px-3 py-1">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">+ Profil remaja (13–17 tahun)</summary>
         {invites?.map((i) => <p key={i.id} className="mt-1 text-sm text-muted">Undangan menunggu: {i.full_name} ({i.email})</p>)}
         <ActionForm action={createMinor} className="mt-3 grid gap-3">
           <Field label="Nama remaja"><input name="full_name" required className={inputClass} /></Field>

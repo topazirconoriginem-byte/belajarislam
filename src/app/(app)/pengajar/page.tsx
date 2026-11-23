@@ -78,15 +78,15 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
         }
         rail={<>
           <RailCard title="Tes penempatan" action={<Badge tone={placements?.length ? "warn" : "neutral"}>{placements?.length ?? 0}</Badge>}>
-            {!placements?.length ? <p className="text-sm text-muted">Tidak ada yang menunggu.</p> : <ul className="space-y-1.5 text-sm">{placements.map((p) => (
-              <li key={p.id}><Link href={`/pengajar/penempatan/${p.id}`} className="font-semibold text-brand hover:underline">{name(p.profiles)}</Link> <span className="text-muted">· {p.due_at && fmtDateTime(p.due_at, tz)}</span></li>
+            {!placements?.length ? <p className="text-sm text-muted">Tidak ada yang menunggu.</p> : <ul className="text-sm">{placements.map((p) => (
+              <li key={p.id}><Link href={`/pengajar/penempatan/${p.id}`} className="inline-block py-2 font-semibold text-brand hover:underline">{name(p.profiles)}</Link> <span className="text-muted">· {p.due_at && fmtDateTime(p.due_at, tz)}</span></li>
             ))}</ul>}
           </RailCard>
           <RailCard title="Booking privat baru">
             {!bookings?.length ? <p className="text-sm text-muted">Belum ada booking dalam 3 hari.</p> : <ul className="space-y-1.5 text-sm">{bookings.map((b) => <li key={b.id}><b>{name(b.learner)}</b> <span className="text-muted">· {fmtDateTime((b.sessions as unknown as { start_at: string }).start_at, tz)}</span></li>)}</ul>}
           </RailCard>
           <RailCard title="Kelas saya">
-            {!classes?.length ? <p className="text-sm text-muted">Belum ada kelas aktif.</p> : <ul className="space-y-1.5 text-sm">{classes.map((c) => <li key={c.id}><Link href={`/pengajar/kelas/${c.id}`} className="font-semibold text-brand hover:underline">{c.title}</Link> <span className="text-muted">({c.format === "group" ? "kelompok" : "privat"})</span></li>)}</ul>}
+            {!classes?.length ? <p className="text-sm text-muted">Belum ada kelas aktif.</p> : <ul className="text-sm">{classes.map((c) => <li key={c.id}><Link href={`/pengajar/kelas/${c.id}`} className="inline-block py-2 font-semibold text-brand hover:underline">{c.title}</Link> <span className="text-muted">({c.format === "group" ? "kelompok" : "privat"})</span></li>)}</ul>}
           </RailCard>
         </>}
       />

@@ -85,7 +85,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-bold">Kelas saya</h2>
-              <Link href="/program" className="text-sm font-semibold text-brand hover:underline">+ Tambah kelas</Link>
+              <Link href="/program" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">+ Tambah kelas</Link>
             </div>
             {!progresses.length && <Empty>Belum terdaftar di kelas. <Link href="/program" className="text-brand underline">Lihat program</Link> atau <Link href="/belajar/privat" className="text-brand underline">booking privat</Link>.</Empty>}
             <div className="grid gap-4 md:grid-cols-2">
@@ -122,7 +122,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
                 <li key={s.id}><Link href={`/belajar/kelas/${s.class_id}?tab=sesi`} className="block rounded-xl px-2 py-1.5 hover:bg-brand-soft"><span className="block font-semibold">{fmtDateTime(s.start_at, tz)}</span><span className="block truncate text-muted">{classTitle(s.class_id)}</span></Link></li>
               ))}</ul>
             ) : <p className="text-sm text-muted">Belum ada sesi terjadwal.</p>}
-            <Link href="/belajar/privat" className="mt-3 block text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>
+            <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>
           </RailCard>
           <RailCard title="Sertifikat level">
             {certs?.length ? <ul className="space-y-1 text-sm">{certs.map((c) => <li key={c.number}><Link className="text-brand underline" href={`/sertifikat/${encodeURIComponent(c.number)}`}>{c.level_title}</Link></li>)}</ul>
