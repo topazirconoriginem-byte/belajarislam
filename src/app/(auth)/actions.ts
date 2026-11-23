@@ -25,7 +25,7 @@ export async function signUp(_: ActionState, fd: FormData): Promise<ActionState>
   const d = parsed.data;
   const age = ageFromYm(d.birth_ym);
   // FR-ACC-02: <13 ditolak dengan pesan ramah (juga ditegakkan di database)
-  if (age == null || age < 13) return { error: "Mohon maaf, layanan Nahwa Institute saat ini untuk usia 13 tahun ke atas." };
+  if (age == null || age < 13) return { error: "Mohon maaf, layanan Nahwa saat ini untuk usia 13 tahun ke atas." };
   if (d.flow === "guardian" && age < 18) return { error: "Akun wali harus berusia 18 tahun ke atas." };
   const flow = d.flow === "guardian" ? "guardian" : age < 18 ? "teen" : "adult";
 

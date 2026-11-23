@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
  */
 const MAP: Record<string, { kind: string; title: string; fallback: string }> = {
   privasi: { kind: "privacy_notice", title: "Pemberitahuan Privasi", fallback: "Kami mengumpulkan nama, email, WhatsApp (opsional untuk dewasa, wajib untuk wali), tahun & bulan lahir, kelompok belajar (hanya untuk penugasan pengajar & kelas), rekaman setoran, skor, catatan, dan data transaksi. Kami tidak mengumpulkan NIK, alamat lengkap, foto, lokasi presisi, atau data kesehatan. Data remaja diproses dengan persetujuan orang tua/wali (UU PDP Pasal 25). Anda dapat meminta akses, koreksi, penghapusan, atau mencabut persetujuan melalui Pusat Privasi." },
-  syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: "Layanan untuk usia 13 tahun ke atas. Peserta 13–17 tahun wajib dengan persetujuan wali. Kontak dengan pengajar hanya melalui platform." },
+  syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: "Nahwa adalah platform belajar ngaji online. Akun mandiri untuk usia 13 tahun ke atas; peserta 13–17 tahun wajib dengan persetujuan wali; anak di bawah 13 tahun didaftarkan dan didampingi orang tua. Kontak dengan pengajar hanya melalui platform." },
   refund: { kind: "terms", title: "Kebijakan Pembatalan & Refund", fallback: "Privat: pembatalan ≥12 jam sebelum sesi mengembalikan kredit; <12 jam atau tidak hadir, kredit hangus. Pengajar membatalkan: kredit kembali. Kelas kelompok yang tidak memenuhi kuota: penggabungan, jadwal ulang, atau refund penuh." },
-  safeguarding: { kind: "terms", title: "Kode Etik & Safeguarding", fallback: "Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta remaja. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran melalui menu Laporan Safeguarding — ditangani petugas khusus dalam 48 jam." },
+  safeguarding: { kind: "terms", title: "Kode Etik & Safeguarding", fallback: "Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta remaja. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran melalui menu Laporan Safeguarding — ditangani tim perlindungan Nahwa dalam 48 jam." },
   kontak: { kind: "terms", title: "Kontak", fallback: "Layanan pelanggan: gunakan tombol Konsultasi via WhatsApp atau email ke admin. Laporan safeguarding: menu khusus di akun Anda." },
 };
 
@@ -22,10 +23,20 @@ export default async function KebijakanPage({ params }: PageProps<"/kebijakan/[s
     ? await sb.from("policy_documents").select("title, version, body_md, published_at").eq("kind", meta.kind).not("published_at", "is", null).order("published_at", { ascending: false }).limit(1).maybeSingle()
     : { data: null };
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold">{doc?.title ?? meta.title}</h1>
-      {doc && <p className="mt-1 text-sm text-muted">Versi {doc.version}</p>}
-      <div className="mt-6 whitespace-pre-line leading-relaxed">{doc?.body_md ?? meta.fallback}</div>
-    </article>
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <nav aria-label="Dokumen kebijakan" className="lg:sticky lg:top-20 lg:self-start">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Kebijakan</p>
+        <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+          {Object.entries(MAP).map(([k, m]) => (
+            <li key={k}><Link href={`/kebijakan/${k}`} className={`block rounded-xl px-3 py-1.5 text-sm ${k === slug ? "bg-brand text-brand-ink font-semibold" : "hover:bg-brand-soft"}`}>{m.title}</Link></li>
+          ))}
+        </ul>
+      </nav>
+      <article className="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8">
+        <h1 className="text-3xl font-bold">{doc?.title ?? meta.title}</h1>
+        {doc && <p className="mt-1 text-sm text-muted">Versi {doc.version}</p>}
+        <div className="mt-6 whitespace-pre-line leading-relaxed">{doc?.body_md ?? meta.fallback}</div>
+      </article>
+    </div>
   );
 }

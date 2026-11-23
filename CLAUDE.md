@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Nahwa Institute — LMS belajar Al-Qur'an (tahsin/tajwid) untuk remaja 13–17 & dewasa, sesuai `PRD_Nahwa_Institute_LMS_v2.md` (referensi requirement: ID seperti `FR-STR-07`, `§8.3`, dan Acceptance Criteria §18 dirujuk di komentar kode). UI, pesan error, dan komentar berbahasa Indonesia.
+Nahwa — LMS belajar Al-Qur'an (tahsin/tajwid) untuk remaja 13–17 & dewasa, sesuai `PRD_Nahwa_Institute_LMS_v2.md` (referensi requirement: ID seperti `FR-STR-07`, `§8.3`, dan Acceptance Criteria §18 dirujuk di komentar kode). UI, pesan error, dan komentar berbahasa Indonesia.
+
+**Posisi brand (copy):** Nahwa adalah *platform belajar ngaji online*, **bukan lembaga** (belum berbadan hukum). Di teks yang terlihat pengguna jangan pakai "Institute", "lembaga", "yayasan", "Dewan Pembina/dewan ulama", "tersertifikasi/terakreditasi", atau "syahadah". Pakai: "Nahwa", "tim Nahwa", "peninjau akhir / tim peninjau materi", "lolos seleksi bacaan & pelatihan mengajar", "sertifikat penyelesaian level". Klaim mutu harus faktual & berbasis proses. UI action-driven: tiap dashboard dibuka dengan `PrimaryAction` (satu aksi utama, tombol kuning `cta`) lalu `ActionList`, dalam `DashboardGrid` (kolom utama + rail) dari `src/components/primary-action.tsx`.
 
 ## Perintah
 
@@ -53,7 +55,7 @@ Konsep model yang tidak terlihat dari satu file:
 
 **Pola UI**: tabel admin memakai `DataTable` + `TableToolbar` (`src/components/data-table.tsx`, `table-toolbar.tsx`) dengan parameter server-side dari `src/lib/table-params.ts` (`?q=&page=&size=&sort=&dir=` + filter whitelist; pengguna lewat `rpc_admin_users`). Halaman padat dipecah dengan `Tabs` link-based (`?tab=`) dan `Stepper` (`src/components/tabs.tsx`); peserta melihat satu aksi utama (`PrimaryAction`) dan `BottomNav` di mobile. Opsi katalog (durasi sesi privat/kelompok) dibaca dari `policy_settings` via `settingNumbers()` (`src/lib/settings.ts`) — jangan hardcode. Katalog harga/paket/promo/level di `admin/katalog`.
 
-**UI**: Tailwind v4 dengan token di `src/app/globals.css` (palet "mushaf hidup"; mode gelap via `html[data-theme]` + `ThemeToggle`). Primitif di `src/components/ui.tsx`, ikon/ilustrasi SVG di `src/components/icons.tsx`. Teks Arab memakai kelas `.quran` (RTL, font MSI/LPMQ placeholder). Komponen client yang menghitung geometri (SVG) harus membulatkan angka agar tidak hydration mismatch.
+**UI**: Tailwind v4 dengan token di `src/app/globals.css` (palet brand `#06362D` deep, `#155332` brand, `#DEE2B1` sand, `#FFD500` cta, `#D1A505` accent; mode gelap via `html[data-theme]` + `ThemeToggle`). Kuning `cta` hanya untuk satu aksi utama per layar; emas `accent` dekoratif (jangan untuk teks di latar terang — pakai `text-warn`/`text-brand`). Primitif di `src/components/ui.tsx` (`buttonClass("cta" | "primary" | …)`), ikon/ilustrasi SVG + `Logo`/`LogoMark` di `src/components/icons.tsx`. Teks Arab memakai kelas `.quran` (RTL, font MSI/LPMQ placeholder). Komponen client yang menghitung geometri (SVG) harus membulatkan angka agar tidak hydration mismatch.
 
 ## Deploy
 

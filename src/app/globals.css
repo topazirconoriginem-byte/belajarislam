@@ -12,46 +12,61 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Palet "mushaf hidup": tinta lapis, biru iluminasi, emas tezhip, warna tajwid untuk koreksi */
+/*
+ * Palet brand Nahwa: #06362D (deep), #155332 (hijau), #DEE2B1 (sage), #FFD500 (kuning aksi), #D1A505 (emas).
+ * Aturan: kuning (--cta) hanya untuk SATU aksi utama per layar; emas (--accent) dekoratif — jangan untuk teks di latar terang.
+ */
 :root {
-  --bg: #f7f8f6;
+  --bg: #f6f7ec;
   --surface: #ffffff;
-  --ink: #14213d;
-  --muted: #56607a;
-  --line: #dfe3ea;
-  --brand: #1f4e8c;
+  --ink: #06362d;
+  --muted: #4f6b60;
+  --line: #dce0c2;
+  --brand: #155332;
   --brand-ink: #ffffff;
-  --brand-soft: #e7eef8;
-  --accent: #b8901f;
-  --accent-soft: #f6efd9;
+  --brand-soft: #e9eccb;
+  --accent: #d1a505;
+  --accent-soft: #fff6c2;
+  --cta: #ffd500;
+  --cta-ink: #06362d;
+  --deep: #06362d;
+  --deep-ink: #dee2b1;
+  --sand: #dee2b1;
   --tajwid-red: #b23a48;
   --tajwid-green: #2e7d5b;
   --danger: #b23a48;
   --danger-soft: #f8e6e8;
   --ok: #2e7d5b;
   --ok-soft: #e3f2ea;
-  --warn-soft: #f6efd9;
+  --warn: #7a6000;
+  --warn-soft: #fff6c2;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1628;
-  --surface: #14213d;
-  --ink: #e9edf5;
-  --muted: #9aa6c0;
-  --line: #26365a;
-  --brand: #7fa8e0;
-  --brand-ink: #0e1628;
-  --brand-soft: #1b2c4f;
-  --accent: #d9b44a;
-  --accent-soft: #2f2a1a;
+  --bg: #04241e;
+  --surface: #06362d;
+  --ink: #eef0d6;
+  --muted: #a9b8a4;
+  --line: #1b4a3c;
+  --brand: #dee2b1;
+  --brand-ink: #06362d;
+  --brand-soft: #0e4637;
+  --accent: #ffd500;
+  --accent-soft: #2e2a0a;
+  --cta: #ffd500;
+  --cta-ink: #06362d;
+  --deep: #021a15;
+  --deep-ink: #dee2b1;
+  --sand: #0e4637;
   --tajwid-red: #e0707c;
   --tajwid-green: #6cc39b;
   --danger: #e0707c;
   --danger-soft: #3a1f29;
   --ok: #6cc39b;
   --ok-soft: #173327;
-  --warn-soft: #2f2a1a;
+  --warn: #ffd500;
+  --warn-soft: #2e2a0a;
   color-scheme: dark;
 }
 
@@ -73,6 +88,12 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn-soft: var(--warn-soft);
+  --color-warn: var(--warn);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+  --color-deep: var(--deep);
+  --color-deep-ink: var(--deep-ink);
+  --color-sand: var(--sand);
   --font-sans: var(--font-alegreya-sans), system-ui, sans-serif;
   --font-display: var(--font-alegreya), Georgia, serif;
   --font-quran: "LPMQ", var(--font-naskh), "Amiri Quran", serif;

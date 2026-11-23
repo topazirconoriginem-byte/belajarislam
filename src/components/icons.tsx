@@ -76,6 +76,33 @@ export function Khatam({ size = 40, className }: { size?: number; className?: st
   );
 }
 
+/** Tanda brand: bintang khatam kuning di ubin hijau. */
+export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
+      <rect width="64" height="64" rx="16" fill="#155332" />
+      <g fill="none" stroke="#FFD500" strokeWidth="3.5" strokeLinejoin="round">
+        <rect x="19" y="19" width="26" height="26" />
+        <rect x="19" y="19" width="26" height="26" transform="rotate(45 32 32)" />
+      </g>
+      <circle cx="32" cy="32" r="5.5" fill="#DEE2B1" />
+    </svg>
+  );
+}
+
+/** Logo lengkap: tanda + wordmark "Nahwa" (+ tagline opsional). `tone="light"` untuk latar gelap. */
+export function Logo({ size = 32, tagline = false, tone = "default", className }: { size?: number; tagline?: boolean; tone?: "default" | "light"; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className ?? ""}`}>
+      <LogoMark size={size} />
+      <span className="flex flex-col leading-none">
+        <span className={`font-display text-xl font-extrabold tracking-tight ${tone === "light" ? "text-deep-ink" : "text-ink"}`}>Nahwa</span>
+        {tagline && <span className={`mt-1 hidden text-[0.65rem] sm:block font-semibold uppercase tracking-[0.12em] ${tone === "light" ? "text-deep-ink/70" : "text-muted"}`}>Platform belajar ngaji online</span>}
+      </span>
+    </span>
+  );
+}
+
 /** Ilustrasi mushaf di atas rehal — untuk keadaan kosong & sambutan. */
 export function RehalIllustration({ className }: { className?: string }) {
   return (

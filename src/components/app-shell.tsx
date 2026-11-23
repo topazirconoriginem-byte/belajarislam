@@ -5,7 +5,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { BottomNav } from "./bottom-nav";
 import { createClient } from "@/lib/supabase/server";
 import { settingBool } from "@/lib/settings";
-import { IconAward, IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, IconWallet, Khatam } from "./icons";
+import { IconAward, IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, IconWallet, Logo, LogoMark } from "./icons";
 
 type NavItem = { href: string; label: string; icon: typeof IconMushaf };
 
@@ -32,10 +32,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-1.5 font-display text-lg font-bold" aria-label="Nahwa Institute, beranda"><Khatam size={24} className="text-accent" /><span className="hidden sm:inline">Nahwa</span></Link>
+          <Link href="/" className="flex shrink-0 items-center" aria-label="Nahwa, beranda"><span className="sm:hidden"><LogoMark size={30} /></span><Logo size={30} className="hidden sm:inline-flex" /></Link>
           <nav className={`-mx-1 flex-1 gap-1 overflow-x-auto text-sm ${learnerOnly ? "hidden md:flex" : "flex"}`} aria-label="Navigasi utama">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 hover:bg-brand-soft"><n.icon size={18} className="text-brand" />{n.label}</Link>
+              <Link key={n.href} href={n.href} className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium hover:bg-brand-soft"><n.icon size={18} className="text-brand" />{n.label}</Link>
             ))}
           </nav>
           {learnerOnly && <div className="flex-1 md:hidden" />}

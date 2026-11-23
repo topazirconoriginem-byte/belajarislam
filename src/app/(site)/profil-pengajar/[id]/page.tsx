@@ -20,7 +20,8 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
   if (!t) notFound();
   const levels = t.levels_taught as number[];
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10">
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div className="min-w-0 space-y-8">
       <header className="flex flex-wrap items-center gap-5">
         <TeacherAvatar name={t.display_name} path={t.photo_path} size={112} />
         <div className="min-w-0 flex-1">
@@ -46,7 +47,7 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
 
       <section>
         <h2 className="mb-1 text-lg font-semibold">Kredensial terverifikasi</h2>
-        <p className="mb-3 text-sm text-muted">Dokumen asli telah diperiksa tim Nahwa Institute. Dokumen tidak dipublikasikan untuk melindungi data pribadi.</p>
+        <p className="mb-3 text-sm text-muted">Dokumen asli telah diperiksa tim Nahwa. Dokumen tidak dipublikasikan untuk melindungi data pribadi.</p>
         {!creds?.length ? <p className="text-sm text-muted">Belum ada kredensial yang ditampilkan.</p> : (
           <ul className="space-y-3">
             {creds.map((c) => (
@@ -61,11 +62,14 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
         )}
       </section>
 
-      {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>Tonton video perkenalan ↗</a>}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-6">
-        <Link href="/program" className={buttonClass("primary")}>Lihat kelas</Link>
-        <Link href="/belajar/privat" className={buttonClass("secondary")}>Belajar privat</Link>
       </div>
+      <aside className="space-y-3 rounded-3xl bg-deep p-5 text-deep-ink lg:sticky lg:top-20">
+        <p className="text-xs font-bold uppercase tracking-wider opacity-75">Belajar bersama {t.display_name.split(" ")[0]}</p>
+        <p className="text-lg font-bold leading-snug">Mulai dari kelas kelompok atau sesi privat 1-on-1.</p>
+        <Link href="/belajar/privat" className={buttonClass("cta", "w-full")}>Booking sesi privat →</Link>
+        <Link href="/program" className="block text-center text-sm font-semibold underline-offset-4 hover:underline">Lihat jadwal kelas</Link>
+        {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className="block text-center text-sm font-semibold underline-offset-4 hover:underline">Tonton video perkenalan ↗</a>}
+      </aside>
     </div>
   );
 }

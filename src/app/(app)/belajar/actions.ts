@@ -41,7 +41,7 @@ export async function checkout(_: ActionState, fd: FormData): Promise<ActionStat
       externalId: order.id,
       amount: order.total_idr,
       payerEmail: v.profile.email,
-      description: `${product?.name ?? "Nahwa Institute"} (${order.number})`,
+      description: `${product?.name ?? "Nahwa — belajar ngaji online"} (${order.number})`,
       successUrl: `${env.siteUrl()}/belajar/transaksi/${order.id}`,
       failureUrl: `${env.siteUrl()}/belajar/transaksi/${order.id}?gagal=1`,
       durationSeconds: Math.max(600, Math.floor((new Date(order.expires_at!).getTime() - Date.now()) / 1000)),
@@ -85,7 +85,7 @@ export async function requestGuardianConsent(_: ActionState, fd: FormData): Prom
   if (error) return { error: friendlyError(error) };
   const link = `${env.siteUrl()}/wali/persetujuan?token=${token}`;
   await sendEmail(email, `Permintaan persetujuan untuk ${v.profile.full_name}`,
-    `<p>Assalamu'alaikum,</p><p>${v.profile.full_name} ingin belajar Al-Qur'an di Nahwa Institute dan membutuhkan persetujuan Anda sebagai orang tua/wali (UU PDP Pasal 25).</p><p><a href="${link}">Tinjau & berikan persetujuan</a> (berlaku 7 hari).</p><p>Anda perlu masuk/daftar sebagai wali dengan email ini dan memverifikasi nomor WhatsApp.</p>`);
+    `<p>Assalamu'alaikum,</p><p>${v.profile.full_name} ingin belajar Al-Qur'an di Nahwa (platform belajar ngaji online) dan membutuhkan persetujuan Anda sebagai orang tua/wali (UU PDP Pasal 25).</p><p><a href="${link}">Tinjau & berikan persetujuan</a> (berlaku 7 hari).</p><p>Anda perlu masuk/daftar sebagai wali dengan email ini dan memverifikasi nomor WhatsApp.</p>`);
   if (phone) await sendWhatsApp(phone, "persetujuan_wali", [v.profile.full_name]);
   return { ok: true, message: `Permintaan terkirim ke ${email}. Akunmu aktif setelah wali menyetujui.` };
 }

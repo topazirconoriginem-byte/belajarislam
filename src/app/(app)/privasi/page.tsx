@@ -85,7 +85,7 @@ export default async function PrivasiPage() {
 
       <Card id="lapor">
         <h2 className="font-semibold">Laporkan kekhawatiran</h2>
-        <p className="text-sm text-muted">Ke petugas safeguarding lembaga. {hasRole(v, "guardian") && <Link href="/wali#lapor" className="underline">Laporan terkait remaja Anda</Link>}</p>
+        <p className="text-sm text-muted">Ke tim perlindungan Nahwa. {hasRole(v, "guardian") && <Link href="/wali#lapor" className="underline">Laporan terkait remaja Anda</Link>}</p>
         <ReportForm />
       </Card>
 

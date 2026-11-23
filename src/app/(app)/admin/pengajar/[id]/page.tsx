@@ -133,7 +133,7 @@ function CredentialForm({ teacherId, c }: { teacherId: string; c?: Cred }) {
       {c && <input type="hidden" name="id" value={c.id} />}
       <Field label="Jenis"><select name="kind" defaultValue={c?.kind ?? "sanad"} className={inputClass}>{Object.entries(CRED_KIND).map(([k, v]) => <option key={k} value={k}>{v.label} — {v.hint}</option>)}</select></Field>
       <Field label="Judul"><input name="title" required defaultValue={c?.title} placeholder="mis. Ijazah Al-Qur'an riwayat Hafs 'an 'Ashim" className={inputClass} /></Field>
-      <Field label="Diberikan oleh"><input name="issuer" defaultValue={c?.issuer ?? ""} placeholder="Nama guru / lembaga" className={inputClass} /></Field>
+      <Field label="Diberikan oleh"><input name="issuer" defaultValue={c?.issuer ?? ""} placeholder="Nama guru / pesantren / penyelenggara" className={inputClass} /></Field>
       <Field label="Nomor dokumen (opsional)"><input name="credential_number" defaultValue={c?.credential_number ?? ""} className={inputClass} /></Field>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Tanggal terbit"><input name="issued_on" type="date" defaultValue={c?.issued_on ?? ""} className={inputClass} /></Field>

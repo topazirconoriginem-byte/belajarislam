@@ -38,7 +38,7 @@ export default async function AdminKonten({ searchParams }: PageProps<"/admin/ko
   ]);
   return (
     <div className="space-y-5">
-      <PageHeader title="Konten & Kurikulum" subtitle="Susun program, level, modul, dan materi. Materi baru terbit setelah direview pengawas mutu (musyrif) lalu Dewan Pembina." />
+      <PageHeader title="Konten & Kurikulum" subtitle="Susun program, level, modul, dan materi. Materi baru terbit setelah direview pengawas mutu (musyrif) lalu peninjau akhir (pengajar senior)." />
       <Tabs base="/admin/konten" active={tab} tabs={[{ key: "kurikulum", label: "Kurikulum" }, { key: "kompetensi", label: "Kompetensi penilaian" }, { key: "template", label: "Template rubrik" }]} />
       {tab === "kurikulum" && <Curriculum sb={sb} sp={sp} comps={(comps ?? []) as Comp[]} tpls={(tpls ?? []) as Tpl[]} />}
       {tab === "kompetensi" && <Competencies comps={(comps ?? []) as Comp[]} />}
@@ -213,7 +213,7 @@ function ModuleBlock({ m }: { m: Mod }) {
                   <input type="hidden" name="lesson_id" value={ls.id} />
                   {ls.status === "draft" && <button name="action" value="submit" className="rounded-lg border border-line px-2 py-1">Ajukan review</button>}
                   {ls.status === "in_review" && !ls.musyrif_reviewed_by && <span className="text-muted">Menunggu review musyrif</span>}
-                  {ls.status === "in_review" && ls.musyrif_reviewed_by && <button name="action" value="board_approve" className="rounded-lg border border-line px-2 py-1">Setujui (Dewan)</button>}
+                  {ls.status === "in_review" && ls.musyrif_reviewed_by && <button name="action" value="board_approve" className="rounded-lg border border-line px-2 py-1">Setujui (Peninjau akhir)</button>}
                   {ls.status === "approved" && <button name="action" value="publish" className="rounded-lg bg-brand px-2 py-1 text-brand-ink">Terbitkan</button>}
                   {["approved", "published"].includes(ls.status) && <button name="action" value="revise" className="rounded-lg border border-line px-2 py-1">Revisi (versi baru)</button>}
                 </ActionForm>

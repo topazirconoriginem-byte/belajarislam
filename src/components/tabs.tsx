@@ -17,7 +17,7 @@ export function Tabs({ tabs, active, base, param = "tab" }: {
                 className={cx("-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold",
                   on ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink")}>
             {t.label}
-            {!!t.badge && <span className="rounded-full bg-accent px-1.5 text-[0.7rem] text-white">{t.badge}</span>}
+            {!!t.badge && <span className="rounded-full bg-cta px-1.5 text-[0.7rem] font-bold text-cta-ink">{t.badge}</span>}
           </Link>
         );
       })}

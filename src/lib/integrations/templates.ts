@@ -4,11 +4,11 @@ type Rendered = { subject: string; html: string; wa?: { template: string; params
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const wrap = (body: string) =>
-  `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#1c2a26">` +
-  `<h2 style="color:#0f5c4a">Nahwa Institute</h2>${body}` +
-  `<p style="color:#667;font-size:12px;margin-top:32px">Email layanan. Anda menerimanya karena memiliki akun di Nahwa Institute.</p></div>`;
+  `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#06362d">` +
+  `<h2 style="color:#155332">Nahwa</h2>${body}` +
+  `<p style="color:#667;font-size:12px;margin-top:32px">Email layanan. Anda menerimanya karena memiliki akun di Nahwa, platform belajar ngaji online.</p></div>`;
 const button = (path: string, text: string) =>
-  `<p><a href="${env.siteUrl()}${path}" style="background:#0f5c4a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">${text}</a></p>`;
+  `<p><a href="${env.siteUrl()}${path}" style="background:#FFD500;color:#06362d;font-weight:700;padding:10px 16px;border-radius:8px;text-decoration:none">${text}</a></p>`;
 
 /** Template notifikasi berdasarkan kolom `template` di tabel notifications. */
 export function render(template: string, p: Record<string, unknown>, rawName: string): Rendered | null {
@@ -44,7 +44,7 @@ export function render(template: string, p: Record<string, unknown>, rawName: st
     case "review_overdue":
       return { subject: "Eskalasi: koreksi melewati SLA", html: wrap(`<p>Ada setoran yang melewati SLA koreksi.</p>${button("/musyrif", "Buka dashboard mutu")}`) };
     case "certificate_issued":
-      return { subject: "Selamat! Syahadah level terbit", html: wrap(`<p>Barakallahu fiik, ${name}. Syahadah nomor ${esc(p.number)} telah terbit.</p>${button(`/sertifikat/${encodeURIComponent(String(p.number))}`, "Lihat syahadah")}`) };
+      return { subject: "Selamat! Sertifikat level terbit", html: wrap(`<p>Barakallahu fiik, ${name}. Sertifikat nomor ${esc(p.number)} telah terbit.</p>${button(`/sertifikat/${encodeURIComponent(String(p.number))}`, "Lihat sertifikat")}`) };
     case "exam_remedial":
       return { subject: "Hasil ujian level & rencana perbaikan", html: wrap(`<p>Ujian level belum lulus. Rencana perbaikan dan jadwal ujian ulang tersedia.</p>${button("/belajar", "Lihat rencana")}`) };
     case "class_not_met":

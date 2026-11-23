@@ -22,7 +22,7 @@ export default async function Pengaturan() {
   }
   return (
     <div className="space-y-5">
-      <PageHeader title="Kebijakan" subtitle="Perubahan aturan penugasan sesama jenis memerlukan persetujuan Dewan Pembina (§5.5). Semua perubahan tercatat di audit log." />
+      <PageHeader title="Kebijakan" subtitle="Perubahan aturan penugasan sesama jenis sebaiknya dikonsultasikan dengan tim peninjau materi (§5.5). Semua perubahan tercatat di audit log." />
       {[...groups].map(([g, items]) => (
         <Card key={g} className="space-y-1">
           <h2 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted">{g}</h2>

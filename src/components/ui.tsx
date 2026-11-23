@@ -14,9 +14,9 @@ export function Card({ className, children, ...p }: ComponentProps<"section">) {
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {action}
@@ -25,6 +25,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 const btn = {
+  /** Aksi utama layar — kuning brand. Pakai SATU per layar (pendekatan action-driven). */
+  cta: "bg-cta text-cta-ink font-bold shadow-[0_2px_0_rgba(6,54,45,.25)] hover:brightness-95",
   primary: "bg-brand text-brand-ink hover:opacity-90",
   secondary: "border border-line bg-surface hover:bg-brand-soft",
   danger: "bg-danger text-white hover:opacity-90",
@@ -44,7 +46,7 @@ export function LinkButton({ variant = "primary", className, ...p }: ComponentPr
 const tones = {
   neutral: "bg-brand-soft text-ink",
   ok: "bg-ok-soft text-ok",
-  warn: "bg-warn-soft text-accent",
+  warn: "bg-warn-soft text-warn",
   danger: "bg-danger-soft text-danger",
 };
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: ReactNode }) {

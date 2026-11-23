@@ -8,6 +8,8 @@
 
 > Nama "Nahwa Institute" adalah nama kerja. Brand final tetap menjadi keputusan terbuka (lihat §21).
 
+> **Pembaruan 23 Nov 2026:** brand di produk memakai **"Nahwa — platform belajar ngaji online"**, bukan lembaga (belum berbadan hukum). Istilah kelembagaan di PRD ini (Dewan Pembina, lembaga, syahadah, sertifikasi) dipetakan di UI menjadi: peninjau akhir / tim peninjau materi, tim Nahwa, sertifikat penyelesaian level, lolos seleksi bacaan & pelatihan mengajar.
+
 ---
 
 ## 0. Ringkasan Perubahan v1 → v2

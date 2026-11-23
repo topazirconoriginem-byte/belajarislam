@@ -11,7 +11,7 @@ export default async function VerifikasiPage({ params }: PageProps<"/verifikasi/
   return (
     <div className="mx-auto max-w-lg px-4 py-14">
       <Card className="text-center">
-        <h1 className="text-xl font-bold">Verifikasi Syahadah</h1>
+        <h1 className="text-xl font-bold">Verifikasi Sertifikat</h1>
         <p className="mt-1 font-mono text-sm text-muted">{decodeURIComponent(nomor)}</p>
         {!c ? (
           <p className="mt-6 font-semibold text-danger">Nomor tidak ditemukan.</p>

@@ -16,7 +16,7 @@ export async function decideExam(_: ActionState, fd: FormData): Promise<ActionSt
   if (error) return { error: friendlyError(error) };
   revalidatePath("/musyrif");
   const r = data as { passed: boolean; certificate: string | null };
-  return { ok: true, message: r.passed ? `Lulus. Syahadah ${r.certificate} terbit.` : "Belum lulus — rencana perbaikan dikirim ke peserta." };
+  return { ok: true, message: r.passed ? `Lulus. Sertifikat ${r.certificate} terbit.` : "Belum lulus — rencana perbaikan dikirim ke peserta." };
 }
 
 export async function qaReview(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -88,7 +88,7 @@ export function TalaqqiDemo() {
             <p className="text-sm text-muted">Level 1 · Al-Fātiḥah 1–2</p>
           </div>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors ${done ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent"}`}>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors ${done ? "bg-ok-soft text-ok" : "bg-accent-soft text-warn"}`}>
           {done ? "Diterima" : "Sedang dikoreksi"}
         </span>
       </div>

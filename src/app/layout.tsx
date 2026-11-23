@@ -7,9 +7,9 @@ const alegreyaSans = Alegreya_Sans({ subsets: ["latin"], variable: "--font-alegr
 const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh", display: "swap", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Nahwa Institute — Belajar ngaji dari nol, tanpa malu", template: "%s · Nahwa Institute" },
+  title: { default: "Nahwa — Platform belajar ngaji online", template: "%s · Nahwa" },
   description:
-    "Belajar membaca Al-Qur'an, tahsin, dan tajwid untuk remaja & dewasa. Setor bacaan, dikoreksi pengajar tersertifikasi, kemajuan terukur.",
+    "Belajar membaca Al-Qur'an, tahsin, dan tajwid untuk remaja & dewasa. Setor bacaan, dikoreksi pengajar yang lolos seleksi bacaan, kemajuan terukur.",
   manifest: "/manifest.webmanifest",
 };
 
@@ -17,8 +17,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#1f4e8c" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1628" },
+    { media: "(prefers-color-scheme: light)", color: "#155332" },
+    { media: "(prefers-color-scheme: dark)", color: "#04241e" },
   ],
 };
 

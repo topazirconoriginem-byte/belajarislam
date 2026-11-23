@@ -2,8 +2,9 @@ import Link from "next/link";
 import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, Meter, Notice, PageHeader } from "@/components/ui";
+import { IconCalendar } from "@/components/icons";
 import { masteryLabel, type Progress } from "@/components/progress";
-import { PrimaryAction, type Primary } from "@/components/primary-action";
+import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
 import { fmtDateTime, levelLabel, nowMs } from "@/lib/format";
 import { settingBool } from "@/lib/settings";
 import { redirect } from "next/navigation";
@@ -60,64 +61,86 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     : recitationOn ? { kind: "idle", title: "Semua tugas beres. Alhamdulillah!", body: "Ulangi materi atau dengarkan kemajuan rekamanmu.", href: "/belajar/setoran", cta: "Riwayat rekaman" }
     : { kind: "idle", title: "Semua beres. Alhamdulillah!", body: "Ulangi materi sesi yang sudah terbuka sambil menunggu sesi berikutnya.", href: `/belajar/kelas/${progresses[0].m.class_id}?tab=sesi`, cta: "Lihat sesi" };
 
+  // Sisa tugas setelah aksi utama (tidak menduplikasi yang sudah jadi kartu utama)
+  const primaryTask = primary.kind === "redo" ? redo?.id : primary.kind === "submit" ? pending[0]?.id : undefined;
+  const todo: ActionItem[] = [
+    ...pending.filter((a) => a.id !== primaryTask).map((a) => {
+      const isRedo = subByAsg.get(a.id) === "needs_redo";
+      return { key: a.id, title: a.title, meta: <>{classTitle(a.class_id)}{a.due_at && <> · tenggat {fmtDateTime(a.due_at, tz)}</>}</>, href: `/belajar/setoran/baru?kelas=${a.class_id}&tugas=${a.id}`, cta: isRedo ? "Rekam ulang" : "Rekam", tone: isRedo ? "urgent" as const : "normal" as const };
+    }),
+    ...(exams ?? []).map((e) => ({ key: e.id, title: "Rencana perbaikan ujian level", meta: <>{e.remedial_plan}{e.retake_at && <> · ujian ulang {fmtDateTime(e.retake_at, tz)}</>}</>, href: "/belajar/setoran", cta: "Latihan", tone: "urgent" as const })),
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title={`Assalamu'alaikum, ${firstName}`} subtitle="Lanjutkan belajar — sedikit demi sedikit, tapi rutin." />
       {typeof sp.err === "string" && <Notice tone="danger">{sp.err === "forbidden" ? "Anda tidak berwenang membuka halaman tersebut." : sp.err}</Notice>}
       {sp.ok === "waitlist" && <Notice tone="ok">Kamu masuk daftar tunggu. Kami kabari bila kursi tersedia.</Notice>}
 
       <PrimaryAction action={primary} />
 
-      {exams?.map((e) => (
-        <Notice key={e.id} tone="warn"><b>Rencana perbaikan:</b> {e.remedial_plan}{e.retake_at && <> · Ujian ulang {fmtDateTime(e.retake_at, tz)}</>}</Notice>
-      ))}
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold">Kelas saya</h2>
-        {!progresses.length && <Empty>Belum terdaftar di kelas. <Link href="/program" className="text-brand underline">Lihat program</Link> atau <Link href="/belajar/privat" className="text-brand underline">booking privat</Link>.</Empty>}
-        {progresses.map(({ m, p }) => {
-          const c = m.classes as unknown as { id: string; title: string; format: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } };
-          return (
-            <Card key={m.class_id}>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="flex gap-1.5"><Badge>{levelLabel(c.levels)}</Badge><Badge>{c.format === "group" ? "Kelompok" : "Privat"}</Badge></div>
-                  <h3 className="mt-1 text-lg font-semibold">{c.title}</h3>
-                  <p className="text-sm text-muted">{c.teacher_profiles?.display_name}</p>
-                </div>
-                <Link href={`/belajar/kelas/${c.id}?tab=progres`} className={buttonClass("secondary")}>Detail</Link>
-              </div>
-              {p && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Meter label="Keterlibatan — seberapa rajin" value={p.engagement.pct} />
-                  <Meter label={`Penguasaan — ${masteryLabel(p)}`} value={p.mastery.pct} />
-                </div>
-              )}
-            </Card>
-          );
-        })}
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="font-semibold">Syahadah</h2>
-          {certs?.length ? <ul className="mt-2 space-y-1 text-sm">{certs.map((c) => <li key={c.number}><Link className="text-brand underline" href={`/sertifikat/${encodeURIComponent(c.number)}`}>{c.level_title}</Link></li>)}</ul>
-            : <p className="mt-2 text-sm text-muted">Syahadah terbit setelah lulus ujian level.</p>}
-        </Card>
-        {recitationOn ? (
-          <Card>
-            <h2 className="font-semibold">Riwayat setoran</h2>
-            <p className="mt-2 text-sm text-muted">Dengar kemajuanmu — bandingkan rekaman pertama dan terbaru.</p>
-            <Link href="/belajar/setoran" className={buttonClass("secondary", "mt-3")}>Buka riwayat</Link>
-          </Card>
-        ) : (
-          <Card>
-            <h2 className="font-semibold">Kelas untuk anak</h2>
-            <p className="mt-2 text-sm text-muted">Daftarkan putra-putri usia 3–6 tahun ke kelas Tahsin atau Pendidikan Agama Islam anak.</p>
-            <Link href="/wali" className={buttonClass("secondary", "mt-3")}>Kelola profil anak</Link>
-          </Card>
-        )}
-      </section>
+      <DashboardGrid
+        main={<>
+          {todo.length > 0 && <ActionList items={todo} />}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">Kelas saya</h2>
+              <Link href="/program" className="text-sm font-semibold text-brand hover:underline">+ Tambah kelas</Link>
+            </div>
+            {!progresses.length && <Empty>Belum terdaftar di kelas. <Link href="/program" className="text-brand underline">Lihat program</Link> atau <Link href="/belajar/privat" className="text-brand underline">booking privat</Link>.</Empty>}
+            <div className="grid gap-4 md:grid-cols-2">
+              {progresses.map(({ m, p }) => {
+                const c = m.classes as unknown as { id: string; title: string; format: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } };
+                const nextHere = sessions?.find((s) => s.class_id === c.id);
+                return (
+                  <Card key={m.class_id} className="flex flex-col gap-4">
+                    <div>
+                      <div className="flex flex-wrap gap-1.5"><Badge>{levelLabel(c.levels)}</Badge><Badge>{c.format === "group" ? "Kelompok" : "Privat"}</Badge></div>
+                      <h3 className="mt-1.5 text-lg font-bold leading-snug">{c.title}</h3>
+                      <p className="text-sm text-muted">{c.teacher_profiles?.display_name}</p>
+                    </div>
+                    {p && (
+                      <div className="space-y-3">
+                        <Meter label="Keterlibatan — seberapa rajin" value={p.engagement.pct} />
+                        <Meter label={`Penguasaan — ${masteryLabel(p)}`} value={p.mastery.pct} />
+                      </div>
+                    )}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                      <span className="flex items-center gap-1.5 text-xs text-muted"><IconCalendar size={16} />{nextHere ? fmtDateTime(nextHere.start_at, tz) : "Belum ada sesi terjadwal"}</span>
+                      <Link href={`/belajar/kelas/${c.id}?tab=sesi`} className={buttonClass("secondary", "min-h-9 px-4 text-sm")}>Buka kelas</Link>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        </>}
+        rail={<>
+          <RailCard title="Jadwal terdekat">
+            {sessions?.length ? (
+              <ul className="space-y-1 text-sm">{sessions.map((s) => (
+                <li key={s.id}><Link href={`/belajar/kelas/${s.class_id}?tab=sesi`} className="block rounded-xl px-2 py-1.5 hover:bg-brand-soft"><span className="block font-semibold">{fmtDateTime(s.start_at, tz)}</span><span className="block truncate text-muted">{classTitle(s.class_id)}</span></Link></li>
+              ))}</ul>
+            ) : <p className="text-sm text-muted">Belum ada sesi terjadwal.</p>}
+            <Link href="/belajar/privat" className="mt-3 block text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>
+          </RailCard>
+          <RailCard title="Sertifikat level">
+            {certs?.length ? <ul className="space-y-1 text-sm">{certs.map((c) => <li key={c.number}><Link className="text-brand underline" href={`/sertifikat/${encodeURIComponent(c.number)}`}>{c.level_title}</Link></li>)}</ul>
+              : <p className="text-sm text-muted">Sertifikat penyelesaian terbit setelah lulus ujian level.</p>}
+          </RailCard>
+          {recitationOn ? (
+            <RailCard title="Riwayat setoran">
+              <p className="text-sm text-muted">Dengar kemajuanmu — bandingkan rekaman pertama dan terbaru.</p>
+              <Link href="/belajar/setoran" className={buttonClass("secondary", "mt-3 w-full")}>Buka riwayat</Link>
+            </RailCard>
+          ) : (
+            <RailCard title="Kelas untuk anak">
+              <p className="text-sm text-muted">Daftarkan putra-putri usia 3–6 tahun ke kelas Tahsin atau Pendidikan Agama Islam anak.</p>
+              <Link href="/wali" className={buttonClass("secondary", "mt-3 w-full")}>Kelola profil anak</Link>
+            </RailCard>
+          )}
+        </>}
+      />
     </div>
   );
 }
