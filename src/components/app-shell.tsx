@@ -33,16 +33,16 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link href="/" className="flex shrink-0 items-center" aria-label="Nahwa, beranda"><span className="sm:hidden"><LogoMark size={30} /></span><Logo size={30} className="hidden sm:inline-flex" /></Link>
-          <nav className={`-mx-1 flex-1 gap-1 overflow-x-auto text-sm ${learnerOnly ? "hidden md:flex" : "flex"}`} aria-label="Navigasi utama">
+          <nav className={`-mx-1 min-w-0 flex-1 gap-1 overflow-x-auto text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] md:[mask-image:none] ${learnerOnly ? "hidden md:flex" : "flex"}`} aria-label="Navigasi utama">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium hover:bg-brand-soft"><n.icon size={18} className="text-brand" />{n.label}</Link>
+              <Link key={n.href} href={n.href} className="flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium hover:bg-brand-soft"><n.icon size={18} className="text-brand" />{n.label}</Link>
             ))}
           </nav>
           {learnerOnly && <div className="flex-1 md:hidden" />}
           <ThemeToggle />
           {v && (
             <form action={signOut}>
-              <button className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-brand-soft">Keluar</button>
+              <button className="min-h-10 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm text-muted hover:bg-brand-soft">Keluar</button>
             </form>
           )}
         </div>

@@ -10,10 +10,9 @@ export default async function DaftarPage({ searchParams }: PageProps<"/daftar">)
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">{asGuardian ? "Daftar sebagai Wali" : "Daftar"}</h1>
-      <div className="flex gap-2 text-sm">
-        <Link href="/daftar" className={!asGuardian ? "font-semibold text-brand underline" : "text-muted"}>Saya peserta</Link>
-        <span className="text-muted">·</span>
-        <Link href="/daftar?sebagai=wali" className={asGuardian ? "font-semibold text-brand underline" : "text-muted"}>Saya orang tua/wali remaja</Link>
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 text-sm font-semibold" role="tablist" aria-label="Daftar sebagai">
+        <Link href="/daftar" role="tab" aria-selected={!asGuardian} className={`grid min-h-11 place-items-center rounded-xl px-2 text-center ${!asGuardian ? "bg-brand text-brand-ink" : "text-muted hover:bg-brand-soft"}`}>Saya peserta</Link>
+        <Link href="/daftar?sebagai=wali" role="tab" aria-selected={asGuardian} className={`grid min-h-11 place-items-center rounded-xl px-2 text-center ${asGuardian ? "bg-brand text-brand-ink" : "text-muted hover:bg-brand-soft"}`}>Orang tua / wali</Link>
       </div>
       <SignUpForm flow={asGuardian ? "guardian" : "adult"} />
       <p className="text-sm">Sudah punya akun? <Link href="/masuk" className="text-brand underline">Masuk</Link></p>

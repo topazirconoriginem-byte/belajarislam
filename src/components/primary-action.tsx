@@ -36,11 +36,11 @@ export function PrimaryAction({ action }: { action: Primary }) {
   const Icon = ICONS[action.kind];
   return (
     <section
-      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-6", done ? "border border-line bg-brand-soft" : "bg-deep text-deep-ink")}
+      className={cx("relative overflow-hidden rounded-3xl p-4 sm:p-6", done ? "border border-line bg-brand-soft" : "bg-deep text-deep-ink")}
       aria-labelledby="primary-title">
-      {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 w-2/5 opacity-60 [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
+      {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 opacity-60 sm:block [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
       <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
-        <span className={cx("grid h-14 w-14 shrink-0 place-items-center rounded-2xl", done ? "bg-brand text-brand-ink" : "bg-cta text-cta-ink")}><Icon size={28} /></span>
+        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14", done ? "bg-brand text-brand-ink" : "bg-cta text-cta-ink")}><Icon size={28} /></span>
         <div className="min-w-0 flex-1">
           <p className={cx("flex items-center gap-2 text-xs font-bold uppercase tracking-wider", done ? "text-muted" : "text-deep-ink/75")}>
             {urgent && <span className="h-2 w-2 animate-pulse rounded-full bg-cta" aria-hidden />}
@@ -86,13 +86,13 @@ export function ActionList({ title = "Perlu dikerjakan", items, empty = "Tidak a
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((it) => (
-            <li key={it.key} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+            <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
               <span className={cx("h-2.5 w-2.5 shrink-0 rounded-full", it.tone === "urgent" ? "bg-danger" : "bg-accent")} aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{it.title}</p>
-                {it.meta && <p className="truncate text-xs text-muted">{it.meta}</p>}
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="font-semibold leading-snug sm:truncate">{it.title}</p>
+                {it.meta && <p className="line-clamp-2 text-xs text-muted sm:truncate">{it.meta}</p>}
               </div>
-              <Go href={it.href} external={it.external} className={buttonClass("secondary", "min-h-9 shrink-0 px-3.5 text-sm")}>{it.cta}</Go>
+              <Go href={it.href} external={it.external} className={buttonClass("secondary", "min-h-10 shrink-0 px-3.5 text-sm max-sm:ml-5")}>{it.cta}</Go>
             </li>
           ))}
         </ul>

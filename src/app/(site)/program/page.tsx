@@ -109,14 +109,14 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
         ))}
       </section>
 
-      <form className="mt-6 grid gap-2 sm:grid-cols-6" role="search">
+      <form className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="search">
         {peserta && <input type="hidden" name="peserta" value={peserta} />}
         <select name="program" defaultValue={f("program")} className={inputClass} aria-label="Program"><option value="">Semua program</option>{programs?.map((p) => <option key={p.id} value={p.slug}>{p.title}</option>)}</select>
         <select name="segmen" defaultValue={f("segmen")} className={inputClass} aria-label="Usia"><option value="">Semua usia</option>{SEGMENTS.map((s) => <option key={s} value={s}>{segmentLabel(s)}</option>)}</select>
         <select name="format" defaultValue={f("format")} className={inputClass} aria-label="Format"><option value="">Kelompok & privat</option><option value="kelompok">Kelompok</option><option value="privat">Privat</option></select>
         <select name="waktu" defaultValue={f("waktu")} className={inputClass} aria-label="Jadwal"><option value="">Semua jadwal</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="malam">Malam</option><option value="akhir_pekan">Akhir pekan</option></select>
         <select name="kelompok" defaultValue={f("kelompok")} className={inputClass} aria-label="Kelompok belajar"><option value="">Laki-laki & perempuan</option><option value="ikhwan">Laki-laki</option><option value="akhwat">Perempuan</option></select>
-        <button className={buttonClass("primary")}>Terapkan</button>
+        <button className={buttonClass("primary", "col-span-2 sm:col-span-1")}>Terapkan</button>
       </form>
 
       {showGroup && (

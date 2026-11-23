@@ -67,8 +67,8 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
         <p className="text-xs font-bold uppercase tracking-wider opacity-75">Belajar bersama {t.display_name.split(" ")[0]}</p>
         <p className="text-lg font-bold leading-snug">Mulai dari kelas kelompok atau sesi privat 1-on-1.</p>
         <Link href="/belajar/privat" className={buttonClass("cta", "w-full")}>Booking sesi privat →</Link>
-        <Link href="/program" className="block text-center text-sm font-semibold underline-offset-4 hover:underline">Lihat jadwal kelas</Link>
-        {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className="block text-center text-sm font-semibold underline-offset-4 hover:underline">Tonton video perkenalan ↗</a>}
+        <Link href="/program" className="grid min-h-11 place-items-center text-sm font-semibold underline-offset-4 hover:underline">Lihat jadwal kelas</Link>
+        {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center text-sm font-semibold underline-offset-4 hover:underline">Tonton video perkenalan ↗</a>}
       </aside>
     </div>
   );

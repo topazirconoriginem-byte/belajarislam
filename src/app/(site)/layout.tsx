@@ -25,14 +25,27 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
           <Link href="/" aria-label="Nahwa, beranda"><Logo size={34} tagline /></Link>
-          <nav className="ml-4 hidden gap-5 text-sm font-medium md:flex">
+          <nav className="ml-4 hidden gap-5 whitespace-nowrap text-sm font-medium lg:flex">
             <Link href="/program" className="hover:text-brand">Program & Kelas</Link>
             <Link href="/#cara-kerja" className="hover:text-brand">Cara Kerja</Link>
             <Link href="/#pengajar" className="hover:text-brand">Pengajar</Link>
             <Link href="/#faq" className="hover:text-brand">FAQ</Link>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
+            {/* Menu mobile/tablet: navigasi utama tersembunyi di < lg */}
+            <details className="group relative lg:hidden">
+              <summary className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-full hover:bg-brand-soft [&::-webkit-details-marker]:hidden" aria-label="Buka menu">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" className="group-open:hidden" /><path d="M6 6l12 12M18 6 6 18" className="hidden group-open:block" /></svg>
+              </summary>
+              <nav className="absolute right-0 top-12 z-40 grid w-56 gap-1 rounded-2xl border border-line bg-surface p-2 text-base font-semibold shadow-xl">
+                <Link href="/program" className="rounded-xl px-3 py-2.5 hover:bg-brand-soft">Program & Kelas</Link>
+                <Link href="/#cara-kerja" className="rounded-xl px-3 py-2.5 hover:bg-brand-soft">Cara Kerja</Link>
+                <Link href="/#pengajar" className="rounded-xl px-3 py-2.5 hover:bg-brand-soft">Pengajar</Link>
+                <Link href="/#faq" className="rounded-xl px-3 py-2.5 hover:bg-brand-soft">FAQ</Link>
+                <Link href="/masuk" className="rounded-xl border-t border-line px-3 py-2.5 hover:bg-brand-soft">Masuk</Link>
+              </nav>
+            </details>
             <Suspense fallback={<Link href="/masuk" className={buttonClass("ghost")}>Masuk</Link>}><AuthButtons /></Suspense>
           </div>
         </div>
