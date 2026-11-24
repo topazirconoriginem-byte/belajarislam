@@ -4,14 +4,13 @@ import { signOut } from "@/app/(auth)/actions";
 import { ThemeToggle } from "./theme-toggle";
 import { BottomNav } from "./bottom-nav";
 import { createClient } from "@/lib/supabase/server";
-import { settingBool } from "@/lib/settings";
 import { IconAward, IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, IconWallet, Logo, LogoMark } from "./icons";
 
 type NavItem = { href: string; label: string; icon: typeof IconMushaf };
 
 function navFor(v: Viewer): NavItem[] {
   const items: NavItem[] = [];
-  if (hasRole(v, "learner")) items.push({ href: "/belajar", label: "Belajar", icon: IconMushaf }, { href: "/belajar/privat", label: "Privat", icon: IconCalendar }, { href: "/pesan", label: "Pesan", icon: IconChat });
+  if (hasRole(v, "learner")) items.push({ href: "/belajar", label: "Belajar", icon: IconMushaf }, { href: "/belajar/hafalan", label: "Hafalan", icon: IconAward }, { href: "/belajar/privat", label: "Privat", icon: IconCalendar }, { href: "/pesan", label: "Pesan", icon: IconChat });
   if (hasRole(v, "guardian")) items.push({ href: "/wali", label: "Anak & Wali", icon: IconUsers });
   if (hasRole(v, "teacher")) items.push({ href: "/pengajar", label: "Pengajar", icon: IconAward });
   if (hasRole(v, "musyrif")) items.push({ href: "/musyrif", label: "Mutu", icon: IconChart });
@@ -27,7 +26,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const nav = v ? navFor(v) : [];
   // Peserta murni (tanpa peran staf/pengajar/wali) memakai navigasi bawah di layar kecil
   const learnerOnly = !!v && hasRole(v, "learner") && !hasRole(v, "guardian", "teacher", "musyrif", "admin", "content_reviewer", "finance", "privacy_admin");
-  const recitation = learnerOnly ? await settingBool(await createClient(), "feature.recitation", false) : false;
+  const recitation = learnerOnly && v ? !!(await (await createClient()).rpc("recitation_available_for", { p_user: v.userId })).data : false;
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">

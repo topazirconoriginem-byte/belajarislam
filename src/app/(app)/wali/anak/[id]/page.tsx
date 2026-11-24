@@ -5,7 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, PageHeader } from "@/components/ui";
 import { ProgressPanel, type Progress } from "@/components/progress";
 import { SessionTimeline, type OutlineRow } from "@/components/session-timeline";
-import { ageFromYm, levelLabel, nowMs, segmentLabel } from "@/lib/format";
+import { ageFromYm, fmtDate, label, levelLabel, nowMs, segmentLabel } from "@/lib/format";
+import { loadMemorization, MemoList, MemoSummary } from "@/components/memorization";
+import { MEMO_LABEL, type MemoStatus } from "@/lib/syllabus";
+
+type Weekly = {
+  sessions: { session_id: string; class_title: string; seq: number | null; start_at: string; plan_title: string | null; attendance: string | null; score: number | null; teacher_note: string | null; topics: string[] }[];
+  memorization: { item: string; from: MemoStatus; to: MemoStatus; at: string }[];
+};
 import { competencyDescriptions } from "@/lib/settings";
 
 /** Kelas & sesi seorang anak/remaja, dilihat orang tua (anak tidak login). Akses dijaga RLS is_guardian_of. */
@@ -35,13 +42,42 @@ export default async function AnakPage({ params }: PageProps<"/wali/anak/[id]">)
     ]);
     return { m, rows: (outline ?? []) as OutlineRow[], prog: prog as Progress | null };
   }));
-  const descriptions = await competencyDescriptions(sb);
+  const [descriptions, { data: weekly }, memo] = await Promise.all([
+    competencyDescriptions(sb),
+    sb.rpc("rpc_learner_weekly_report", { p_learner: id }),
+    loadMemorization(sb, id),
+  ]);
+  const w = weekly as Weekly | null;
 
   return (
     <div className="space-y-6">
       <PageHeader title={kid.full_name}
         subtitle={<>{kid.account_type === "child" ? `Anak · ${ageFromYm(kid.birth_year_month) ?? "?"} tahun` : "Remaja"} · tombol &quot;Masuk sesi&quot; membuka kelas online untuk anak Anda (aktif 15 menit sebelum mulai).</>}
         action={<Link href="/wali" className={buttonClass("secondary")}>← Anak & Wali</Link>} />
+      <Card className="space-y-3">
+        <h2 className="text-lg font-semibold">7 hari terakhir</h2>
+        {w?.sessions.length ? (
+          <ul className="space-y-2">
+            {w.sessions.map((s) => (
+              <li key={s.session_id} className="rounded-2xl bg-bg p-3 text-sm">
+                <p className="font-semibold">{fmtDate(s.start_at, tz)} · {s.plan_title ?? s.class_title}{s.attendance && <span className="font-normal text-muted"> · {label(s.attendance)}</span>}{s.score != null && <Badge tone="ok">Nilai {s.score}/5</Badge>}</p>
+                {s.topics.length > 0 && <p className="mt-1 text-muted">Materi: {s.topics.join(", ")}</p>}
+                {s.teacher_note && <p className="mt-1">“{s.teacher_note}”</p>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">Belum ada sesi minggu ini.</p>}
+        {w?.memorization.length ? (
+          <p className="text-sm"><b>Hafalan naik:</b> {w.memorization.map((m) => `${m.item} (${MEMO_LABEL[m.to]})`).join(", ")}</p>
+        ) : null}
+      </Card>
+      <Card className="space-y-4">
+        <h2 className="text-lg font-semibold">Hafalan</h2>
+        <MemoSummary items={memo.items} progress={memo.progress} />
+        <details><summary className="cursor-pointer text-sm font-semibold text-brand">Lihat semua hafalan & teks doa</summary>
+          <div className="mt-3"><MemoList items={memo.items} progress={memo.progress} learnerId={id} canMark /></div>
+        </details>
+      </Card>
       {!classes.length && <Empty>Belum terdaftar di kelas. <Link href={`/program?segmen=${kid.account_type === "child" ? "child" : "minor"}&peserta=${id}`} className="text-brand underline">Pilih kelas</Link></Empty>}
       {classes.map(({ m, rows, prog }) => {
         const c = m.classes as unknown as { id: string; title: string; format: string; segment: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } | null };

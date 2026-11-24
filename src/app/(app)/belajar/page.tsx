@@ -23,7 +23,11 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     .eq("user_id", v.userId).in("status", ["active", "completed"]);
   const classIds = (memberships ?? []).map((m) => m.class_id);
 
-  const [recitationOn, placementOn] = await Promise.all([settingBool(sb, "feature.recitation", false), settingBool(sb, "feature.placement_test", false)]);
+  const [{ data: recAvail }, placementOn, { count: memoDone }] = await Promise.all([
+    sb.rpc("recitation_available_for", { p_user: v.userId }), settingBool(sb, "feature.placement_test", false),
+    sb.from("memorization_progress").select("item_id", { count: "exact", head: true }).eq("user_id", v.userId).in("status", ["lancar", "mutqin"]),
+  ]);
+  const recitationOn = !!recAvail;
   const [{ data: sessions }, { data: assignments }, { data: subs }, { data: placement }, { data: certs }, { data: exams }] = await Promise.all([
     sb.from("sessions").select("id, class_id, start_at, end_at, status").in("class_id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"])
       .eq("status", "scheduled").gte("end_at", new Date().toISOString()).order("start_at").limit(5),
@@ -123,6 +127,10 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
               ))}</ul>
             ) : <p className="text-sm text-muted">Belum ada sesi terjadwal.</p>}
             <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>
+          </RailCard>
+          <RailCard title="Hafalan">
+            <p className="text-sm text-muted">{memoDone ? `${memoDone} hafalan sudah lancar.` : "Doa harian, juz 30, dan surat pilihan — pantau hafalanmu."}</p>
+            <Link href="/belajar/hafalan" className={buttonClass("secondary", "mt-3 w-full")}>Buka hafalan</Link>
           </RailCard>
           <RailCard title="Sertifikat level">
             {certs?.length ? <ul className="space-y-1 text-sm">{certs.map((c) => <li key={c.number}><Link className="text-brand underline" href={`/sertifikat/${encodeURIComponent(c.number)}`}>{c.level_title}</Link></li>)}</ul>

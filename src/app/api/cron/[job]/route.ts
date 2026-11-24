@@ -7,7 +7,7 @@ import { render } from "@/lib/integrations/templates";
 /**
  * Job terjadwal (Vercel Cron, lihat vercel.json). Dilindungi CRON_SECRET.
  *  - notifications: kirim outbox email/WhatsApp
- *  - housekeeping: lepas kursi tertahan, cek kuota (NOT_MET), SLA koreksi & pengingat sesi
+ *  - housekeeping: lepas kursi tertahan, cek kuota (NOT_MET), SLA koreksi & pengingat sesi, ringkasan mingguan orang tua
  *  - retention: hapus rekaman sesuai kebijakan retensi & catat hasil (§12.3)
  *  - honor: buat draf laporan honor bulan lalu untuk semua pengajar aktif (FR-HON-02)
  */
@@ -50,12 +50,15 @@ export async function GET(req: Request, ctx: RouteContext<"/api/cron/[job]">) {
       return NextResponse.json({ sent });
     }
     case "housekeeping": {
-      const [holds, quota, sla] = await Promise.all([
+      // Ringkasan mingguan orang tua ikut job harian (batas cron plan Hobby); fungsi hanya mengantre di hari yang ditetapkan kebijakan
+      const [holds, quota, sla, weekly] = await Promise.all([
         sb.rpc("fn_release_expired_holds"),
         sb.rpc("fn_check_quota_deadlines"),
         sb.rpc("fn_sla_sweep"),
+        sb.rpc("svc_enqueue_guardian_weekly", { p_force: false }),
       ]);
-      return NextResponse.json({ holds: holds.data, quota: quota.data, sla: sla.data, errors: [holds.error, quota.error, sla.error].filter(Boolean) });
+      return NextResponse.json({ holds: holds.data, quota: quota.data, sla: sla.data, weekly: weekly.data,
+        errors: [holds.error, quota.error, sla.error, weekly.error].filter(Boolean) });
     }
     case "retention": {
       const { data: rows, error } = await sb.rpc("svc_retention_candidates", { p_limit: 500 });

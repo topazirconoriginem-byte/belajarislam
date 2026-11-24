@@ -6,7 +6,6 @@ import Link from "next/link";
 import { buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { Stepper } from "@/components/tabs";
 import { fmtDateTime, label } from "@/lib/format";
-import { settingBool } from "@/lib/settings";
 import { completeSession, createAssignment, markAttendance, setMeetingLink } from "../../actions";
 
 const OPTS = ["present", "late", "excused", "absent"] as const;
@@ -26,7 +25,7 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
   ]);
   const attBy = new Map((att ?? []).map((a) => [a.user_id, a.status]));
   const gradeBy = new Map((att ?? []).map((a) => [a.user_id, a]));
-  const recitationOn = await settingBool(sb, "feature.recitation", false);
+  const recitationOn = !!(await sb.rpc("recitation_enabled_for", { p_class: s.class_id })).data;
   const cls = s.classes as unknown as { title: string; segment: string };
   // Stepper: (1) link meeting → (2) presensi → (3) catatan & tutup. Default melanjutkan dari langkah yang belum selesai.
   const auto = s.status !== "scheduled" ? 2 : att?.length ? 2 : 0;

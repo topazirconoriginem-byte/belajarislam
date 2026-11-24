@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
-import { competencyDescriptions, settingBool } from "@/lib/settings";
+import { competencyDescriptions } from "@/lib/settings";
 import { ProgressPanel, type Progress } from "@/components/progress";
 import { ageFromYm, fmtDateTime, idr, label, nowMs } from "@/lib/format";
 import { addChild, createMinor, revokeConsent, startPhoneOtp, verifyPhoneOtp } from "./actions";
@@ -20,10 +20,10 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
   const { data: invites } = await sb.from("minor_invites").select("id, full_name, email, accepted_at").eq("guardian_user_id", v.userId).is("accepted_at", null);
   const { data: orders } = await sb.from("orders").select("id, number, status, total_idr, created_at, beneficiary:beneficiary_id(full_name)").eq("buyer_id", v.userId).order("created_at", { ascending: false }).limit(10);
   const phoneVerified = !!v.profile.phone_verified_at;
-  const recitationOn = await settingBool(sb, "feature.recitation", false);
 
   const minors = await Promise.all((links ?? []).map(async (l) => {
     const id = l.minor_user_id;
+    const recitationOn = !!(await sb.rpc("recitation_available_for", { p_user: id })).data;
     const [{ data: members }, { data: subs }, { data: notes }, { data: msgSummary }] = await Promise.all([
       sb.from("class_members").select("class_id, classes(id, title)").eq("user_id", id).eq("status", "active"),
       sb.from("recitation_submissions").select("id, status, submitted_at, assignments(title)").eq("user_id", id).neq("status", "draft").order("submitted_at", { ascending: false }).limit(5),
@@ -37,7 +37,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
     ]);
     const progress = await Promise.all(classIds.map(async (c) => (await sb.rpc("fn_class_progress", { p_class: c, p_learner: id })).data as Progress));
     const graded = (att ?? []).filter((a) => a.score != null || a.teacher_note).slice(0, 3);
-    return { l, members, subs, notes, msgSummary: msgSummary as { teacher_name: string; messages_7d: number }[] | null, sessions, att: new Map((att ?? []).map((a) => [a.session_id, a.status])), graded, progress };
+    return { l, members, subs, notes, msgSummary: msgSummary as { teacher_name: string; messages_7d: number }[] | null, sessions, att: new Map((att ?? []).map((a) => [a.session_id, a.status])), graded, progress, recitationOn };
   }));
 
   const descriptions = await competencyDescriptions(sb);
@@ -83,7 +83,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
             </Card>
           )}
 
-      {minors.map(({ l, members, subs, notes, msgSummary, sessions, att, graded, progress }) => {
+      {minors.map(({ l, members, subs, notes, msgSummary, sessions, att, graded, progress, recitationOn }) => {
             const p = l.profiles as unknown as { id: string; full_name: string; status: string; account_type: string; birth_year_month: string | null };
             const isChild = p.account_type === "child";
             return (

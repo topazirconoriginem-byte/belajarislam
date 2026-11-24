@@ -7,6 +7,9 @@ import { pickTab, Tabs } from "@/components/tabs";
 import { label, levelLabel, segmentLabel } from "@/lib/format";
 import { contentReview } from "../actions";
 import { SessionPlanEditor, type SessionPlan } from "@/components/session-plan-editor";
+import { hasRole } from "@/lib/auth";
+import { topicOptions, type TopicOption } from "@/lib/syllabus";
+import { Syllabus } from "./silabus";
 import {
   applyTemplate, deleteTemplate, duplicateTemplate, saveCompetency, saveLesson, saveLevel, saveLevelRubric, saveLevelSessionPlan, saveModule,
   saveProgram, saveRubricAsTemplate, saveTemplate, setContainerStatus,
@@ -19,16 +22,16 @@ type Lesson = { id: string; title: string; kind: string; label: string; status: 
 type Mod = { id: string; title: string; status: string; sort_order: number; lessons: Lesson[] };
 type LC = { competency_id: string; required: boolean; min_score: number; sort_order: number };
 type Lvl = { id: string; number: number; title: string; track: string; segment: string | null; focus: string | null; typical_learner: string | null; duration_weeks: number; session_count: number; status: string; level_competencies: LC[]; modules: Mod[];
-  level_session_plans: { seq: number; title: string; summary: string | null; objectives: string | null; body_md: string | null; level_session_plan_lessons: { lesson_id: string; sort_order: number }[] }[] };
+  level_session_plans: { seq: number; title: string; summary: string | null; objectives: string | null; body_md: string | null; level_session_plan_lessons: { lesson_id: string; sort_order: number }[]; level_session_plan_topics: { topic_id: string }[] }[] };
 
-const TABS = ["kurikulum", "kompetensi", "template"] as const;
+const TABS = ["kurikulum", "silabus", "kompetensi", "template"] as const;
 const KINDS: Record<string, string> = { reading: "Bacaan", video: "Video", audio: "Audio", pdf: "PDF", quran_text: "Teks Al-Qur'an", quiz: "Kuis" };
 const LABELS: Record<string, string> = { general_education: "Pendidikan umum", quran_text: "Teks Al-Qur'an", hadith_source: "Hadis/sumber", teacher_explanation: "Penjelasan pengajar" };
 const SCALE = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
 
 /** FR-CLS-01 + §13.2: tim kurikulum menyusun program → level → modul → materi, rubrik per level dari template atau buatan sendiri. */
 export default async function AdminKonten({ searchParams }: PageProps<"/admin/konten">) {
-  await requireRole("admin", "content_reviewer");
+  const viewer = await requireRole("admin", "content_reviewer");
   const sp = await searchParams;
   const tab = pickTab(sp.tab, TABS, "kurikulum");
   const sb = await createClient();
@@ -39,8 +42,9 @@ export default async function AdminKonten({ searchParams }: PageProps<"/admin/ko
   return (
     <div className="space-y-5">
       <PageHeader title="Konten & Kurikulum" subtitle="Susun program, level, modul, dan materi. Materi baru terbit setelah direview pengawas mutu (musyrif) lalu peninjau akhir (pengajar senior)." />
-      <Tabs base="/admin/konten" active={tab} tabs={[{ key: "kurikulum", label: "Kurikulum" }, { key: "kompetensi", label: "Kompetensi penilaian" }, { key: "template", label: "Template rubrik" }]} />
+      <Tabs base="/admin/konten" active={tab} tabs={[{ key: "kurikulum", label: "Kurikulum" }, { key: "silabus", label: "Silabus & cakupan" }, { key: "kompetensi", label: "Kompetensi penilaian" }, { key: "template", label: "Template rubrik" }]} />
       {tab === "kurikulum" && <Curriculum sb={sb} sp={sp} comps={(comps ?? []) as Comp[]} tpls={(tpls ?? []) as Tpl[]} />}
+      {tab === "silabus" && <Syllabus sb={sb} sp={sp} isOps={hasRole(viewer, "admin")} isReviewer={hasRole(viewer, "content_reviewer")} />}
       {tab === "kompetensi" && <Competencies comps={(comps ?? []) as Comp[]} />}
       {tab === "template" && <Templates comps={(comps ?? []) as Comp[]} tpls={(tpls ?? []) as Tpl[]} />}
     </div>
@@ -57,13 +61,14 @@ const statusBtn = (table: string, id: string, status: string) => (
 
 // ---------------------------------------------------------------------------
 async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, string | string[] | undefined>; comps: Comp[]; tpls: Tpl[] }) {
-  const { data: programs } = await sb.from("programs").select("id, slug, title, summary, description, status, sort_order").order("sort_order");
+  const { data: programs } = await sb.from("programs").select("id, slug, title, summary, description, status, sort_order, recitation_enabled").order("sort_order");
   const pid = typeof sp.program === "string" && programs?.some((p) => p.id === sp.program) ? sp.program : programs?.[0]?.id;
   const program = programs?.find((p) => p.id === pid);
   const { data: levels } = pid
-    ? await sb.from("levels").select("id, number, title, track, segment, focus, typical_learner, duration_weeks, session_count, status, level_session_plans(seq, title, summary, objectives, body_md, level_session_plan_lessons(lesson_id, sort_order)), level_competencies(competency_id, required, min_score, sort_order), modules(id, title, status, sort_order, lessons(id, title, kind, label, status, version, body_md, quran_range, est_minutes, is_required, sort_order, musyrif_reviewed_by))").eq("program_id", pid).order("number")
+    ? await sb.from("levels").select("id, number, title, track, segment, focus, typical_learner, duration_weeks, session_count, status, level_session_plans(seq, title, summary, objectives, body_md, level_session_plan_lessons(lesson_id, sort_order), level_session_plan_topics(topic_id)), level_competencies(competency_id, required, min_score, sort_order), modules(id, title, status, sort_order, lessons(id, title, kind, label, status, version, body_md, quran_range, est_minutes, is_required, sort_order, musyrif_reviewed_by))").eq("program_id", pid).order("number")
     : { data: [] };
   const active = comps.filter((c) => c.active);
+  const topics: TopicOption[] = await topicOptions(sb);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
@@ -105,8 +110,8 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
                 <section className="space-y-2">
                   <h3 className="font-semibold">Rencana sesi ({l.session_count} sesi)</h3>
                   <p className="text-xs text-muted">Template materi per pertemuan. Saat kelas dibuat, rencana ini disalin ke kelas dan bisa disesuaikan per kelas. Ubah jumlah sesi di Detail level.</p>
-                  <SessionPlanEditor count={l.session_count} action={saveLevelSessionPlan} hidden={{ level_id: l.id }}
-                    plans={l.level_session_plans.map((p): SessionPlan => ({ ...p, lesson_ids: [...p.level_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id) }))}
+                  <SessionPlanEditor count={l.session_count} action={saveLevelSessionPlan} hidden={{ level_id: l.id }} topics={topics}
+                    plans={l.level_session_plans.map((p): SessionPlan => ({ ...p, lesson_ids: [...p.level_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id), topic_ids: p.level_session_plan_topics.map((x) => x.topic_id) }))}
                     lessons={[...l.modules].sort((a, b) => a.sort_order - b.sort_order).flatMap((m) => [...m.lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => ({ id: x.id, title: x.title, module: m.title, status: x.status })))} />
                 </section>
                 <section className="space-y-3 rounded-2xl bg-brand-soft/50 p-3 sm:p-4">
@@ -153,7 +158,7 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
   );
 }
 
-function ProgramForm({ p }: { p?: { id: string; slug: string; title: string; summary: string | null; description: string | null; sort_order: number } }) {
+function ProgramForm({ p }: { p?: { id: string; slug: string; title: string; summary: string | null; description: string | null; sort_order: number; recitation_enabled: boolean | null } }) {
   return (
     <ActionForm action={saveProgram} className="mt-3 grid gap-2 sm:grid-cols-2">
       {p && <input type="hidden" name="id" value={p.id} />}
@@ -161,6 +166,11 @@ function ProgramForm({ p }: { p?: { id: string; slug: string; title: string; sum
       <Field label="Slug URL" hint="huruf kecil-dan-minus, mis. tahsin-dewasa"><input name="slug" required pattern="[a-z0-9-]+" defaultValue={p?.slug} className={inputClass} /></Field>
       <Field label="Ringkasan (tampil di kartu)"><input name="summary" defaultValue={p?.summary ?? ""} className={inputClass} /></Field>
       <Field label="Urutan tampil"><input name="sort_order" type="number" defaultValue={p?.sort_order ?? 0} className={inputClass} /></Field>
+      <Field label="Setoran rekaman" hint="Tugas rekam & setor hafalan untuk kelas program ini">
+        <select name="recitation_enabled" defaultValue={p?.recitation_enabled == null ? "" : String(p.recitation_enabled)} className={inputClass}>
+          <option value="">Ikuti pengaturan umum</option><option value="true">Aktif</option><option value="false">Nonaktif</option>
+        </select>
+      </Field>
       <div className="sm:col-span-2"><Field label="Deskripsi"><textarea name="description" rows={3} defaultValue={p?.description ?? ""} className={`${inputClass} py-2`} /></Field></div>
       <div><SubmitButton variant="secondary">{p ? "Simpan program" : "Buat program"}</SubmitButton></div>
     </ActionForm>

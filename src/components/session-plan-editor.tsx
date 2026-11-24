@@ -5,12 +5,14 @@ import type { ActionState } from "@/lib/errors";
 export type SessionPlan = {
   seq: number; title: string; summary: string | null; objectives: string | null; body_md: string | null;
   lesson_ids: string[];
+  topic_ids?: string[];
 };
+export type PlanTopicOption = { id: string; title: string; group: string };
 export type PlanLessonOption = { id: string; title: string; module: string; status: string };
 
 /** Editor rencana sesi 1..N — dipakai untuk template level (admin/konten) dan per kelas (admin/kelas/[id]). */
 export function SessionPlanEditor({
-  count, plans, lessons, action, hidden, dates, emptyHint,
+  count, plans, lessons, action, hidden, dates, emptyHint, topics,
 }: {
   count: number;
   plans: SessionPlan[];
@@ -19,7 +21,11 @@ export function SessionPlanEditor({
   hidden: Record<string, string>;
   dates?: Record<number, string>;
   emptyHint?: string;
+  /** Topik silabus yang bisa ditautkan (PLAN Silabus Fase 1); tanpa prop ini pemilih tidak tampil. */
+  topics?: PlanTopicOption[];
 }) {
+  const groups = topics ? [...new Set(topics.map((t) => t.group))] : [];
+  const topicTitle = new Map((topics ?? []).map((t) => [t.id, t.title]));
   const bySeq = new Map(plans.map((p) => [p.seq, p]));
   const filled = Array.from({ length: count }, (_, i) => i + 1).filter((s) => bySeq.has(s)).length;
   return (
@@ -36,6 +42,7 @@ export function SessionPlanEditor({
                   <b>{p?.title ?? `Sesi ${seq}`}</b>
                   {!p && <Badge tone="warn">belum diisi</Badge>}
                   {p && p.lesson_ids.length > 0 && <span className="text-xs text-muted">{p.lesson_ids.length} materi tertaut</span>}
+                  {p?.topic_ids?.slice(0, 3).map((t) => topicTitle.get(t) && <Badge key={t}>{topicTitle.get(t)}</Badge>)}
                   {dates?.[seq] && <span className="ml-auto text-xs text-muted">{dates[seq]}</span>}
                 </summary>
                 <ActionForm action={action} className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -54,6 +61,26 @@ export function SessionPlanEditor({
                             <input type="checkbox" name="lesson_ids" value={l.id} defaultChecked={p?.lesson_ids.includes(l.id)} className="mt-1" />
                             <span>{l.title} <span className="text-xs text-muted">· {l.module}{l.status !== "published" ? " · belum terbit" : ""}</span></span>
                           </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {topics && (
+                    <fieldset className="sm:col-span-2">
+                      <input type="hidden" name="topics_present" value="1" />
+                      <legend className="mb-1 text-sm font-medium">Topik silabus yang dibahas</legend>
+                      <div className="max-h-56 space-y-2 overflow-y-auto rounded-xl border border-line p-2">
+                        {groups.map((g) => (
+                          <div key={g}>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{g}</p>
+                            <div className="grid gap-1 sm:grid-cols-2">
+                              {topics.filter((t) => t.group === g).map((t) => (
+                                <label key={t.id} className="flex items-start gap-2 text-sm">
+                                  <input type="checkbox" name="topic_ids" value={t.id} defaultChecked={p?.topic_ids?.includes(t.id)} className="mt-1" />{t.title}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </fieldset>

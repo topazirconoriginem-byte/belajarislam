@@ -8,6 +8,7 @@ import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, groupLabel, idr, label, levelLabel, nowMs, segmentLabel } from "@/lib/format";
 import { settingNumbers } from "@/lib/settings";
 import { SessionPlanEditor, type SessionPlan } from "@/components/session-plan-editor";
+import { topicOptions } from "@/lib/syllabus";
 import { adminEnroll, regenerateJoinCode, resetClassSessionPlans, saveClassSessionPlan, setClassStatus, substitute, transferMember, updateClass } from "../../actions";
 
 const NEXT: Record<string, string[]> = {
@@ -24,17 +25,20 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
   const sb = await createClient();
   const { data: c } = await sb.from("classes").select("*, levels(number, title, track), teacher_profiles(display_name)").eq("id", id).maybeSingle();
   if (!c) notFound();
-  const [{ data: members }, { data: sessions }, { data: teachers }, { data: siblings }, { data: product }, minutes, { data: plans }, { data: mods }, { count: wlCount }] = await Promise.all([
+  const [{ data: members }, { data: sessions }, { data: teachers }, { data: siblings }, { data: product }, minutes, { data: plans }, { data: mods }, { count: wlCount }, topics, { data: syl }] = await Promise.all([
     sb.from("class_members").select("id, user_id, status, enrolled_reason, hold_expires_at, profiles:user_id(full_name, email)").eq("class_id", id).order("joined_at"),
     sb.from("sessions").select("id, seq, start_at, status, substitute_for, teacher_profiles:teacher_id(display_name)").eq("class_id", id).order("start_at"),
     sb.from("teacher_profiles").select("user_id, display_name").eq("status", "active"),
     sb.from("classes").select("id, title").eq("level_id", c.level_id).neq("id", id).in("status", ["open", "confirmed", "running"]),
     c.price_product_id ? sb.from("products").select("price_idr").eq("id", c.price_product_id).maybeSingle() : Promise.resolve({ data: null }),
     settingNumbers(sb, "group_class.session_minutes", [60, 75, 90]),
-    sb.from("class_session_plans").select("seq, title, summary, objectives, body_md, class_session_plan_lessons(lesson_id, sort_order)").eq("class_id", id),
+    sb.from("class_session_plans").select("seq, title, summary, objectives, body_md, class_session_plan_lessons(lesson_id, sort_order), class_session_plan_topics(topic_id)").eq("class_id", id),
     sb.from("modules").select("title, sort_order, lessons(id, title, status, sort_order)").eq("level_id", c.level_id).order("sort_order"),
     sb.from("waitlist_entries").select("id", { count: "exact", head: true }).eq("class_id", id).in("status", ["waiting", "offered"]),
+    topicOptions(sb),
+    sb.rpc("rpc_class_syllabus_progress", { p_class: id }),
   ]);
+  const sylProg = ((syl ?? []) as { topics_planned: number; topics_done: number; next_titles: string[] }[])[0];
   const sessionCount = c.session_count ?? (sessions ?? []).filter((s) => s.status !== "cancelled").length;
   const held = (members ?? []).filter((m) => m.status === "held" && m.hold_expires_at && new Date(m.hold_expires_at).getTime() > nowMs()).length;
   const dates: Record<number, string> = {};
@@ -152,8 +156,11 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
           </ActionForm>
         </div>
         <p className="text-xs text-muted">Disalin dari rencana sesi {levelLabel(c.levels as { number: number; title: string; track: string })} saat kelas dibuat. Perubahan di sini hanya berlaku untuk kelas ini. Murid melihat judul & ringkasan semua sesi; isi materi terbuka menjelang sesi.</p>
-        <SessionPlanEditor count={sessionCount} action={saveClassSessionPlan} hidden={{ class_id: id }} dates={dates}
-          plans={(plans ?? []).map((p): SessionPlan => ({ ...p, lesson_ids: [...p.class_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id) }))}
+        {sylProg && sylProg.topics_planned > 0 && (
+          <p className="text-sm"><b>Cakupan silabus:</b> {sylProg.topics_done}/{sylProg.topics_planned} topik terlaksana{sylProg.next_titles.length ? ` · berikutnya: ${sylProg.next_titles.slice(0, 3).join(", ")}` : ""}</p>
+        )}
+        <SessionPlanEditor count={sessionCount} action={saveClassSessionPlan} hidden={{ class_id: id }} dates={dates} topics={topics}
+          plans={(plans ?? []).map((p): SessionPlan => ({ ...p, lesson_ids: [...p.class_session_plan_lessons].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.lesson_id), topic_ids: (p.class_session_plan_topics as { topic_id: string }[]).map((x) => x.topic_id) }))}
           lessons={(mods ?? []).flatMap((m) => [...(m.lessons as { id: string; title: string; status: string; sort_order: number }[])].sort((a, b) => a.sort_order - b.sort_order).map((l) => ({ id: l.id, title: l.title, module: m.title, status: l.status })))} />
       </Card>}
     </div>

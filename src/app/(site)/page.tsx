@@ -7,14 +7,18 @@ import { HeroQuiz } from "@/components/hero-quiz";
 import { Term } from "@/components/term";
 import { idr } from "@/lib/format";
 import { buttonClass } from "@/components/ui";
-import { IconCalendar, IconChat, IconLock, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
+import { IconCalendar, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
+import { getPublicSyllabus, SYLLABUS, type SyllabusPillar } from "@/lib/syllabus";
 
 const faqs = [
-  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Level 0 dimulai dari pengenalan huruf dan harakat. Kamu boleh setor bacaan secara privat, jadi tidak perlu membaca di depan orang lain sampai siap." },
+  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin dimulai dari mengenal huruf dan harakat, lalu makhraj, baru tajwid bab demi bab. Kamu boleh setor bacaan secara privat, jadi tidak perlu membaca di depan orang lain sampai siap." },
   { q: "Apakah pengajarnya sesama jenis?", a: "Ya. Untuk privat dan semua kelas remaja, pengajar sesama jenis secara default, sesuai kebijakan keamanan Nahwa." },
   { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan pelatihan mengajar sebelum menerima murid. Koreksinya diperiksa ulang secara berkala oleh pengajar senior (musyrif)." },
   { q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
   { q: "Kalau kelas kelompok tidak penuh?", a: "Bila kuota minimum tidak terpenuhi tiga hari sebelum mulai, kamu ditawari pindah kelas, jadwal ulang, atau refund penuh." },
+  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah & akhlak, fiqh ibadah, fiqh muamalah (dewasa), Qur'an-hadits tematik, kisah nabi, serta hafalan juz 30 dan doa harian. Materinya disesuaikan dengan usia." },
+  { q: "Apakah ada hafalan?", a: "Ada. Surat-surat juz 30, surat pilihan, dan doa harian dipelajari bertahap. Pengajar mendengarkan hafalanmu dan mencatat kemajuannya." },
+  { q: "Anak saya baru 3–6 tahun. Belajar apa?", a: "Mengenal huruf hijaiyah lewat lagu dan permainan, doa harian, adab, dan kisah nabi. Orang tua yang mengelola akun dan menerima catatan perkembangan." },
   { q: "Bayarnya pakai apa?", a: "QRIS, Virtual Account, atau e-wallet lewat payment gateway berizin." },
 ];
 
@@ -22,13 +26,13 @@ const proof = [
   [IconShield, "Materi ditinjau pengajar bersanad"],
   [IconUser, "Pengajar sesama jenis"],
   [IconLock, "Rekamanmu hanya untuk pengajar"],
-  [IconCalendar, "Kelas pagi, malam, akhir pekan"],
+  [IconMushaf, "Ngaji & dasar agama dalam satu tempat"],
 ] as const;
 
 const ways = [
   { icon: IconUsers, title: "Kelas kelompok", body: "5–10 teman seangkatan, satu pengajar, jadwal tetap.", facts: [["Durasi", "60–90 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
   { icon: IconUser, title: "Privat 1-on-1", body: "Berdua dengan pengajar pilihanmu, di slot yang pas dengan jadwalmu.", facts: [["Paket", "4, 8, atau 12 sesi"], ["Jadwal", "Fleksibel / tetap"]], href: "/program?format=privat", cta: "Lihat paket privat", price: "privat" as const },
-  { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Tahsin & PAI anak"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined },
+  { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Huruf hijaiyah, doa harian, kisah nabi"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined },
 ];
 
 /** Level tahsin berjenjang (0–4) untuk rekomendasi kuis — judul dari DB, bukan hardcode. */
@@ -95,6 +99,41 @@ async function Teachers() {
   );
 }
 
+/** Silabus dua pilar dari tabel syllabus_topics (cadangan statis saat streaming/gagal). */
+async function Materi() {
+  return <MateriGrid pillars={await getPublicSyllabus(await createClient())} />;
+}
+
+function MateriGrid({ pillars }: { pillars: SyllabusPillar[] }) {
+  return (
+    <div className="mt-8 grid gap-4 lg:grid-cols-2">
+      {pillars.map((p, i) => {
+        const Ico = i === 0 ? IconMushaf : Khatam;
+        return (
+          <div key={p.slug} className="flex flex-col rounded-3xl border border-line bg-surface p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Ico size={26} /></span>
+              <div><h3 className="text-2xl font-bold">{p.title}</h3><p className="text-muted">{p.tagline}</p></div>
+            </div>
+            <ol className="mt-5 grid gap-3">
+              {p.components.map((c, n) => (
+                <li key={c.title} className="rounded-2xl bg-bg p-4">
+                  <p className="font-bold"><span className="mr-2 text-brand">{n + 1}.</span>{c.title}</p>
+                  <p className="mt-0.5 text-sm text-muted">{c.summary}</p>
+                  <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                    {c.topics.map((t) => <span key={t} className="rounded-full bg-sand/70 px-2 py-0.5">{t}</span>)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <Link href={`/program?program=${p.slug}`} className={buttonClass("secondary", "mt-6 self-start")}>Lihat kelas {p.title} →</Link>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -103,12 +142,12 @@ export default function Home() {
         <div className="khatam pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 pb-12 pt-8 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-16">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-cta" aria-hidden />Platform belajar ngaji online</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-cta" aria-hidden />Platform belajar ngaji & agama Islam online</p>
             <h1 className="mt-4 text-[2.2rem] font-extrabold leading-[1.05] min-[400px]:text-[2.6rem] sm:text-6xl">
               Belajar ngaji dari nol, <span className="text-cta">tanpa malu.</span>
             </h1>
             <p className="mt-4 max-w-xl text-lg opacity-85 sm:mt-5 sm:text-xl">
-              Rekam bacaanmu dari ponsel, pengajar menandai yang perlu diperbaiki tepat di detiknya. Jawab 3 pertanyaan untuk tahu dari mana kamu mulai.
+              Mulai dari huruf hijaiyah sampai tajwid, lalu lengkapi dengan akidah, fiqh ibadah, dan doa harian. Jawab 3 pertanyaan untuk tahu dari mana bacaanmu mulai.
             </p>
             <ul className="mt-5 hidden flex-wrap gap-x-5 gap-y-2 text-sm font-semibold opacity-85 sm:flex">
               <li className="flex items-center gap-1.5"><IconUser size={18} className="text-cta" />Pengajar sesama jenis</li>
@@ -129,10 +168,19 @@ export default function Home() {
         </ul>
       </section>
 
+      {/* Apa yang dipelajari — dua pilar silabus mengajar (lib/syllabus.ts) */}
+      <section id="materi" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-12 sm:py-16">
+        <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
+          <h2 className="text-3xl font-bold sm:text-4xl">Yang kamu pelajari</h2>
+          <p className="text-lg text-muted">Dua jalur yang saling melengkapi: <Term k="tahsin">tahsin</Term> agar bacaan Al-Qur&apos;an benar, dan Agama Islam agar paham apa yang diyakini dan diamalkan. Kedalaman materi menyesuaikan usia — anak, remaja, atau dewasa.</p>
+        </div>
+        <Suspense fallback={<MateriGrid pillars={SYLLABUS} />}><Materi /></Suspense>
+      </section>
+
       <section id="cara-kerja" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-12 sm:py-16">
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
           <h2 className="text-3xl font-bold sm:text-4xl">Satu siklus belajar di Nahwa</h2>
-          <p className="text-lg text-muted">Cara belajar Al-Qur&apos;an sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Begini rasanya di Nahwa — dari hari pertama sampai naik level.</p>
+          <p className="text-lg text-muted">Bacaan dan hafalan Al-Qur&apos;an dipelajari dengan cara yang sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Begini rasanya di Nahwa — dari hari pertama sampai naik level.</p>
         </div>
         <div className="mt-8"><CycleStory /></div>
       </section>
@@ -175,13 +223,13 @@ export default function Home() {
           <div>
             <Khatam size={48} className="text-cta" />
             <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Untuk orang tua: anak belajar, Anda tetap tenang</h2>
-            <p className="mt-3 text-lg opacity-80">Akun remaja dibuat bersama wali; anak 3–6 tahun cukup profil yang Anda kelola. Semua komunikasi pengajar terjadi di dalam platform dan tercatat.</p>
+            <p className="mt-3 text-lg opacity-80">Dari huruf hijaiyah, doa harian, sampai adab sehari-hari — Anda bisa melihat apa yang dipelajari anak tiap sesi. Akun remaja dibuat bersama wali; anak 3–6 tahun cukup profil yang Anda kelola. Semua komunikasi pengajar terjadi di dalam platform dan tercatat.</p>
             <Link href="/daftar?sebagai=wali" className={buttonClass("cta", "mt-6 min-h-12 px-6")}>Daftar sebagai orang tua →</Link>
           </div>
           <ul className="grid gap-3 self-center">
             {[
               [IconShield, "Persetujuan Anda dulu", "Akun remaja tidak bisa belajar, membayar, atau merekam sebelum Anda menyetujui."],
-              [IconCalendar, "Ringkasan tiap minggu", "Jadwal, kehadiran, nilai sesi, dan catatan pengajar dikirim ke email atau WhatsApp."],
+              [IconCalendar, "Ringkasan tiap minggu", "Jadwal, kehadiran, materi yang dibahas, nilai sesi, dan catatan pengajar dikirim ke email atau WhatsApp."],
               [IconChat, "Tanpa kontak di luar platform", "Pengajar dilarang meminta nomor pribadi atau media sosial anak. Ada saluran lapor langsung ke tim Nahwa."],
             ].map(([I, title, body]) => {
               const Ico = I as typeof IconShield;

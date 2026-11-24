@@ -81,12 +81,16 @@ export async function saveClassSessionPlan(_: ActionState, fd: FormData): Promis
   await requireRole("admin");
   const sb = await createClient();
   const id = String(fd.get("class_id"));
-  const { error } = await sb.rpc("rpc_save_class_session_plan", {
+  const { data: planId, error } = await sb.rpc("rpc_save_class_session_plan", {
     p_class: id, p_seq: Number(fd.get("seq")), p_title: String(fd.get("title") ?? "").trim(),
     p_summary: String(fd.get("summary") ?? "").trim() || null, p_objectives: String(fd.get("objectives") ?? "").trim() || null,
     p_body: String(fd.get("body") ?? "") || null, p_lessons: fd.getAll("lesson_ids").map(String),
   });
   if (error) return { error: friendlyError(error) };
+  if (planId && fd.has("topics_present")) {
+    const { error: tErr } = await sb.rpc("rpc_set_plan_topics", { p_scope: "class", p_plan: planId, p_topics: fd.getAll("topic_ids").map(String) });
+    if (tErr) return { error: friendlyError(tErr) };
+  }
   revalidatePath(`/admin/kelas/${id}`);
   return ok(`Materi sesi ${fd.get("seq")} disimpan untuk kelas ini.`);
 }

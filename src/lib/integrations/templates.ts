@@ -53,6 +53,22 @@ export function render(template: string, p: Record<string, unknown>, rawName: st
       return { subject: "[OPS] Pembayaran masuk tetapi kelas penuh", html: wrap(`<p>Order ${esc(p.order_id)} perlu ditangani (pindah kelas atau refund).</p>`) };
     case "safeguarding_new":
       return { subject: "[SAFEGUARDING] Laporan baru", html: wrap(`<p>Ada laporan safeguarding baru yang perlu ditangani dalam 48 jam.</p>${button("/privasi/admin", "Buka antrian")}`) };
+    case "guardian_weekly": {
+      // Ringkasan mingguan orang tua (svc_enqueue_guardian_weekly): sesi, topik yang dibahas, hafalan
+      const topics = Array.isArray(p.topics) ? (p.topics as string[]) : [];
+      const totals = (p.memorization_totals ?? {}) as Record<string, { total: number; lancar: number }>;
+      const memo = Object.entries({ doa: "doa harian", juz30: "surat juz 30", pilihan: "surat pilihan" })
+        .filter(([k]) => totals[k]?.total).map(([k, l]) => `${totals[k].lancar}/${totals[k].total} ${l}`).join(", ");
+      return {
+        subject: `Ringkasan belajar ${String(p.child_name ?? "anak")} minggu ini`,
+        html: wrap(`<p>Assalamu&#39;alaikum ${name},</p>
+          <p>Minggu ini ${esc(p.child_name)} mengikuti <b>${esc(p.attended)}</b> dari ${esc(p.sessions)} sesi.</p>
+          ${topics.length ? `<p>Materi yang dibahas: ${topics.map(esc).join(", ")}.</p>` : ""}
+          ${Number(p.memorization_up) > 0 ? `<p>${esc(p.memorization_up)} hafalan naik status minggu ini.</p>` : ""}
+          ${memo ? `<p>Hafalan lancar: ${esc(memo)}.</p>` : ""}
+          ${button(`/wali/anak/${esc(p.child_id)}`, "Lihat detail")}`),
+      };
+    }
     default:
       return null;
   }

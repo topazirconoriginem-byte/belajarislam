@@ -6,6 +6,8 @@
 **Status:** Draft for product, engineering, curriculum & compliance alignment
 **Supersedes:** PRD v1.0 (16 November 2026)
 
+> **Catatan 25 Nov 2026 — sebagian tidak berlaku.** Sejak migrasi 0017–0025 platform juga melayani anak 3–6 tahun (profil dikelola orang tua), program Pendidikan Agama Islam berjenjang, pelacak hafalan (juz 30, surat pilihan, doa harian), paket keluarga/instansi, dan setoran per program. Lihat `docs/PLAN_Silabus_Mengajar.md` dan `CLAUDE.md` sampai PRD v3 terbit.
+
 > Nama "Nahwa Institute" adalah nama kerja. Brand final tetap menjadi keputusan terbuka (lihat §21).
 
 > **Pembaruan 23 Nov 2026:** brand di produk memakai **"Nahwa — platform belajar ngaji online"**, bukan lembaga (belum berbadan hukum). Istilah kelembagaan di PRD ini (Dewan Pembina, lembaga, syahadah, sertifikasi) dipetakan di UI menjadi: peninjau akhir / tim peninjau materi, tim Nahwa, sertifikat penyelesaian level, lolos seleksi bacaan & pelatihan mengajar.

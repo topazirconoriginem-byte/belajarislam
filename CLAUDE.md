@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Nahwa — LMS belajar Al-Qur'an (tahsin/tajwid) untuk remaja 13–17 & dewasa, sesuai `PRD_Nahwa_Institute_LMS_v2.md` (referensi requirement: ID seperti `FR-STR-07`, `§8.3`, dan Acceptance Criteria §18 dirujuk di komentar kode). UI, pesan error, dan komentar berbahasa Indonesia.
+Nahwa — LMS belajar Al-Qur'an & dasar agama Islam. Segmen: **anak 3–6** (tanpa login, profil dikelola orang tua), **remaja 13–17** (akun bersama wali), **dewasa 18+**. Program: **Tahsin** (huruf → harakat → makhraj & sifat → tajwid per bab) dan **Pendidikan Agama Islam/PAI** (akidah-akhlak, fiqh ibadah & muamalah, hafalan & doa harian, Qur'an-hadits tematik, kisah nabi & sejarah). Format: kelas kelompok, privat 1-1, privat keluarga, kelas instansi (kode gabung). UI, pesan error, dan komentar berbahasa Indonesia.
+
+Referensi: `PRD_Nahwa_Institute_LMS_v2.md` (ID seperti `FR-STR-07`, `§8.3`, AC §18 dirujuk di komentar kode) — **sebagian sudah tidak berlaku** (PRD v2 masih "remaja & dewasa saja, tahfidz menyusul"); keputusan terbaru ada di `docs/` (mis. `docs/PLAN_Silabus_Mengajar.md`) sampai PRD v3 terbit.
 
 **Posisi brand (copy):** Nahwa adalah *platform belajar ngaji online*, **bukan lembaga** (belum berbadan hukum). Di teks yang terlihat pengguna jangan pakai "Institute", "lembaga", "yayasan", "Dewan Pembina/dewan ulama", "tersertifikasi/terakreditasi", atau "syahadah". Pakai: "Nahwa", "tim Nahwa", "peninjau akhir / tim peninjau materi", "lolos seleksi bacaan & pelatihan mengajar", "sertifikat penyelesaian level". Klaim mutu harus faktual & berbasis proses. UI action-driven: tiap dashboard dibuka dengan `PrimaryAction` (satu aksi utama, tombol kuning `cta`) lalu `ActionList`, dalam `DashboardGrid` (kolom utama + rail) dari `src/components/primary-action.tsx`.
 
@@ -38,6 +40,11 @@ Lihat `AGENTS.md`: versi ini berbeda dari data latih. Rujuk `node_modules/next/d
 - Kebijakan yang bisa diubah admin ada di tabel `policy_settings`, dibaca SQL via `public.setting(key)`.
 
 Konsep model yang tidak terlihat dari satu file:
+- **Silabus** (`syllabus_topics`, 0022): pohon pilar → komponen → subkomponen → topik, lintas level. Topik ditautkan ke rencana sesi level (`level_session_plan_topics`), disalin ke kelas (`class_session_plan_topics`), dan ke materi (`lesson_topics`). Cakupan: `rpc_syllabus_coverage`, `rpc_class_syllabus_progress`. Halaman publik membaca silabus dari DB (`src/lib/syllabus.ts`, cadangan statis).
+- **Kompetensi multi-domain** (0023): `competencies.domain` (tilawah/hafalan/pemahaman/praktik/adab) + `parent_id` (bab tajwid `tj_*` di bawah `tajwid`; skor induk = **min** sub yang dinilai). Sumber skor rubrik: setoran, ujian, **live** (`rpc_score_live`), **kuis** (trigger → domain pemahaman). Adab tidak boleh jadi syarat lulus kelas anak.
+- **Hafalan** (0024): `memorization_items` (juz 30, surat pilihan, doa — doa wajib bersumber, `text_reviewed_at` = sudah ditinjau) × `memorization_progress` (belum/proses/lancar/mutqin) + `memorization_log`. Peserta/orang tua hanya "proses"; lancar/mutqin oleh pengajar (`rpc_set_memorization_status`) atau otomatis saat setoran tertaut item Diterima.
+- **Setoran per program**: `programs.recitation_enabled` (null = ikut `feature.recitation`) → `recitation_enabled_for(class)` / `recitation_available_for(user)`; jangan cek `feature.recitation` langsung di UI.
+- PAI berjenjang: anak level 1–4, dewasa 11–15 (kurikulum standar tampil dengan judul). Remaja boleh memakai kurikulum standar dewasa (`curriculum.minor_follows_adult`). Ringkasan mingguan orang tua: `svc_enqueue_guardian_weekly` (dari cron housekeeping, hari = `report.guardian_weekly_dow`).
 - `profiles` 1:1 dengan `auth.users`. Peran di `user_roles` (`super_admin` otomatis lolos cek `admin`).
 - **Privat dimodelkan sebagai `classes` berformat `private` (kapasitas 1)**, sehingga sesi, setoran, presensi, honor memakai jalur yang sama dengan kelas kelompok. Booking privat membuat `sessions` + `bookings` + mutasi `credit_ledger`.
 - `credit_ledger`: baris grant (`grant_id` null, punya `expires_at`) dan konsumsi/pengembalian yang merujuk grant (FIFO kedaluwarsa terdekat).

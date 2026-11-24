@@ -7,7 +7,7 @@ import { ProgressPanel, type Progress } from "@/components/progress";
 import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, label, levelLabel, nowMs } from "@/lib/format";
 import { SessionTimeline, sessionPhases, type OutlineRow } from "@/components/session-timeline";
-import { competencyDescriptions, settingBool } from "@/lib/settings";
+import { competencyDescriptions } from "@/lib/settings";
 
 const TABS = ["sesi", "materi", "setoran", "progres"] as const;
 
@@ -44,7 +44,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
   const done = new Set((lp ?? []).filter((x) => x.completed_at).map((x) => x.lesson_id));
   const lvl = c.levels as unknown as { number: number; title: string; track: string };
   // Setoran nonaktif → hanya tugas ujian level yang tampil; tab setoran hilang bila tidak ada
-  const recitationOn = await settingBool(sb, "feature.recitation", false);
+  const recitationOn = !!(await sb.rpc("recitation_enabled_for", { p_class: id })).data;
   const tasks = (asg ?? []).filter((a) => recitationOn || a.is_exam);
   const todo = tasks.filter((a) => { const st = subs?.find((x) => x.assignment_id === a.id)?.status; return !st || st === "needs_redo"; }).length;
   const showSetoran = recitationOn || tasks.length > 0;

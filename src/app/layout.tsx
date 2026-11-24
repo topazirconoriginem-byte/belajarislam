@@ -7,9 +7,9 @@ const alegreyaSans = Alegreya_Sans({ subsets: ["latin"], variable: "--font-alegr
 const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh", display: "swap", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Nahwa — Platform belajar ngaji online", template: "%s · Nahwa" },
+  title: { default: "Nahwa — Belajar ngaji & agama Islam online", template: "%s · Nahwa" },
   description:
-    "Belajar membaca Al-Qur'an, tahsin, dan tajwid untuk remaja & dewasa. Setor bacaan, dikoreksi pengajar yang lolos seleksi bacaan, kemajuan terukur.",
+    "Belajar membaca Al-Qur'an (tahsin & tajwid) dan dasar agama Islam — akidah, fiqh ibadah, doa harian, hafalan juz 30 — untuk anak, remaja, dan dewasa. Dikoreksi pengajar yang lolos seleksi bacaan.",
   manifest: "/manifest.webmanifest",
 };
 

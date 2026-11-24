@@ -79,6 +79,13 @@ export async function assignExam(_: ActionState, fd: FormData): Promise<ActionSt
   return rpc("rpc_assign_level_exam", { p_class: String(fd.get("class_id")), p_learners: learners, p_due: new Date(String(fd.get("due_at"))).toISOString(), p_instructions: String(fd.get("instructions") ?? "") }, `/pengajar/kelas/${fd.get("class_id")}`);
 }
 
+/** Penilaian kompetensi langsung di sesi (tanpa rekaman): praktik, hafalan, pemahaman, atau bab tajwid. */
+export async function scoreLive(_: ActionState, fd: FormData): Promise<ActionState> {
+  const scores = Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith("c:") && String(v)).map(([k, v]) => [k.slice(2), Number(v)]));
+  if (!Object.keys(scores).length) return { error: "Isi minimal satu skor" };
+  return rpc("rpc_score_live", { p_session: String(fd.get("session_id")), p_learner: String(fd.get("learner_id")), p_scores: scores }, `/pengajar/kelas/${fd.get("class_id")}`);
+}
+
 export async function addTeacherNote(_: ActionState, fd: FormData): Promise<ActionState> {
   const v = await requireRole("teacher");
   const sb = await createClient();

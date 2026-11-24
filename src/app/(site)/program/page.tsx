@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, inputClass, buttonClass } from "@/components/ui";
 import { AUDIENCE_LABEL, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
+import { getPublicSyllabus, syllabusFor } from "@/lib/syllabus";
 
 export const metadata: Metadata = { title: "Program & Kelas" };
 
@@ -22,6 +23,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   const sp = await searchParams;
   const f = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const sb = await createClient();
+  const syllabus = await getPublicSyllabus(sb);
   const [{ data: programs }, { data: levels }, { data: classes }, { data: privat }] = await Promise.all([
     sb.from("programs").select("id, slug, title, summary").eq("status", "published").order("sort_order"),
     sb.from("levels").select("id, number, title, focus, track, segment, program_id").eq("status", "published").order("number"),
@@ -90,13 +92,26 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Program & Kelas</h1>
-      <p className="mt-2 max-w-2xl text-muted">Kelas standar dengan kurikulum & jadwal yang sudah disiapkan — pilih program dan usia, lalu daftar. Anak usia 3–6 tahun didaftarkan oleh orang tua.</p>
+      <p className="mt-2 max-w-2xl text-muted">Dua program yang saling melengkapi: Tahsin untuk bacaan Al-Qur&apos;an, Agama Islam untuk akidah, ibadah, hafalan, dan adab. Pilih program dan usia, lalu daftar. Anak usia 3–6 tahun didaftarkan oleh orang tua.</p>
 
       <section className="mt-6 grid gap-4 md:grid-cols-2">
         {programs?.map((p) => (
           <Card key={p.id} className={prog?.id === p.id ? "border-brand" : ""}>
             <h2 className="text-lg font-bold">{p.title}</h2>
             {p.summary && <p className="mt-1 text-sm text-muted">{p.summary}</p>}
+            {syllabusFor(p.slug, syllabus) && (
+              <details className="group mt-3 rounded-xl bg-bg px-3 py-2 text-sm">
+                <summary className="cursor-pointer list-none font-semibold text-brand [&::-webkit-details-marker]:hidden">
+                  Materi yang dipelajari ({syllabusFor(p.slug, syllabus)!.components.length} bagian) <span className="inline-block transition-transform group-open:rotate-90" aria-hidden>›</span>
+                </summary>
+                <ul className="mt-2 space-y-1.5">
+                  {syllabusFor(p.slug, syllabus)!.components.map((c) => (
+                    <li key={c.title}><span className="font-semibold">{c.title}</span> <span className="text-muted">— {c.topics.join(", ")}</span></li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted">Kedalaman materi menyesuaikan usia kelas.</p>
+              </details>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               {SEGMENTS.filter((s) => countBy(p.id, s) > 0).map((s) => (
                 <Link key={s} href={qs({ program: p.slug, segmen: s })} className={buttonClass(prog?.id === p.id && f("segmen") === s ? "primary" : "secondary")}>

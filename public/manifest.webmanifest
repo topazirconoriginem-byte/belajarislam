@@ -1,7 +1,7 @@
 {
-  "name": "Nahwa — Platform belajar ngaji online",
+  "name": "Nahwa — Belajar ngaji & agama Islam online",
   "short_name": "Nahwa",
-  "description": "Belajar ngaji online dari nol, tanpa malu.",
+  "description": "Belajar ngaji dan dasar agama Islam online, dari nol, tanpa malu.",
   "start_url": "/belajar",
   "display": "standalone",
   "background_color": "#f6f7ec",

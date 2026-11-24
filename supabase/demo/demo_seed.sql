@@ -351,7 +351,7 @@ select * from (values
    '[{"weekday":3,"time":"20:00","minutes":90}]'::jsonb, current_date + 4, 'confirmed'),
   ('dc000000-0000-4000-8000-000000000012'::uuid, 'Tahsin Dewasa — Senin Pagi Akhwat', '00000000-0000-4000-8000-000000000001'::uuid, 11, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 450000,
    '[{"weekday":1,"time":"09:00","minutes":90}]'::jsonb, current_date + 14, 'open'),
-  ('dc000000-0000-4000-8000-000000000013'::uuid, 'PAI Dewasa — Kamis Malam Akhwat', '00000000-0000-4000-8000-000000000002'::uuid, 2, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 400000,
+  ('dc000000-0000-4000-8000-000000000013'::uuid, 'PAI Dewasa — Kamis Malam Akhwat', '00000000-0000-4000-8000-000000000002'::uuid, 11, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 400000,
    '[{"weekday":4,"time":"19:30","minutes":90}]'::jsonb, current_date - 25, 'running')
 ) as t(id, title, program_id, lvl, segment, grp, teacher_email, capacity, min_quota, price, schedule, starts_on, status);
 
@@ -505,3 +505,20 @@ select k.code, k.title, k.status, k.starts_on, k.ends_on, k.session_count,
        (select count(*) from public.class_members m where m.class_id = k.id and m.status = 'active') peserta,
        (select count(*) from public.class_session_plans p where p.class_id = k.id) materi
   from public.classes k where k.id::text like 'dc000000-%' order by k.starts_on;
+
+-- Hafalan demo (PLAN Silabus Fase 3): anak-anak demo & peserta@ — beberapa doa lancar, beberapa sedang dihafal
+insert into public.memorization_progress (user_id, item_id, status, verified_by, verified_at, updated_at)
+select u.id, i.id, x.status,
+       case when x.status in ('lancar', 'mutqin') then (select id from public.profiles where email = 'ustadzah@nahwa.test') end,
+       case when x.status in ('lancar', 'mutqin') then now() - interval '3 days' end, now() - interval '3 days'
+  from (values ('dua.makan', 'lancar'), ('dua.selesai_makan', 'lancar'), ('dua.tidur', 'proses'), ('surah.114', 'lancar'), ('surah.113', 'proses')) as x(code, status)
+  join public.memorization_items i on i.code = x.code
+  cross join (select id from public.profiles
+               where id::text like 'd1000000-0000-4000-8000-%' or email = 'peserta@nahwa.test') u
+on conflict (user_id, item_id) do nothing;
+
+insert into public.memorization_log (user_id, item_id, from_status, to_status, changed_by, changed_at)
+select mp.user_id, mp.item_id, 'proses', mp.status, mp.verified_by, now() - interval '3 days'
+  from public.memorization_progress mp
+ where mp.status = 'lancar' and (mp.user_id::text like 'd1000000-0000-4000-8000-%')
+   and not exists (select 1 from public.memorization_log g where g.user_id = mp.user_id and g.item_id = mp.item_id);

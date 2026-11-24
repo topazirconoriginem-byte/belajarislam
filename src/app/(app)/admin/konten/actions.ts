@@ -28,6 +28,7 @@ export async function saveProgram(_: ActionState, fd: FormData): Promise<ActionS
   const row = {
     title: str(fd, "title"), slug: str(fd, "slug").toLowerCase(), summary: opt(fd, "summary"), description: opt(fd, "description"),
     sort_order: Number(fd.get("sort_order") ?? 0),
+    recitation_enabled: str(fd, "recitation_enabled") === "" ? null : str(fd, "recitation_enabled") === "true",
   };
   if (!/^[a-z0-9-]+$/.test(row.slug)) return { error: "Slug hanya huruf kecil, angka, dan tanda minus" };
   const res = id ? await sb.from("programs").update(row).eq("id", id).select("id").single() : await sb.from("programs").insert(row).select("id").single();
@@ -61,11 +62,15 @@ export async function saveLevel(_: ActionState, fd: FormData): Promise<ActionSta
 export async function saveLevelSessionPlan(_: ActionState, fd: FormData): Promise<ActionState> {
   await author();
   const sb = await createClient();
-  const { error } = await sb.rpc("rpc_save_level_session_plan", {
+  const { data: planId, error } = await sb.rpc("rpc_save_level_session_plan", {
     p_level: str(fd, "level_id"), p_seq: Number(fd.get("seq")), p_title: str(fd, "title"), p_summary: opt(fd, "summary"),
     p_objectives: opt(fd, "objectives"), p_body: opt(fd, "body"), p_lessons: fd.getAll("lesson_ids").map(String),
   });
   if (error) return { error: friendlyError(error) };
+  if (planId && fd.has("topics_present")) {
+    const { error: tErr } = await sb.rpc("rpc_set_plan_topics", { p_scope: "level", p_plan: planId, p_topics: fd.getAll("topic_ids").map(String) });
+    if (tErr) return { error: friendlyError(tErr) };
+  }
   revalidatePath("/admin/konten");
   return ok(str(fd, "title") ? `Sesi ${fd.get("seq")} disimpan. Kelas baru di level ini memakai rencana ini.` : `Sesi ${fd.get("seq")} dihapus dari template.`);
 }
@@ -214,4 +219,52 @@ export async function deleteTemplate(_: ActionState, fd: FormData): Promise<Acti
   if (error) return { error: friendlyError(error) };
   if (!data?.length) return { error: "Template bawaan tidak dapat dihapus" };
   return done("RUBRIC_TEMPLATE_DELETED", "rubric_templates", str(fd, "id"), {}, "Template dihapus.");
+}
+
+// ---------------------------------------------------------------------------
+// Silabus (syllabus_topics) — tim kurikulum
+// ---------------------------------------------------------------------------
+export async function saveTopic(_: ActionState, fd: FormData): Promise<ActionState> {
+  await author();
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const depth = Object.fromEntries(["child", "minor", "adult"].map((k) => [k, str(fd, `depth:${k}`)]).filter(([, v]) => v));
+  const row: Record<string, unknown> = {
+    title: str(fd, "title"), sort_order: Number(fd.get("sort_order") ?? 0),
+    segments: fd.getAll("segments").map(String).filter((x) => ["child", "minor", "adult"].includes(x)),
+  };
+  if (fd.has("depth:child")) row.depth_note = depth;
+  if (id) row.active = fd.get("active") === "on";
+  else {
+    const parentId = str(fd, "parent_id");
+    const slug = str(fd, "slug").toLowerCase();
+    if (!/^[a-z0-9_]+$/.test(slug)) return { error: "Kode hanya huruf kecil, angka, dan garis bawah" };
+    const { data: parent } = await sb.from("syllabus_topics").select("code").eq("id", parentId).single();
+    if (!parent) return { error: "Induk tidak ditemukan" };
+    const type = str(fd, "node_type");
+    Object.assign(row, { parent_id: parentId, code: `${parent.code}.${slug}`, node_type: ["component", "subcomponent", "topic"].includes(type) ? type : "topic" });
+  }
+  const res = id ? await sb.from("syllabus_topics").update(row).eq("id", id).select("id").single() : await sb.from("syllabus_topics").insert(row).select("id").single();
+  if (res.error) return { error: friendlyError(res.error) };
+  revalidatePath("/");
+  return done(id ? "SYLLABUS_TOPIC_UPDATED" : "SYLLABUS_TOPIC_CREATED", "syllabus_topics", res.data.id, { title: row.title }, id ? "Topik disimpan." : "Topik ditambahkan.");
+}
+
+export async function deleteTopic(_: ActionState, fd: FormData): Promise<ActionState> {
+  await author();
+  const sb = await createClient();
+  const { data, error } = await sb.from("syllabus_topics").delete().eq("id", str(fd, "id")).select("id");
+  if (error) return { error: friendlyError(error) };
+  if (!data?.length) return { error: "Topik tidak ditemukan" };
+  return done("SYLLABUS_TOPIC_DELETED", "syllabus_topics", str(fd, "id"), {}, "Topik dihapus.");
+}
+
+/** Peninjau akhir menandai teks & sumber doa hafalan sudah diperiksa (label "menunggu tinjauan" hilang). */
+export async function reviewMemoText(_: ActionState, fd: FormData): Promise<ActionState> {
+  const v = await requireRole("content_reviewer");
+  const sb = await createClient();
+  const id = str(fd, "id");
+  const { error } = await sb.from("memorization_items").update({ text_reviewed_by: v.userId, text_reviewed_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  return done("MEMORIZATION_TEXT_REVIEWED", "memorization_items", id, {}, "Teks ditandai sudah ditinjau.");
 }

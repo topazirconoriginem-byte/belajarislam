@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { IconLock, IconMushaf, IconUser, Logo } from "@/components/icons";
 
 const points = [
-  [IconMushaf, "Mulai dari tes penempatan", "±10 menit, langsung tahu level yang pas."],
+  [IconMushaf, "Tahsin & Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, hafalan, dan doa harian."],
   [IconUser, "Pengajar sesama jenis", "Privat atau kelompok kecil maks. 10 orang."],
   [IconLock, "Rekamanmu privat", "Hanya didengar pengajarmu, bukan teman sekelas."],
 ] as const;
@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="khatam pointer-events-none absolute inset-0 opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black)]" aria-hidden />
         <Link href="/" className="relative" aria-label="Nahwa, beranda"><Logo size={40} tagline tone="light" /></Link>
         <div className="relative my-auto max-w-md">
-          <h2 className="text-4xl font-extrabold leading-tight">Belajar ngaji online, dari nol, tanpa malu.</h2>
+          <h2 className="text-4xl font-extrabold leading-tight">Belajar ngaji & dasar agama, dari nol, tanpa malu.</h2>
           <ul className="mt-8 space-y-4">
             {points.map(([I, t, b]) => (
               <li key={t} className="flex gap-3">
