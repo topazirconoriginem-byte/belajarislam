@@ -64,6 +64,9 @@ export async function signInWithGoogle(fd: FormData) {
   const raw = String(fd.get("next") ?? "");
   // Hanya path internal (cegah open redirect); default onboarding — yang langsung meneruskan pengguna lama ke berandanya
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/onboarding";
+  // signInWithOAuth hanya menyusun URL; bila provider nonaktif, Supabase membalas JSON mentah 400.
+  // Cek dulu agar pengguna mendapat pesan ramah.
+  if (!(await googleEnabled())) redirect("/masuk?err=google");
   const { data, error } = await sb.auth.signInWithOAuth({
     provider: "google",
     options: {
@@ -76,6 +79,20 @@ export async function signInWithGoogle(fd: FormData) {
     redirect("/masuk?err=google");
   }
   redirect(data.url);
+}
+
+async function googleEnabled(): Promise<boolean> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return true;
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key }, signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return true; // jangan blokir bila pengecekan sendiri gagal
+    const s = (await res.json()) as { external?: Record<string, boolean> };
+    return s.external?.google !== false;
+  } catch {
+    return true;
+  }
 }
 
 export async function signOut() {
