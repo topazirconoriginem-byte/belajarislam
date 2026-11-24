@@ -11,6 +11,12 @@ export async function GET(request: Request) {
     const sb = await createClient();
     const { error } = await sb.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    console.error("[auth] exchangeCodeForSession gagal:", error.message);
+  }
+  // Penyedia OAuth mengembalikan ?error=… (mis. pengguna membatalkan di layar Google)
+  if (url.searchParams.get("error")) {
+    console.error("[auth] OAuth error:", url.searchParams.get("error"), url.searchParams.get("error_description"));
+    return NextResponse.redirect(new URL("/masuk?err=google", url.origin));
   }
   return NextResponse.redirect(new URL("/masuk?err=link", url.origin));
 }

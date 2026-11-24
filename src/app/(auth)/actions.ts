@@ -61,12 +61,20 @@ export async function signIn(_: ActionState, fd: FormData): Promise<ActionState>
 
 export async function signInWithGoogle(fd: FormData) {
   const sb = await createClient();
-  const next = String(fd.get("next") ?? "/onboarding");
+  const raw = String(fd.get("next") ?? "");
+  // Hanya path internal (cegah open redirect); default onboarding — yang langsung meneruskan pengguna lama ke berandanya
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/onboarding";
   const { data, error } = await sb.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${env.siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: {
+      redirectTo: `${env.siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      queryParams: { prompt: "select_account" },
+    },
   });
-  if (error || !data.url) redirect("/masuk?err=google");
+  if (error || !data.url) {
+    console.error("[auth] Google OAuth gagal:", error?.message);
+    redirect("/masuk?err=google");
+  }
   redirect(data.url);
 }
 

@@ -6,7 +6,8 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, inputClass } from "@/components/ui";
 import { acknowledgePrivacyAfterSignup, completeOnboarding } from "../actions";
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
+  const asGuardian = (await searchParams).sebagai === "wali";
   const v = await getViewer();
   if (!v) redirect("/masuk");
   const complete = !!v.profile.birth_year_month && !!v.profile.learning_group;
@@ -46,7 +47,7 @@ export default async function OnboardingPage() {
             <option value="Asia/Kuala_Lumpur">Malaysia/Singapura</option><option value="Asia/Riyadh">Arab Saudi</option><option value="Europe/London">Eropa (London)</option>
           </select>
         </Field>
-        <label className="flex gap-2 text-sm"><input type="checkbox" name="as_guardian" className="mt-1" /> Saya mendaftar sebagai orang tua/wali untuk remaja</label>
+        <label className="flex gap-2 text-sm"><input type="checkbox" name="as_guardian" defaultChecked={asGuardian} className="mt-1" /> Saya mendaftar sebagai orang tua/wali untuk remaja</label>
         <label className="flex gap-2 text-sm"><input type="checkbox" name="privacy" required className="mt-1" />
           <span>Saya telah membaca <Link href="/kebijakan/privasi" className="underline">Pemberitahuan Privasi</Link> dan menyetujui <Link href="/kebijakan/syarat" className="underline">S&K</Link>.</span>
         </label>

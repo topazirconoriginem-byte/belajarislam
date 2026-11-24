@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Field, inputClass, Notice, buttonClass } from "@/components/ui";
-import { signIn, signInWithGoogle } from "../actions";
+import { Field, inputClass, Notice } from "@/components/ui";
+import { GoogleButton } from "@/components/google-button";
+import { signIn } from "../actions";
 
 export const metadata: Metadata = { title: "Masuk" };
 
@@ -12,11 +13,12 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Masuk</h1>
-      {sp.err && <Notice tone="danger">Tautan tidak valid atau kedaluwarsa. Silakan coba lagi.</Notice>}
-      <form action={signInWithGoogle}>
-        <input type="hidden" name="next" value={next || "/onboarding"} />
-        <button className={buttonClass("secondary", "w-full")}>Masuk dengan Google</button>
-      </form>
+      {sp.err === "google" ? (
+        <Notice tone="danger">Masuk dengan Google sedang tidak dapat digunakan. Silakan masuk dengan email & kata sandi, atau coba lagi nanti.</Notice>
+      ) : sp.err ? (
+        <Notice tone="danger">Tautan tidak valid atau kedaluwarsa. Silakan coba lagi.</Notice>
+      ) : null}
+      <GoogleButton label="Masuk dengan Google" next={next || "/onboarding"} />
       <div className="text-center text-xs text-muted">atau</div>
       <ActionForm action={signIn}>
         <input type="hidden" name="next" value={next} />

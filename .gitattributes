@@ -1,0 +1,6 @@
+# Paksa LF: migrasi SQL memakai pencocokan teks multi-baris (pg_get_functiondef + replace)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
