@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type WaveSurfer from "wavesurfer.js";
 import { Card } from "./ui";
+import { IconPause, IconPlay } from "./icons";
 
 export type Annotation = { id?: string; timestamp_ms: number; comment: string | null; audioSrc?: string | null };
 
@@ -47,19 +48,19 @@ export function AnnotatedPlayer({ src, annotations, onAddAt }: { src: string; an
             <div ref={box} aria-label="Gelombang suara rekaman" />
             {duration > 0 && annotations.map((a, i) => (
               <button key={i} title={a.comment ?? "Contoh audio"} onClick={() => seek(a.timestamp_ms)}
-                className="absolute -top-1 h-3 w-3 -translate-x-1/2 rounded-full bg-accent ring-2 ring-surface" style={{ left: `${(a.timestamp_ms / duration) * 100}%` }} />
+                className="absolute -top-1.5 h-3 w-3 -translate-x-1/2 rotate-45 bg-accent ring-2 ring-surface" aria-label={`Lompat ke ${mmss(a.timestamp_ms)}`} style={{ left: `${(a.timestamp_ms / duration) * 100}%` }} />
             ))}
           </div>
           <div className="flex gap-2">
-            <button onClick={() => ws.current?.playPause()} className="min-h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-ink">{playing ? "Jeda" : "Putar"}</button>
-            {onAddAt && <button onClick={() => onAddAt(Math.round((ws.current?.getCurrentTime() ?? 0) * 1000))} className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold">+ Komentar di posisi ini</button>}
+            <button onClick={() => ws.current?.playPause()} aria-label={playing ? "Jeda" : "Putar"} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-ink transition-colors hover:bg-cta-hover">{playing ? <IconPause size={18} /> : <IconPlay size={18} />}{playing ? "Jeda" : "Putar"}</button>
+            {onAddAt && <button onClick={() => onAddAt(Math.round((ws.current?.getCurrentTime() ?? 0) * 1000))} className="min-h-11 rounded-lg border border-ink/20 px-4 text-sm font-semibold hover:bg-brand-soft/50">+ Komentar di posisi ini</button>}
           </div>
         </>
       )}
       {annotations.length > 0 && (
         <ol className="space-y-2">
           {annotations.map((a, i) => (
-            <li key={i} className="rounded-xl bg-brand-soft p-3 text-sm">
+            <li key={i} className="rounded-lg bg-brand-soft p-3 text-sm">
               <button onClick={() => seek(a.timestamp_ms)} className="font-mono font-semibold text-brand">{mmss(a.timestamp_ms)}</button>{" "}
               {a.comment}
               {a.audioSrc && <audio src={a.audioSrc} controls className="mt-2 w-full" preload="none" />}
