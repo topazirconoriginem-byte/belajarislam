@@ -52,7 +52,7 @@ export default async function GabungPage({ params }: PageProps<"/gabung/[code]">
                   </select>
                 </Field>
               )}
-              <p className="text-xs text-muted">Tidak ada pembayaran di sini — biaya diatur penyelenggara. Data Anda hanya terlihat oleh pengajar & admin Nahwa.</p>
+              <p className="text-xs text-muted">Tidak ada pembayaran di sini — biaya diatur penyelenggara. Data Anda hanya terlihat oleh pengajar & admin ilmuone.</p>
               <SubmitButton className="w-full">Gabung kelas</SubmitButton>
             </ActionForm>
           )}

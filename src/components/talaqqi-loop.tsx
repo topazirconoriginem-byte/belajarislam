@@ -57,8 +57,8 @@ export function TalaqqiLoop() {
         <h3 className="mt-1 text-3xl font-bold">{step.title}</h3>
         <p className="mt-3 text-lg text-muted">{step.body}</p>
         <div className="mt-6 flex gap-2">
-          <button type="button" onClick={() => setActive((active + STEPS.length - 1) % STEPS.length)} className="min-h-11 rounded-full border border-line px-4 font-semibold hover:bg-brand-soft">Sebelumnya</button>
-          <button type="button" onClick={() => setActive((active + 1) % STEPS.length)} className="min-h-11 rounded-full bg-brand px-5 font-semibold text-brand-ink">Berikutnya</button>
+          <button type="button" onClick={() => setActive((active + STEPS.length - 1) % STEPS.length)} className="min-h-11 rounded-lg border border-line px-4 font-semibold hover:bg-brand-soft">Sebelumnya</button>
+          <button type="button" onClick={() => setActive((active + 1) % STEPS.length)} className="min-h-11 rounded-lg bg-brand px-5 font-semibold text-brand-ink">Berikutnya</button>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ export const GLOSSARY = {
   setoran: { term: "Setoran", meaning: "Rekaman bacaanmu yang dikirim untuk didengar dan dikoreksi pengajar." },
   musyrif: { term: "Musyrif / Musyrifah", ar: "مُشْرِف", meaning: "Pengajar senior yang mengawasi mutu pengajar dan menyetujui kelulusan." },
   ustadz: { term: "Ustadz / Ustadzah", ar: "أُسْتَاذ", meaning: "Sebutan untuk guru laki-laki (ustadz) atau perempuan (ustadzah)." },
-  syahadah: { term: "Syahadah", ar: "شَهَادَة", meaning: "Sertifikat penyelesaian satu level di Nahwa (bukan ijazah formal)." },
+  syahadah: { term: "Syahadah", ar: "شَهَادَة", meaning: "Sertifikat penyelesaian satu level di ilmuone (bukan ijazah formal)." },
   munaqasyah: { term: "Munaqasyah", ar: "مُنَاقَشَة", meaning: "Ujian kenaikan level: kamu membaca, pengajar menilai, musyrif menyetujui." },
   makhraj: { term: "Makhraj (makharijul huruf)", ar: "مَخْرَج", meaning: "Tempat keluarnya bunyi huruf — dari tenggorokan, lidah, bibir, atau hidung." },
   sifat: { term: "Sifat huruf", ar: "صِفَات", meaning: "Karakter bunyi huruf, misalnya tebal-tipis, berdesis, atau memantul." },

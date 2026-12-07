@@ -47,16 +47,16 @@ export function HeroQuiz({ levels }: { levels: QuizLevel[] }) {
   };
 
   return (
-    <div className="rounded-3xl bg-surface p-5 text-ink shadow-[0_20px_60px_-20px_rgba(0,0,0,.45)] sm:p-6">
+    <div className="rounded-3xl border border-line bg-surface p-5 text-ink shadow-lg sm:p-7">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-muted">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
           {step < 3 ? <>Cari titik mulaimu · {shown}/{total}</> : "Rekomendasi untukmu"}
         </p>
-        {step > 0 && <button type="button" onClick={back} className="min-h-9 rounded-full px-3 text-sm font-semibold text-brand hover:bg-brand-soft">← Kembali</button>}
+        {step > 0 && <button type="button" onClick={back} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-brand hover:bg-brand-soft">← Kembali</button>}
       </div>
       <div className="mb-5 flex gap-1.5" aria-hidden>
         {Array.from({ length: total }).map((_, i) => (
-          <span key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors", i < answered ? "bg-cta" : "bg-brand-soft")} />
+          <span key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors", i < answered ? "bg-brand" : "bg-brand-soft")} />
         ))}
       </div>
 
@@ -96,7 +96,7 @@ function Question({ legend, children }: { legend: string; children: React.ReactN
 function Option({ label, hint, onClick, compact }: { label: string; hint?: string; onClick: () => void; compact?: boolean }) {
   return (
     <button type="button" onClick={onClick}
-      className={cx("group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-bg px-4 text-left transition hover:border-brand hover:bg-brand-soft active:scale-[.99]", compact ? "py-2.5" : "py-3")}>
+      className={cx("group flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-bg px-4 text-left transition-colors duration-200 hover:border-brand hover:bg-brand-soft", compact ? "py-2.5" : "py-3")}>
       <span><span className="block font-semibold">{label}</span>{hint && <span className="block text-sm text-muted">{hint}</span>}</span>
       <span className="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden>→</span>
     </button>
@@ -127,7 +127,7 @@ function Result({ who, lvl, when, levels }: { who: Who; lvl: number; when: When;
         <p className="text-sm text-muted">{who === "minor" ? "Remaja Anda" : "Kamu"} cocok mulai di</p>
         <p className="font-display text-2xl font-bold leading-tight">Level {lvl}{L ? ` — ${L.title}` : ""}</p>
         {L?.focus && <p className="mt-1 text-sm text-muted">Fokus: {L.focus}.</p>}
-        <p className="mt-3 inline-flex rounded-full bg-sand px-3 py-1 text-sm font-semibold text-ink">
+        <p className="mt-3 inline-flex rounded-lg bg-sand px-3 py-1.5 text-sm font-semibold text-ink">
           Saran: {privat ? "Privat 1-on-1 — jadwal fleksibel" : `Kelas kelompok ${WHEN.find((w) => w.v === when)?.label.toLowerCase()}`}
         </p>
       </div>

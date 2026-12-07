@@ -8,7 +8,7 @@ export default function AturSandiPage() {
       <h1 className="text-2xl font-bold">Atur kata sandi baru</h1>
       <ActionForm action={updatePassword}>
         <Field label="Kata sandi baru" hint="Minimal 10 karakter"><input name="password" type="password" minLength={10} required className={inputClass} /></Field>
-        <SubmitButton className="w-full">Simpan</SubmitButton>
+        <SubmitButton variant="cta" className="w-full">Simpan</SubmitButton>
       </ActionForm>
     </div>
   );

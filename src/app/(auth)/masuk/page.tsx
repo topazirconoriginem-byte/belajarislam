@@ -24,7 +24,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
         <input type="hidden" name="next" value={next} />
         <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputClass} /></Field>
         <Field label="Kata sandi"><input name="password" type="password" required autoComplete="current-password" className={inputClass} /></Field>
-        <SubmitButton className="w-full">Masuk</SubmitButton>
+        <SubmitButton variant="cta" className="w-full">Masuk</SubmitButton>
       </ActionForm>
       <div className="flex justify-between text-sm">
         <Link href="/lupa-sandi" className="text-brand underline">Lupa kata sandi?</Link>

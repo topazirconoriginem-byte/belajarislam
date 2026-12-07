@@ -47,7 +47,7 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
 
       <section>
         <h2 className="mb-1 text-lg font-semibold">Kredensial terverifikasi</h2>
-        <p className="mb-3 text-sm text-muted">Dokumen asli telah diperiksa tim Nahwa. Dokumen tidak dipublikasikan untuk melindungi data pribadi.</p>
+        <p className="mb-3 text-sm text-muted">Dokumen asli telah diperiksa tim ilmuone. Dokumen tidak dipublikasikan untuk melindungi data pribadi.</p>
         {!creds?.length ? <p className="text-sm text-muted">Belum ada kredensial yang ditampilkan.</p> : (
           <ul className="space-y-3">
             {creds.map((c) => (

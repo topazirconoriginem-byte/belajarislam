@@ -19,7 +19,7 @@ export function MfaClient({ next }: { next: string }) {
       if (verified) return setFactorId(verified.id);
       // bersihkan faktor setengah jadi, lalu daftarkan baru
       for (const f of data?.all ?? []) if (f.status !== "verified") await sb.auth.mfa.unenroll({ factorId: f.id });
-      const { data: en, error: e } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Nahwa ${new Date().toISOString()}` });
+      const { data: en, error: e } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `ilmuone ${new Date().toISOString()}` });
       if (e) return setError(e.message);
       setFactorId(en.id);
       setQr(en.totp.qr_code);
@@ -58,7 +58,7 @@ export function MfaClient({ next }: { next: string }) {
       <Field label="Kode 6 digit">
         <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={inputClass} />
       </Field>
-      <Button onClick={verify} disabled={busy || code.length < 6} className="w-full">{busy ? "Memverifikasi…" : "Verifikasi"}</Button>
+      <Button variant="cta" onClick={verify} disabled={busy || code.length < 6} className="w-full">{busy ? "Memverifikasi…" : "Verifikasi"}</Button>
     </div>
   );
 }
