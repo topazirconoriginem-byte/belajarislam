@@ -8,6 +8,8 @@ import { Term } from "@/components/term";
 import { idr } from "@/lib/format";
 import { buttonClass, Skeleton, Tag } from "@/components/ui";
 import { IconCalendar, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
+import { CategoryBadge } from "@/components/category";
+import { HeroMosqueArch } from "@/components/illustrations";
 import { getPublicSyllabus, SYLLABUS, type SyllabusPillar } from "@/lib/syllabus";
 
 const faqs = [
@@ -159,7 +161,10 @@ export default function Home() {
               <li className="flex items-center gap-2"><IconCalendar size={18} className="text-brand" />Tes penempatan 10 menit</li>
             </ul>
           </div>
-          <Suspense fallback={<QuizSkeleton />}><Quiz /></Suspense>
+          <div className="relative">
+            <div className="pointer-events-none absolute -right-4 -top-10 hidden h-[560px] w-[400px] xl:block" aria-hidden><HeroMosqueArch className="h-full w-full" /></div>
+            <div className="relative xl:mr-auto xl:mt-40 xl:max-w-[380px]"><Suspense fallback={<QuizSkeleton />}><Quiz /></Suspense></div>
+          </div>
         </div>
       </section>
 
@@ -168,6 +173,19 @@ export default function Home() {
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
           {proof.map(([I, t]) => (
             <li key={t} className="flex items-center gap-3 py-5 text-sm font-semibold text-ink-2 sm:text-base"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><I size={20} /></span>{t}</li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Jelajahi kategori (§19) — pintu masuk cepat ke program */}
+      <section aria-labelledby="kategori" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="kategori" className="text-2xl font-bold sm:text-3xl">Temukan yang ingin kamu pelajari</h2>
+          <Link href="/program" className={buttonClass("link")}>Semua kelas →</Link>
+        </div>
+        <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {(["tahsin", "tajwid", "aqidah", "fikih", "sirah", "adab", "tadabbur"] as const).map((k) => (
+            <li key={k}><Link href={`/program?program=${k === "tahsin" || k === "tajwid" ? "tahsin" : "pai"}`} className="block rounded-2xl transition-transform duration-200 hover:-translate-y-0.5"><CategoryBadge category={k} className="w-full" /></Link></li>
           ))}
         </ul>
       </section>

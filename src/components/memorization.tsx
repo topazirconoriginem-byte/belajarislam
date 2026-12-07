@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SourceNote } from "./content";
 import { ActionForm } from "./forms";
 import { Badge, buttonClass, cx, Meter } from "./ui";
 import { COLLECTION_LABEL, MEMO_LABEL, type MemoStatus } from "@/lib/syllabus";
@@ -74,10 +75,11 @@ export function MemoList({ items, progress, learnerId, canMark, setorHref, colle
                         <Badge tone={tone(st)}>{MEMO_LABEL[st]}</Badge>
                       </summary>
                       <div className="mt-2 space-y-2 text-sm">
-                        {i.text_ar && <p className="quran text-2xl leading-loose" dir="rtl" lang="ar">{i.text_ar}</p>}
-                        {i.translit && <p className="italic text-muted">{i.translit}</p>}
+                        {/* Doa memakai .arabic (Amiri); ayat/surat memakai .quran (font MSI) */}
+                        {i.text_ar && <p className={i.kind === "dua" ? "arabic text-ink" : "quran text-ink"} dir="rtl" lang="ar">{i.text_ar}</p>}
+                        {i.translit && <p className="italic text-ink-2">{i.translit}</p>}
                         {i.translation && <p>{i.translation}</p>}
-                        {i.source_note && <p className="text-xs text-muted">Sumber: {i.source_note}</p>}
+                        {i.source_note && <SourceNote>Sumber: {i.source_note}</SourceNote>}
                         {i.kind === "dua" && !i.text_reviewed_at && <p className="text-xs text-warn">Teks menunggu tinjauan tim peninjau materi.</p>}
                         {i.quran_range && <p className="text-xs text-muted">QS {i.quran_range.surah}:{i.quran_range.from}–{i.quran_range.to} · baca dari mushaf atau materi kelas.</p>}
                         {p?.note && <p className="rounded-xl bg-brand-soft px-3 py-2"><b>Catatan pengajar:</b> {p.note}</p>}

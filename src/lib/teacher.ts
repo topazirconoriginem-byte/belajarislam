@@ -15,4 +15,4 @@ export function teacherPhotoUrl(path: string | null | undefined) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/public-media/${path}`;
 }
 
-export const initialOf = (name: string) => name.replace(/^(Ustadz|Ustadzah)\s+/i, "").charAt(0).toUpperCase();
+export const initialOf = (name: string) => name.replace(/^(Ustadzah|Ustadz|Ust\.)\s+/i, "").charAt(0).toUpperCase();

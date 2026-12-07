@@ -1,4 +1,3 @@
-import { cx } from "./ui";
 
 /*
  * Set ilustrasi flat ilmuone (board §10). Warna lewat token (ikut mode gelap); hanya kulit & aksen
@@ -105,7 +104,7 @@ export function MosqueSkyline({ className, title }: I) {
 /** Komposisi hero: arch berpola + siluet masjid + bintang (board §9 landing). */
 export function HeroMosqueArch({ className, title }: I) {
   return (
-    <div className={cx("relative", className)} {...a11y(title)}>
+    <div className={`relative ${className ?? ""}`} {...a11y(title)}>
       <svg viewBox="0 0 400 440" className="h-full w-full">
         <defs>
           <linearGradient id="hero-arch-sky" x1="0" y1="0" x2="0" y2="1">

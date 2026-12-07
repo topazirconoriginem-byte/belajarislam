@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, inputClass, buttonClass } from "@/components/ui";
+import { CourseCard } from "@/components/learning";
+import { categoryFor } from "@/components/category";
 import { AUDIENCE_LABEL, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
 import { getPublicSyllabus, syllabusFor } from "@/lib/syllabus";
 
@@ -67,30 +69,28 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   const classCard = (c: NonNullable<typeof classes>[number]) => {
     const lvl = lvlBy.get(c.level_id);
     const left = seats.get(c.id) ?? 0;
+    const prog = lvl ? progBy.get(lvl.program_id) : undefined;
+    const sched = ((c.schedule ?? []) as Slot[]).map((x) => `${WEEKDAYS[x.weekday]} ${x.time} WIB · ${x.minutes ?? 90} mnt`).join(", ");
     return (
-      <Card key={c.id} className="flex flex-col">
-        <div className="flex flex-wrap gap-1.5">
-          {lvl && <Badge>{progBy.get(lvl.program_id)?.title ?? ""}</Badge>}
-          <Badge tone="warn">{segmentLabel(c.segment)}</Badge>
-          <Badge>{groupLabel(c.learning_group)}</Badge>
-        </div>
-        <h3 className="mt-2 font-semibold">{c.title}</h3>
-        <p className="text-sm text-muted">{levelLabel(lvl)} · {(c.teacher_profiles as unknown as { display_name: string } | null)?.display_name}</p>
-        <ul className="mt-2 text-sm">{((c.schedule ?? []) as Slot[]).map((s, i) => <li key={i}>{WEEKDAYS[s.weekday]} {s.time} WIB · {s.minutes ?? 90} mnt</li>)}</ul>
-        {c.session_count && <p className="text-xs text-muted">{c.session_count} sesi{c.starts_on ? ` · mulai ${c.starts_on}` : ""}</p>}
-        <div className="mt-auto flex items-end justify-between pt-4">
-          <div>
-            <div className="font-bold">{idr((c.products as unknown as { price_idr: number } | null)?.price_idr ?? 0)}</div>
-            <div className={left <= 2 ? "text-xs font-semibold text-danger" : "text-xs text-muted"}>{left > 0 ? `Sisa ${left} kursi` : "Penuh — daftar tunggu"}</div>
-          </div>
-          <Link href={`/kelas/${c.id}${peserta ? `?peserta=${peserta}` : ""}`} className={buttonClass("primary")}>Detail</Link>
-        </div>
-      </Card>
+      <CourseCard key={c.id} href={`/kelas/${c.id}${peserta ? `?peserta=${peserta}` : ""}`}
+        category={categoryFor(prog?.slug, lvl?.title, c.title) ?? "pai"}
+        eyebrow={prog?.title} title={c.title}
+        subtitle={<>{levelLabel(lvl)} · {(c.teacher_profiles as unknown as { display_name: string } | null)?.display_name}</>}
+        badges={<><Badge tone="gold">{segmentLabel(c.segment)}</Badge><Badge>{groupLabel(c.learning_group)}</Badge></>}
+        meta={[
+          ...(sched ? [{ icon: "calendar" as const, text: sched }] : []),
+          ...(c.session_count ? [{ icon: "materi" as const, text: <>{c.session_count} pertemuan{c.starts_on ? ` · mulai ${c.starts_on}` : ""}</> }] : []),
+        ]}
+        footer={<>
+          <div className="font-display text-lg font-extrabold">{idr((c.products as unknown as { price_idr: number } | null)?.price_idr ?? 0)}</div>
+          <div className={left <= 2 ? "text-xs font-semibold text-danger" : "text-xs text-muted"}>{left > 0 ? `Sisa ${left} kursi` : "Penuh — daftar tunggu"}</div>
+        </>}
+        cta="Lihat detail" />
     );
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold">Program & Kelas</h1>
       <p className="mt-2 max-w-2xl text-muted">Dua program yang saling melengkapi: Tahsin untuk bacaan Al-Qur&apos;an, Agama Islam untuk akidah, ibadah, hafalan, dan adab. Pilih program dan usia, lalu daftar. Anak usia 3–6 tahun didaftarkan oleh orang tua.</p>
 

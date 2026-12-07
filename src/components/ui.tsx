@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { IconAlert, IconCheckCircle, IconInfo, IconOffline, IconUsers, Khatam, RehalIllustration } from "./icons";
+import { IconAlert, IconCheckCircle, IconInfo, IconOffline, IconUsers, Khatam } from "./icons";
+import { QuranRehal } from "./illustrations";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -129,7 +130,7 @@ export function Avatar({ name, src, size = 40, group = false, className }: { nam
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={name ? `Foto ${name}` : ""} width={size} height={size} className={cx("shrink-0 rounded-full object-cover", className)} style={style} />;
   }
-  const initial = (name ?? "").replace(/^(Ustadz|Ustadzah)\s+/i, "").charAt(0).toUpperCase();
+  const initial = (name ?? "").replace(/^(Ustadzah|Ustadz|Ust\.)\s+/i, "").charAt(0).toUpperCase();
   return (
     <span aria-hidden className={cx("grid shrink-0 place-items-center rounded-full font-display font-bold", group ? "bg-brand-soft-2 text-brand" : "bg-brand-soft text-brand", className)} style={style}>
       {group || !initial ? <IconUsers size={Math.round(size * 0.5)} /> : initial}
@@ -144,7 +145,7 @@ export function Avatar({ name, src, size = 40, group = false, className }: { nam
 export function Empty({ title, children, action }: { title?: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
-      <RehalIllustration className="mb-4 h-20 w-auto" />
+      <QuranRehal className="mb-4 h-20 w-auto" />
       {title && <p className="font-display text-lg font-bold text-ink">{title}</p>}
       {children && <div className={cx("max-w-sm text-muted", title && "mt-1")}>{children}</div>}
       {action && <div className="mt-5">{action}</div>}

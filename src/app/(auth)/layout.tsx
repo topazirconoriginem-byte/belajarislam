@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconLock, IconMushaf, IconUser, Logo } from "@/components/icons";
+import { LearnerFemale, LearnerMale } from "@/components/illustrations";
 
 const points = [
   [IconMushaf, "Tahsin & Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, hafalan, dan doa harian."],
@@ -25,6 +26,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </li>
             ))}
           </ul>
+        </div>
+        <div className="relative mb-8 flex items-end gap-2" aria-hidden>
+          <LearnerFemale className="h-32 w-32" />
+          <LearnerMale className="h-32 w-32" />
         </div>
         <figure className="relative">
           <p className="quran !text-left text-2xl text-accent" lang="ar">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>

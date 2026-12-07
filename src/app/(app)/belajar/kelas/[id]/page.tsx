@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LessonList } from "@/components/learning";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -69,18 +70,20 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
       {tab === "materi" && <Card>
           <h2 className="mb-3 font-semibold">Materi mandiri</h2>
           {!modules?.length && <Empty>Materi segera tersedia.</Empty>}
-          {modules?.map((m) => (
-            <div key={m.id} className="mb-4">
-              <h3 className="text-sm font-semibold text-muted">{m.title}</h3>
-              <ul className="mt-1 divide-y divide-line">
-                {(m.lessons as { id: string; title: string; kind: string; est_minutes: number; sort_order: number }[]).sort((a, b) => a.sort_order - b.sort_order).map((l) => (
-                  <li key={l.id}><Link href={`/belajar/lesson/${l.id}?kelas=${id}`} className="flex items-center justify-between gap-2 py-2 text-sm hover:text-brand">
-                    <span>{done.has(l.id) ? "✓ " : "○ "}{l.title}</span><span className="text-xs text-muted">{l.kind} · {l.est_minutes} mnt</span>
-                  </Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {(() => {
+            // Status materi: selesai → ✓; materi pertama yang belum selesai = sedang dipelajari.
+            let currentSet = false;
+            return modules?.map((m) => (
+              <div key={m.id} className="mb-5">
+                <h3 className="mb-2 text-sm font-semibold text-muted">{m.title}</h3>
+                <LessonList items={(m.lessons as { id: string; title: string; kind: string; est_minutes: number; sort_order: number }[])
+                  .sort((a, b) => a.sort_order - b.sort_order).map((l) => {
+                    const st = done.has(l.id) ? "done" as const : !currentSet ? ((currentSet = true), "current" as const) : "todo" as const;
+                    return { key: l.id, href: `/belajar/lesson/${l.id}?kelas=${id}`, title: l.title, meta: `${l.kind} · ${l.est_minutes} mnt`, status: st };
+                  })} />
+              </div>
+            ));
+          })()}
         </Card>}
       {tab === "setoran" && <Card>
           <h2 className="mb-3 font-semibold">{recitationOn ? "Tugas rekam bacaan (setoran)" : "Ujian rekaman"}</h2>

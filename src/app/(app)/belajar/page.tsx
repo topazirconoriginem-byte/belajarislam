@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, buttonClass, Card, Empty, Meter, Notice, PageHeader } from "@/components/ui";
-import { IconCalendar } from "@/components/icons";
-import { masteryLabel, type Progress } from "@/components/progress";
+import { buttonClass, Empty, Notice, PageHeader, Stat } from "@/components/ui";
+import { type Progress } from "@/components/progress";
+import { categoryFor } from "@/components/category";
+import { CourseCard } from "@/components/learning";
 import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
 import { fmtDateTime, levelLabel, nowMs } from "@/lib/format";
 import { settingBool } from "@/lib/settings";
@@ -19,7 +20,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
 
   const { data: memberships } = await sb
     .from("class_members")
-    .select("class_id, status, classes(id, title, format, teacher_id, level_id, levels(number, title, track), teacher_profiles(display_name))")
+    .select("class_id, status, classes(id, title, format, teacher_id, level_id, levels(number, title, track, programs(slug)), teacher_profiles(display_name))")
     .eq("user_id", v.userId).in("status", ["active", "completed"]);
   const classIds = (memberships ?? []).map((m) => m.class_id);
 
@@ -83,6 +84,14 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
 
       <PrimaryAction action={primary} />
 
+      {/* Ringkasan belajar (KPI §22) — hanya angka yang berguna bagi peserta */}
+      <section aria-label="Ringkasan belajar" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Kelas aktif" value={progresses.length} />
+        <Stat label="Tugas tertunda" value={pending.length} />
+        <Stat label="Hafalan lancar" value={memoDone ?? 0} />
+        <Stat label="Sertifikat" value={certs?.length ?? 0} />
+      </section>
+
       <DashboardGrid
         main={<>
           {todo.length > 0 && <ActionList items={todo} />}
@@ -99,26 +108,19 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
             )}
             <div className="grid gap-4 md:grid-cols-2">
               {progresses.map(({ m, p }) => {
-                const c = m.classes as unknown as { id: string; title: string; format: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } };
+                const c = m.classes as unknown as { id: string; title: string; format: string; levels: { number: number; title: string; track: string; programs: { slug: string } | null }; teacher_profiles: { display_name: string } };
                 const nextHere = sessions?.find((s) => s.class_id === c.id);
                 return (
-                  <Card key={m.class_id} className="flex flex-col gap-4">
-                    <div>
-                      <div className="flex flex-wrap gap-1.5"><Badge>{levelLabel(c.levels)}</Badge><Badge>{c.format === "group" ? "Kelompok" : "Privat"}</Badge></div>
-                      <h3 className="mt-1.5 text-lg font-bold leading-snug">{c.title}</h3>
-                      <p className="text-sm text-muted">{c.teacher_profiles?.display_name}</p>
-                    </div>
-                    {p && (
-                      <div className="space-y-3">
-                        <Meter label="Keterlibatan — seberapa rajin" value={p.engagement.pct} />
-                        <Meter label={`Penguasaan — ${masteryLabel(p)}`} value={p.mastery.pct} />
-                      </div>
-                    )}
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                      <span className="flex items-center gap-1.5 text-xs text-muted"><IconCalendar size={16} />{nextHere ? fmtDateTime(nextHere.start_at, tz) : "Belum ada sesi terjadwal"}</span>
-                      <Link href={`/belajar/kelas/${c.id}?tab=sesi`} className={buttonClass("secondary", "min-h-9 px-4 text-sm")}>Buka kelas</Link>
-                    </div>
-                  </Card>
+                  <CourseCard key={m.class_id} href={`/belajar/kelas/${c.id}?tab=sesi`}
+                    category={categoryFor(c.levels?.programs?.slug, c.levels?.title, c.title) ?? "tahsin"}
+                    eyebrow={levelLabel(c.levels)} title={c.title} subtitle={c.teacher_profiles?.display_name}
+                    meta={[
+                      { icon: "calendar", text: nextHere ? fmtDateTime(nextHere.start_at, tz) : "Belum ada sesi terjadwal" },
+                      { icon: c.format === "group" ? "users" : "user", text: c.format === "group" ? "Kelas kelompok" : "Privat 1-on-1" },
+                    ]}
+                    progress={p?.engagement.pct ?? null} progressLabel="Keterlibatan — seberapa rajin"
+                    footer={p && <span className="text-xs text-muted">Penguasaan: <b className="text-ink">{p.mastery.pct == null ? "belum dinilai" : `${Math.round(p.mastery.pct)}%`}</b></span>}
+                    cta="Lanjutkan" />
                 );
               })}
             </div>

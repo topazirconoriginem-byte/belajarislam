@@ -252,26 +252,6 @@ export function LogoLockup({ size = 40, tone = "default", className }: { size?: 
   );
 }
 
-/** Ilustrasi mushaf di atas rehal — untuk keadaan kosong & sambutan. */
-export function RehalIllustration({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 220 150" className={className} aria-hidden fill="none">
-      <path d="M40 140 110 92l70 48" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
-      <path d="M60 140 110 104l50 36" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" opacity=".6" />
-      <path d="M110 40c-18-10-46-12-74-6v66c28-6 56-4 74 6 18-10 46-12 74-6V34c-28-6-56-4-74 6Z" fill="var(--surface)" stroke="var(--brand)" strokeWidth="3" />
-      <path d="M110 40v66" stroke="var(--brand)" strokeWidth="3" />
-      <g stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" opacity=".7">
-        <path d="M50 52c16-3 34-2 48 3M50 64c16-3 34-2 48 3M50 76c16-3 34-2 48 3" />
-        <path d="M122 55c14-5 32-6 48-3M122 67c14-5 32-6 48-3M122 79c14-5 32-6 48-3" />
-      </g>
-      <g transform="translate(110 22)" stroke="var(--accent)" strokeWidth="1.5">
-        <rect x="-7" y="-7" width="14" height="14" />
-        <rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" />
-      </g>
-    </svg>
-  );
-}
-
 /**
  * Registry ikon bernama — untuk client component atau data (nav, kategori) yang tidak boleh
  * menerima fungsi komponen dari server.
