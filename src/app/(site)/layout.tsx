@@ -11,11 +11,11 @@ import { ThemeToggle } from "@/components/theme-toggle";
 async function AuthButtons() {
   const v = await getViewer();
   return v ? (
-    <Link href={homeFor(v)} className={buttonClass("cta")}>Lanjutkan Belajar</Link>
+    <Link href={homeFor(v)} className={buttonClass("primary")}>Lanjutkan Belajar</Link>
   ) : (
     <>
       <Link href="/masuk" className={buttonClass("secondary", "max-sm:!hidden")}>Masuk</Link>
-      <Link href="/daftar" className={buttonClass("cta", "whitespace-nowrap max-sm:px-4")}>Daftar</Link>
+      <Link href="/daftar" className={buttonClass("primary", "whitespace-nowrap max-sm:px-4")}>Daftar</Link>
     </>
   );
 }

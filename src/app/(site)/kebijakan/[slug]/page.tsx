@@ -23,7 +23,7 @@ export default async function KebijakanPage({ params }: PageProps<"/kebijakan/[s
     ? await sb.from("policy_documents").select("title, version, body_md, published_at").eq("kind", meta.kind).not("published_at", "is", null).order("published_at", { ascending: false }).limit(1).maybeSingle()
     : { data: null };
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:px-8 lg:grid-cols-[240px_minmax(0,1fr)]">
       <nav aria-label="Dokumen kebijakan" className="lg:sticky lg:top-20 lg:self-start">
         <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Kebijakan</p>
         <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">

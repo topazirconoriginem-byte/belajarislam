@@ -20,7 +20,7 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
   if (!t) notFound();
   const levels = t.levels_taught as number[];
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:px-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
       <div className="min-w-0 space-y-8">
       <header className="flex flex-wrap items-center gap-5">
         <TeacherAvatar name={t.display_name} path={t.photo_path} size={112} />
