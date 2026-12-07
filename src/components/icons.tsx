@@ -1,10 +1,10 @@
 import type { SVGProps } from "react";
 
-/** Set ikon garis custom (24px, stroke 1.75) — konsisten di seluruh aplikasi. */
+/** Set ikon garis (outline, ujung membulat, stroke 2px pada grid 24px) — satu gaya di seluruh aplikasi (§13). */
 type P = SVGProps<SVGSVGElement> & { size?: number };
 const base = (size = 20) => ({
   width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-  strokeWidth: 1.75, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true,
+  strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true,
 });
 
 export const IconMic = ({ size, ...p }: P) => (
@@ -65,7 +65,7 @@ export const IconAward = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /></svg>
 );
 
-/** Pola bintang delapan (khatam) sebagai ornamen tunggal. */
+/** Bintang delapan (khatam) sebagai ornamen tunggal — motif identitas ilmuone, pakai hemat. */
 export function Khatam({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -76,29 +76,51 @@ export function Khatam({ size = 40, className }: { size?: number; className?: st
   );
 }
 
-/** Tanda brand: bintang khatam kuning di ubin hijau. */
+/* Geometri logo ilmuone (dibangun ulang dari wordmark resmi; aset statis di /public/brand). */
+const WORD = {
+  ilmu: "M133 262H211V507H133Z M246 170H323V507H246Z M357 262H431V507H357Z M357 507V383.5A121.5 121.5 0 0 1 600 383.5V507H523V368A46 46 0 0 0 431 368V507Z M523 507V385A123 123 0 0 1 769 385V507H690V367A45 45 0 0 0 600 367V507Z M796 262V387A125 125 0 0 0 1046 387V262H970V399A48 48 0 0 1 874 399V262Z M970 300V507H1046V300Z",
+  n: "M1350 262H1423V507H1350Z M1350 507V384.5A122.5 122.5 0 0 1 1595 384.5V507H1517V369A47 47 0 0 0 1423 369V507Z",
+  oe: "M1061 386a136 136 0 1 0 272 0a136 136 0 1 0 -272 0Z M1123 386a74 74 0 1 0 148 0a74 74 0 1 0 -148 0Z M1874.5 406A133 133 0 1 0 1850.6 464.2L1801.2 428.3A72 72 0 0 1 1673.8 406ZM1674.4 364A72 72 0 0 1 1811.6 364Z",
+  gold: "M173 153L223 203L173 253L123 203Z M1197 328L1211.5 350.9L1238 345L1232.1 371.5L1255 386L1232.1 400.5L1238 427L1211.5 421.1L1197 444L1182.5 421.1L1156 427L1161.9 400.5L1139 386L1161.9 371.5L1156 345L1182.5 350.9Z",
+};
+const MARK = {
+  ring: "M13 34a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z M22.5 34a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z",
+  gold: "M32 26.4L33.88 29.47L37.37 28.63L36.53 32.12L39.6 34L36.53 35.88L37.37 39.37L33.88 38.53L32 41.6L30.12 38.53L26.63 39.37L27.47 35.88L24.4 34L27.47 32.12L26.63 28.63L30.12 29.47Z M14 7.5L19 12.5L14 17.5L9 12.5Z",
+};
+
+/**
+ * App icon / tanda ringkas: ubin navy, huruf "o" dengan bintang delapan emas, nuqta emas.
+ * Untuk favicon, avatar kecil, header mobile. Jangan diwarnai ulang.
+ */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="16" fill="#155332" />
-      <g fill="none" stroke="#FFD500" strokeWidth="3.5" strokeLinejoin="round">
-        <rect x="19" y="19" width="26" height="26" />
-        <rect x="19" y="19" width="26" height="26" transform="rotate(45 32 32)" />
-      </g>
-      <circle cx="32" cy="32" r="5.5" fill="#DEE2B1" />
+      <rect width="64" height="64" rx="14" fill="#172B4D" />
+      <path fill="#FFFFFF" fillRule="evenodd" d={MARK.ring} />
+      <path fill="#D4AF5A" d={MARK.gold} />
     </svg>
   );
 }
 
-/** Logo lengkap: tanda + wordmark "Nahwa" (+ tagline opsional). `tone="light"` untuk latar gelap. */
+/**
+ * Wordmark "ilmuone" (navy "ilmu", biru "one", aksen emas). Warna lewat token --logo-* sehingga
+ * otomatis versi reverse di mode gelap dan di permukaan navy (.bg-deep). `tone="light"` memaksa reverse.
+ * `size` ≈ tinggi area logo (px). Jaga ruang kosong ≥ tinggi batang "i" di sekelilingnya.
+ */
 export function Logo({ size = 32, tagline = false, tone = "default", className }: { size?: number; tagline?: boolean; tone?: "default" | "light"; className?: string }) {
+  const h = Math.round(size * 0.82);
+  const light = tone === "light";
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className ?? ""}`}>
-      <LogoMark size={size} />
-      <span className="flex flex-col leading-none">
-        <span className={`font-display text-xl font-extrabold tracking-tight ${tone === "light" ? "text-deep-ink" : "text-ink"}`}>Nahwa</span>
-        {tagline && <span className={`mt-1 hidden text-[0.65rem] sm:block font-semibold uppercase tracking-[0.12em] ${tone === "light" ? "text-deep-ink/70" : "text-muted"}`}>Platform belajar ngaji online</span>}
-      </span>
+    <span className={`inline-flex flex-col items-start leading-none ${className ?? ""}`}>
+      <svg height={h} width={Math.round(h * 4.76)} viewBox="118 148 1762 370" role="img" aria-label="ilmuone">
+        <path fill={light ? "#FFFFFF" : "var(--logo-ilmu)"} d={WORD.ilmu} />
+        <g fill={light ? "#A9C8F5" : "var(--logo-one)"}>
+          <path d={WORD.n} />
+          <path fillRule="evenodd" d={WORD.oe} />
+        </g>
+        <path fill="#D4AF5A" d={WORD.gold} />
+      </svg>
+      {tagline && <span className={`mt-1.5 hidden text-[0.68rem] font-medium tracking-wide sm:block ${light ? "text-white/75" : "text-muted"}`}>Belajar Al-Qur&apos;an &amp; Islam</span>}
     </span>
   );
 }

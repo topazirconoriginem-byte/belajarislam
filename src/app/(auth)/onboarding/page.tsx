@@ -23,7 +23,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
         <label className="flex gap-2 text-sm"><input type="checkbox" required className="mt-1" />
           <span>Saya telah membaca <Link href="/kebijakan/privasi" className="underline">Pemberitahuan Privasi</Link> dan <Link href="/kebijakan/syarat" className="underline">Syarat & Ketentuan</Link>.</span>
         </label>
-        <SubmitButton className="w-full">Lanjutkan</SubmitButton>
+        <SubmitButton variant="cta" className="w-full">Lanjutkan</SubmitButton>
       </form>
     );
   }
@@ -51,7 +51,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
         <label className="flex gap-2 text-sm"><input type="checkbox" name="privacy" required className="mt-1" />
           <span>Saya telah membaca <Link href="/kebijakan/privasi" className="underline">Pemberitahuan Privasi</Link> dan menyetujui <Link href="/kebijakan/syarat" className="underline">S&K</Link>.</span>
         </label>
-        <SubmitButton className="w-full">Simpan</SubmitButton>
+        <SubmitButton variant="cta" className="w-full">Simpan</SubmitButton>
       </ActionForm>
     </div>
   );

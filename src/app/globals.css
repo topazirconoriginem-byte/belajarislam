@@ -13,67 +13,116 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Palet brand Nahwa: #06362D (deep), #155332 (hijau), #DEE2B1 (sage), #FFD500 (kuning aksi), #D1A505 (emas).
- * Aturan: kuning (--cta) hanya untuk SATU aksi utama per layar; emas (--accent) dekoratif — jangan untuk teks di latar terang.
+ * ilmuone design tokens (docs/DESIGN_SYSTEM_ilmuone.md).
+ * Primitif brand: navy-900 #172B4D, navy-700 #25456F, blue-600 #1E5AA8, blue-100 #EAF2FF,
+ * gold-500 #D4AF5A, cream-50 #FBF4E8, white #FAFCFF, gray-500 #6B7280, gray-200 #E5E7EB.
+ * Token semantik di bawah dipetakan ke primitif itu; halaman HANYA memakai token semantik
+ * (bg-surface, text-ink, text-brand, bg-cta, …) — jangan hardcode hex di halaman.
+ * Aturan: --cta (biru) = SATU aksi utama per layar. --accent (emas) dekoratif (±5%) —
+ * jangan untuk teks di latar terang. Rasio kira-kira 50% navy/putih, 30% putih/krem, 15% biru, 5% emas.
  */
 :root {
-  --bg: #f6f7ec;
+  /* primitif */
+  --navy-900: #172b4d;
+  --navy-700: #25456f;
+  --blue-600: #1e5aa8;
+  --blue-100: #eaf2ff;
+  --gold-500: #d4af5a;
+  --cream-50: #fbf4e8;
+  --white: #fafcff;
+  --gray-500: #6b7280;
+  --gray-200: #e5e7eb;
+
+  /* semantik */
+  --bg: var(--white);
   --surface: #ffffff;
-  --ink: #06362d;
-  --muted: #4f6b60;
-  --line: #dce0c2;
-  --brand: #155332;
+  --ink: var(--navy-900);
+  --ink-2: var(--navy-700);
+  /* gray-600: gray-500 turun satu tingkat agar lolos AA (≥4.5:1) juga di atas blue-100 */
+  --muted: #5b6473;
+  --line: var(--gray-200);
+  --brand: var(--blue-600);
   --brand-ink: #ffffff;
-  --brand-soft: #e9eccb;
-  --accent: #d1a505;
-  --accent-soft: #fff6c2;
-  --cta: #ffd500;
-  --cta-ink: #06362d;
-  --deep: #06362d;
-  --deep-ink: #dee2b1;
-  --sand: #dee2b1;
+  --brand-soft: var(--blue-100);
+  --accent: var(--gold-500);
+  --accent-soft: var(--cream-50);
+  --cta: var(--blue-600);
+  --cta-ink: #ffffff;
+  --cta-hover: #194d91;
+  --deep: var(--navy-900);
+  --deep-ink: var(--white);
+  --sand: var(--cream-50);
   --tajwid-red: #b23a48;
-  --tajwid-green: #2e7d5b;
-  --danger: #b23a48;
-  --danger-soft: #f8e6e8;
-  --ok: #2e7d5b;
-  --ok-soft: #e3f2ea;
-  --warn: #7a6000;
-  --warn-soft: #fff6c2;
+  --tajwid-green: #2f7d5a;
+  --danger: #b94a48;
+  --danger-soft: #f9e9e8;
+  --ok: #2f7d5a;
+  --ok-soft: #e6f2ec;
+  /* warning-600 #C58A25 untuk ikon/garis; teks memakai versi gelap agar AA */
+  --warn: #8a5a0b;
+  --warn-line: #c58a25;
+  --warn-soft: #fbf1dc;
+  --logo-ilmu: var(--navy-900);
+  --logo-one: var(--blue-600);
+  --logo-gold: var(--gold-500);
+  --shadow-1: 0 1px 2px rgb(23 43 77 / 0.06), 0 1px 3px rgb(23 43 77 / 0.04);
+  --shadow-2: 0 6px 16px rgb(23 43 77 / 0.10), 0 2px 4px rgb(23 43 77 / 0.06);
+  --shadow-3: 0 20px 40px rgb(23 43 77 / 0.18);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #04241e;
-  --surface: #06362d;
-  --ink: #eef0d6;
-  --muted: #a9b8a4;
-  --line: #1b4a3c;
-  --brand: #dee2b1;
-  --brand-ink: #06362d;
-  --brand-soft: #0e4637;
-  --accent: #ffd500;
-  --accent-soft: #2e2a0a;
-  --cta: #ffd500;
-  --cta-ink: #06362d;
-  --deep: #021a15;
-  --deep-ink: #dee2b1;
-  --sand: #0e4637;
-  --tajwid-red: #e0707c;
-  --tajwid-green: #6cc39b;
-  --danger: #e0707c;
-  --danger-soft: #3a1f29;
-  --ok: #6cc39b;
-  --ok-soft: #173327;
-  --warn: #ffd500;
-  --warn-soft: #2e2a0a;
+  --bg: #0d1829;
+  --surface: #132238;
+  --ink: #e8eef7;
+  --ink-2: #c6d3e6;
+  --muted: #9fb0c6;
+  --line: #24395a;
+  --brand: #8db6f0;
+  --brand-ink: #0d1829;
+  --brand-soft: #1a3152;
+  --accent: var(--gold-500);
+  --accent-soft: #2a2417;
+  --cta: #8db6f0;
+  --cta-ink: #0d1829;
+  --cta-hover: #a9c8f5;
+  --deep: #0a1322;
+  --deep-ink: #e8eef7;
+  --sand: #1a2a40;
+  --tajwid-red: #e0858d;
+  --tajwid-green: #7cc8a3;
+  --danger: #e0858d;
+  --danger-soft: #3a1f26;
+  --ok: #7cc8a3;
+  --ok-soft: #16322a;
+  --warn: #e7c27a;
+  --warn-line: #e7c27a;
+  --warn-soft: #2e2615;
+  --logo-ilmu: #e8eef7;
+  --logo-one: #8db6f0;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 6px 16px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 20px 40px rgb(0 0 0 / 0.5);
   color-scheme: dark;
+}
+
+/*
+ * Permukaan navy (hero, footer, panel brand): aksi utama berubah jadi "reverse" (putih + teks navy)
+ * agar tetap kontras, dan logo memakai versi reverse.
+ */
+.bg-deep {
+  --cta: var(--white);
+  --cta-ink: var(--navy-900);
+  --cta-hover: #e6edf7;
+  --logo-ilmu: #ffffff;
+  --logo-one: #a9c8f5;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-brand: var(--brand);
@@ -89,48 +138,86 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn-soft: var(--warn-soft);
   --color-warn: var(--warn);
+  --color-warn-line: var(--warn-line);
   --color-cta: var(--cta);
   --color-cta-ink: var(--cta-ink);
+  --color-cta-hover: var(--cta-hover);
   --color-deep: var(--deep);
   --color-deep-ink: var(--deep-ink);
   --color-sand: var(--sand);
-  --font-sans: var(--font-alegreya-sans), system-ui, sans-serif;
-  --font-display: var(--font-alegreya), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
   --font-quran: "LPMQ", var(--font-naskh), "Amiri Quran", serif;
+  /* Radius terkendali (§9): chip 4, tombol/input 8 (lg), kartu 12 (2xl), kartu besar 16 (3xl), hero 20–24 */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1.5rem;
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-2);
+  --shadow-xl: var(--shadow-3);
+  --shadow-2xl: var(--shadow-3);
 }
 
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 1.0625rem;
-  line-height: 1.6;
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Manrope untuk judul (§6.1); Inter untuk isi & UI */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  h1 { letter-spacing: -0.02em; }
+
+  /* Fokus terlihat (WCAG 2.2 AA): biru brand ≥3:1 di latar terang & gelap */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  .bg-deep :focus-visible { outline-color: var(--gold-500); }
 }
 
-h1, h2, h3 {
-  font-family: var(--font-display);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+@layer components {
+  /* Teks Al-Qur'an: RTL, lebih besar & lega dari teks isi, kontras tinggi (FR-LRN-05, §25 guideline) */
+  .quran {
+    font-family: var(--font-quran);
+    direction: rtl;
+    text-align: right;
+    line-height: 2.4;
+    font-size: calc(2rem * var(--quran-scale, 1));
+  }
+
+  /* Skeleton loading (§29) */
+  .skeleton {
+    background: linear-gradient(90deg, var(--brand-soft) 25%, color-mix(in oklab, var(--brand-soft) 55%, var(--surface)) 50%, var(--brand-soft) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: var(--radius-lg);
+  }
+  /* Pola geometri bintang delapan sebagai latar — opasitas rendah, dipakai hemat (§12) */
+  .khatam {
+    background-image: url("/pattern-khatam.svg");
+    background-size: 72px 72px;
+  }
+
 }
 
-/* Teks Al-Qur'an: RTL, ukuran dapat diatur (FR-LRN-05, §14 aksesibilitas) */
-.quran {
-  font-family: var(--font-quran);
-  direction: rtl;
-  text-align: right;
-  line-height: 2.4;
-  font-size: calc(1.75rem * var(--quran-scale, 1));
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Pola khatam (bintang delapan) sebagai latar — dipakai hemat */
-.khatam {
-  background-image: url("/pattern-khatam.svg");
-  background-size: 72px 72px;
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
 
 @keyframes rise {

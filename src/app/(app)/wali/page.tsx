@@ -173,7 +173,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
             {!orders?.length && <p className="text-sm text-muted">Belum ada transaksi.</p>}
           </RailCard>
                 <section id="lapor"><RailCard title="Laporkan kekhawatiran">
-        <p className="text-sm text-muted">Langsung ke tim perlindungan Nahwa — tidak terlihat oleh pengajar.</p>
+        <p className="text-sm text-muted">Langsung ke tim perlindungan ilmuone — tidak terlihat oleh pengajar.</p>
         <ReportForm minors={minors.map((m) => ({ id: m.l.minor_user_id, name: (m.l.profiles as unknown as { full_name: string }).full_name }))} />
       </RailCard></section>
         </>}

@@ -165,7 +165,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
                 <div className="mt-auto pt-3">
                   <div className="text-xl font-bold">{idr(p.price_idr)}</div>
                   {p.audience === "corporate"
-                    ? <p className="mt-3 text-xs text-muted">Kelas instansi disiapkan admin (jadwal, kuota, tagihan). Hubungi admin Nahwa; karyawan bergabung dengan kode kelas.</p>
+                    ? <p className="mt-3 text-xs text-muted">Kelas instansi disiapkan admin (jadwal, kuota, tagihan). Hubungi admin ilmuone; karyawan bergabung dengan kode kelas.</p>
                     : <Link href={`/belajar/beli/${p.id}${peserta ? `?peserta=${peserta}` : ""}`} className={buttonClass("primary", "mt-3 w-full")}>Beli paket</Link>}
                 </div>
               </Card>

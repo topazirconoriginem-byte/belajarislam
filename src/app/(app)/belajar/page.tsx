@@ -91,7 +91,12 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
               <h2 className="text-lg font-bold">Kelas saya</h2>
               <Link href="/program" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">+ Tambah kelas</Link>
             </div>
-            {!progresses.length && <Empty>Belum terdaftar di kelas. <Link href="/program" className="text-brand underline">Lihat program</Link> atau <Link href="/belajar/privat" className="text-brand underline">booking privat</Link>.</Empty>}
+            {!progresses.length && (
+              <Empty title="Belum ada kelas yang kamu ikuti."
+                action={<Link href="/program" className={buttonClass("secondary")}>Jelajahi Kelas</Link>}>
+                Temukan kelas yang sesuai dengan tujuan belajarmu, atau <Link href="/belajar/privat" className="font-semibold text-brand underline-offset-4 hover:underline">pesan sesi privat</Link>.
+              </Empty>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               {progresses.map(({ m, p }) => {
                 const c = m.classes as unknown as { id: string; title: string; format: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } };

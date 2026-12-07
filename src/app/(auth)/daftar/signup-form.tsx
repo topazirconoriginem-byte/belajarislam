@@ -64,7 +64,7 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
         <input type="checkbox" name="privacy" required className="mt-1" />
         <span>Saya telah membaca <Link href="/kebijakan/privasi" className="underline" target="_blank">Pemberitahuan Privasi</Link> dan menyetujui <Link href="/kebijakan/syarat" className="underline" target="_blank">Syarat & Ketentuan</Link>.</span>
       </label>
-      <SubmitButton className="w-full" >{flow === "guardian" ? "Daftar sebagai Wali" : "Daftar"}</SubmitButton>
+      <SubmitButton variant="cta" className="w-full">{flow === "guardian" ? "Daftar sebagai Wali" : "Daftar"}</SubmitButton>
     </form>
   );
 }

@@ -5,7 +5,7 @@ import { buttonClass, cx } from "./ui";
 import { IconAward, IconCalendar, IconCheck, IconChat, IconLock, IconMic, IconMushaf, IconReplay, IconUsers } from "./icons";
 import { TalaqqiDemo } from "./talaqqi-demo";
 
-/** Satu siklus belajar di Nahwa (PRD §5.2) — 6 langkah, narasi orang kedua, tanpa auto-play. */
+/** Satu siklus belajar di ilmuone (PRD §5.2) — 6 langkah, narasi orang kedua, tanpa auto-play. */
 const STEPS = [
   { key: "tes", icon: IconMushaf, eyebrow: "Hari 1 · 10 menit", title: "Tes penempatan", body: "Baca beberapa potongan ayat dari ponselmu. Pengajar mendengarkan dan merekomendasikan level yang pas — tanpa perlu membaca di depan siapa pun.", Visual: PlacementCard },
   { key: "pilih", icon: IconUsers, eyebrow: "Minggu 1", title: "Pilih kelas atau privat", body: "Gabung kelas kecil 5–10 teman sesama usia dengan jadwal tetap, atau privat 1-on-1 di jam yang kamu pilih. Pengajarnya sesama jenis.", Visual: ClassCard },
@@ -37,7 +37,7 @@ export function CycleStory() {
       {/* Stepper: chip yang bisa digeser di mobile, garis progres di desktop */}
       <div className="relative">
         <div className="absolute left-[8%] right-[8%] top-5 hidden h-1 rounded-full bg-line lg:block" aria-hidden>
-          <div className="h-full rounded-full bg-cta transition-[width] duration-500" style={{ width: `${Math.round((active / (STEPS.length - 1)) * 100)}%` }} />
+          <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.round((active / (STEPS.length - 1)) * 100)}%` }} />
         </div>
         <div role="tablist" aria-label="Langkah siklus belajar" onKeyDown={onKey}
           className="relative -mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-0 lg:overflow-visible lg:px-0">
@@ -50,7 +50,7 @@ export function CycleStory() {
                 className={cx("flex shrink-0 snap-start items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition lg:flex-col lg:gap-2 lg:border-0 lg:bg-transparent lg:px-1 lg:py-0",
                   on ? "border-brand bg-brand text-brand-ink lg:text-ink" : "border-line bg-surface text-muted hover:text-ink lg:hover:bg-transparent")}>
                 <span className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold lg:h-10 lg:w-10 lg:text-sm lg:ring-4 lg:ring-bg",
-                  on ? "bg-cta text-cta-ink" : done ? "bg-brand text-brand-ink" : "bg-brand-soft text-brand")}>
+                  on ? "bg-ink text-bg" : done ? "bg-brand text-brand-ink" : "bg-brand-soft text-brand")}>
                   {done ? <IconCheck size={16} /> : i + 1}
                 </span>
                 <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">{x.title}</span>
@@ -70,7 +70,7 @@ export function CycleStory() {
             {last ? (
               <>
                 <Link href="/daftar" className={buttonClass("cta")}>Mulai siklus pertamamu →</Link>
-                <button type="button" onClick={() => go(0)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-brand-soft"><IconReplay size={16} /> Ulangi dari awal</button>
+                <button type="button" onClick={() => go(0)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand hover:bg-brand-soft"><IconReplay size={16} /> Ulangi dari awal</button>
               </>
             ) : (
               <button type="button" onClick={() => go(active + 1)} className={buttonClass("primary")}>Langkah berikutnya →</button>

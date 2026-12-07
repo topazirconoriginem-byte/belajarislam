@@ -36,24 +36,24 @@ export function PrimaryAction({ action }: { action: Primary }) {
   const Icon = ICONS[action.kind];
   return (
     <section
-      className={cx("relative overflow-hidden rounded-3xl p-4 sm:p-6", done ? "border border-line bg-brand-soft" : "bg-deep text-deep-ink")}
+      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-7", done ? "border border-line bg-surface shadow-sm" : "bg-deep text-deep-ink")}
       aria-labelledby="primary-title">
-      {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 opacity-60 sm:block [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
+      {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
       <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
-        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14", done ? "bg-brand text-brand-ink" : "bg-cta text-cta-ink")}><Icon size={28} /></span>
+        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14", done ? "bg-brand-soft text-brand" : "bg-white/10 text-accent")}><Icon size={26} /></span>
         <div className="min-w-0 flex-1">
-          <p className={cx("flex items-center gap-2 text-xs font-bold uppercase tracking-wider", done ? "text-muted" : "text-deep-ink/75")}>
-            {urgent && <span className="h-2 w-2 animate-pulse rounded-full bg-cta" aria-hidden />}
+          <p className={cx("flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]", done ? "text-muted" : "text-deep-ink/75")}>
+            {urgent ? <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden /> : <span className="h-1.5 w-1.5 rotate-45 bg-accent" aria-hidden />}
             {action.eyebrow ?? (urgent ? "Perlu segera" : "Langkah berikutnya")}
           </p>
-          <h2 id="primary-title" className="text-xl font-bold sm:text-2xl">{action.title}</h2>
-          <p className={cx("mt-1 text-sm", done ? "text-muted" : "text-deep-ink/80")}>{action.body}</p>
+          <h2 id="primary-title" className="mt-1 text-xl font-extrabold sm:text-2xl">{action.title}</h2>
+          <p className={cx("mt-1 text-sm sm:text-base", done ? "text-muted" : "text-deep-ink/80")}>{action.body}</p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           {action.secondary && (
             <Link href={action.secondary.href} className={cx("text-center text-sm font-semibold underline-offset-4 hover:underline sm:order-first sm:mr-2", done ? "text-brand" : "text-deep-ink")}>{action.secondary.label}</Link>
           )}
-          <Go href={action.href} external={action.external} className={buttonClass(done ? "primary" : "cta", "w-full sm:w-auto")}>{action.cta} →</Go>
+          <Go href={action.href} external={action.external} className={buttonClass("cta", "w-full sm:w-auto")}>{action.cta} →</Go>
         </div>
       </div>
     </section>
@@ -76,18 +76,18 @@ export function ActionList({ title = "Perlu dikerjakan", items, empty = "Tidak a
 }) {
   const shown = items.slice(0, max);
   return (
-    <section className="rounded-3xl border border-line bg-surface" aria-label={title}>
+    <section className="rounded-3xl border border-line bg-surface shadow-sm" aria-label={title}>
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="font-bold">{title}</h2>
         {items.length > 0 && <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold tabular-nums">{items.length}</span>}
       </header>
       {shown.length === 0 ? (
-        <p className="px-4 py-5 text-sm text-muted sm:px-5">✓ {empty}</p>
+        <p className="flex items-center gap-2 px-4 py-5 text-sm text-muted sm:px-5"><span className="grid h-6 w-6 place-items-center rounded-full bg-ok-soft text-ok" aria-hidden>✓</span>{empty}</p>
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((it) => (
             <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
-              <span className={cx("h-2.5 w-2.5 shrink-0 rounded-full", it.tone === "urgent" ? "bg-danger" : "bg-accent")} aria-hidden />
+              <span className={cx("h-2 w-2 shrink-0", it.tone === "urgent" ? "rounded-full bg-danger" : "rotate-45 bg-accent")} aria-hidden />
               <div className="min-w-0 flex-1 basis-40">
                 <p className="font-semibold leading-snug sm:truncate">{it.title}</p>
                 {it.meta && <p className="line-clamp-2 text-xs text-muted sm:truncate">{it.meta}</p>}
@@ -117,7 +117,7 @@ export function DashboardGrid({ main, rail }: { main: ReactNode; rail: ReactNode
 /** Kartu ringkas di rail. */
 export function RailCard({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
+    <section className="rounded-3xl border border-line bg-surface p-4 shadow-sm sm:p-5">
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-bold">{title}</h2>
         {action}

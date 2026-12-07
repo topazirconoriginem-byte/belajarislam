@@ -1,11 +1,11 @@
 {
-  "name": "Nahwa — Belajar ngaji & agama Islam online",
-  "short_name": "Nahwa",
-  "description": "Belajar ngaji dan dasar agama Islam online, dari nol, tanpa malu.",
+  "name": "ilmuone — Belajar Al-Qur'an dan Islam",
+  "short_name": "ilmuone",
+  "description": "Belajar Al-Qur'an dan Islam, lebih mudah dan terarah.",
   "start_url": "/belajar",
   "display": "standalone",
-  "background_color": "#f6f7ec",
-  "theme_color": "#155332",
+  "background_color": "#FAFCFF",
+  "theme_color": "#172B4D",
   "lang": "id",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [{ "src": "/brand/ilmuone-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
