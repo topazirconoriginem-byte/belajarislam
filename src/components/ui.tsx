@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Khatam, RehalIllustration } from "./icons";
+import { IconAlert, IconCheckCircle, IconInfo, IconOffline, IconUsers, Khatam, RehalIllustration } from "./icons";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -53,6 +53,11 @@ const tones = {
   ok: "bg-ok-soft text-ok",
   warn: "bg-warn-soft text-warn",
   danger: "bg-danger-soft text-danger",
+  info: "bg-info-soft text-info",
+  /** label tegas (mis. "Baru") */
+  brand: "bg-brand text-brand-ink",
+  /** label emas lembut (mis. "Populer", "Pilihan") — teks tetap navy agar AA */
+  gold: "bg-accent-soft text-ink ring-1 ring-inset ring-accent/40",
 };
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: ReactNode }) {
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
@@ -63,21 +68,73 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
   return <span className={cx("inline-flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-brand", className)}><span className="h-1.5 w-1.5 rotate-45 bg-accent" aria-hidden />{children}</span>;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
       <span className="text-sm font-medium">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-muted">{hint}</span>}
+      {error ? <span className="flex items-center gap-1.5 text-xs font-medium text-danger"><IconAlert size={14} />{error}</span>
+        : hint && <span className="block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-lg border border-ink/15 bg-surface px-3 text-base text-ink transition-colors placeholder:text-muted hover:border-ink/30 focus:border-brand";
+  "block w-full min-h-11 rounded-lg border border-ink/15 bg-surface px-3 text-base text-ink transition-colors placeholder:text-muted hover:border-ink/30 focus:border-brand aria-[invalid=true]:border-danger-line aria-[invalid=true]:bg-danger-soft/40";
 
+const NOTICE_ICON = { neutral: IconInfo, info: IconInfo, ok: IconCheckCircle, warn: IconAlert, danger: IconAlert, brand: IconInfo, gold: IconInfo };
+/** Pesan inline/umpan balik (§11): ikon + teks, warna tidak jadi satu-satunya penanda. */
 export function Notice({ tone = "neutral", children }: { tone?: keyof typeof tones; children: ReactNode }) {
-  return <div role={tone === "danger" ? "alert" : undefined} className={cx("rounded-lg px-4 py-3 text-sm", tones[tone])}>{children}</div>;
+  const I = NOTICE_ICON[tone];
+  return (
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("flex gap-2.5 rounded-lg px-4 py-3 text-sm", tones[tone])}>
+      <I size={18} className="mt-px shrink-0" /><div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/* —— Kontrol formulir (§6): input native bergaya token — bekerja tanpa JS, aksesibel bawaan. —— */
+type CheckProps = Omit<ComponentProps<"input">, "type"> & { label: ReactNode; hint?: ReactNode };
+/** Saklar on/off (role=switch). */
+export function Switch({ label, hint, className, ...p }: CheckProps) {
+  return (
+    <label className={cx("inline-flex min-h-11 cursor-pointer items-center gap-3", className)}>
+      <input type="checkbox" role="switch" className="peer sr-only" {...p} />
+      <span aria-hidden className="relative h-6 w-11 shrink-0 rounded-full bg-ink/25 transition-colors duration-200 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:duration-200 peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand peer-disabled:opacity-50" />
+      <span className="text-sm"><span className="font-medium">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
+    </label>
+  );
+}
+export function Checkbox({ label, hint, className, ...p }: CheckProps) {
+  return (
+    <label className={cx("flex min-h-11 cursor-pointer items-start gap-3 py-2.5", className)}>
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-brand" {...p} />
+      <span className="text-sm"><span className="font-medium">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
+    </label>
+  );
+}
+export function Radio({ label, hint, className, ...p }: CheckProps) {
+  return (
+    <label className={cx("flex min-h-11 cursor-pointer items-start gap-3 py-2.5", className)}>
+      <input type="radio" className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-brand" {...p} />
+      <span className="text-sm"><span className="font-medium">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
+    </label>
+  );
+}
+
+/** Avatar (§6): foto, inisial, atau ikon grup. */
+export function Avatar({ name, src, size = 40, group = false, className }: { name?: string; src?: string | null; size?: number; group?: boolean; className?: string }) {
+  const style = { width: size, height: size, fontSize: Math.round(size * 0.42) };
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={name ? `Foto ${name}` : ""} width={size} height={size} className={cx("shrink-0 rounded-full object-cover", className)} style={style} />;
+  }
+  const initial = (name ?? "").replace(/^(Ustadz|Ustadzah)\s+/i, "").charAt(0).toUpperCase();
+  return (
+    <span aria-hidden className={cx("grid shrink-0 place-items-center rounded-full font-display font-bold", group ? "bg-brand-soft-2 text-brand" : "bg-brand-soft text-brand", className)} style={style}>
+      {group || !initial ? <IconUsers size={Math.round(size * 0.5)} /> : initial}
+    </span>
+  );
 }
 
 /**
@@ -106,6 +163,39 @@ export function ErrorState({ title = "Sepertinya ada kendala.", children = "Hala
       <div className="mt-1 max-w-sm text-muted">{children}</div>
       {action && <div className="mt-6">{action}</div>}
     </div>
+  );
+}
+
+/** Keadaan berhasil (§11). */
+export function SuccessState({ title = "Berhasil.", children, action }: { title?: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div role="status" className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-12 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-ok-soft text-ok"><IconCheckCircle size={30} /></span>
+      <p className="mt-4 font-display text-xl font-bold">{title}</p>
+      {children && <div className="mt-1 max-w-sm text-muted">{children}</div>}
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+/** Keadaan luring (§11). */
+export function OfflineState({ action }: { action?: ReactNode }) {
+  return (
+    <div role="status" className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-12 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><IconOffline size={28} /></span>
+      <p className="mt-4 font-display text-xl font-bold">Tidak ada koneksi internet.</p>
+      <div className="mt-1 max-w-sm text-muted">Periksa jaringanmu, lalu coba lagi. Rekaman yang sedang diunggah akan dilanjutkan.</div>
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+/** Indikator memuat: bintang delapan berputar pelan (diam bila reduced-motion). */
+export function Spinner({ size = 24, label = "Memuat", className }: { size?: number; label?: string; className?: string }) {
+  return (
+    <span role="status" aria-label={label} className={cx("inline-flex text-brand", className)}>
+      <Khatam size={size} className="motion-safe:animate-[spin_2.4s_linear_infinite]" />
+    </span>
   );
 }
 

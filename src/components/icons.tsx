@@ -66,6 +66,89 @@ export const IconAward = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /></svg>
 );
 
+/* —— Ikon UI (board §5) —— */
+export const IconHome = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M10 20v-6h4v6" /></svg>
+);
+export const IconKelas = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="3" y="4" width="18" height="13" rx="2" /><path d="m10.5 8.2 4 2.3-4 2.3Z" /><path d="M8 21h8M12 17v4" /></svg>
+);
+export const IconMateri = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 6.5C10 5 7 4.5 3 5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5Z" /><path d="M12 6.5v14" /></svg>
+);
+export const IconProgress = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M5 20v-5M10 20V10M15 20v-7M20 20V4" /></svg>
+);
+export const IconBookmark = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 3.5h12V21l-6-4.5L6 21Z" /></svg>
+);
+export const IconSettings = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+);
+export const IconSearch = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+);
+export const IconBell = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
+);
+export const IconShare = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></svg>
+);
+export const IconOffline = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M2 8.6A15 15 0 0 1 6.8 5.6M22 8.6A15 15 0 0 0 11 4.6" /><path d="M5 12.3a10 10 0 0 1 4-2.6M19 12.3a10 10 0 0 0-3.4-2.3" /><path d="M8.5 15.8a5 5 0 0 1 7 0" /><path d="M12 19.5h.01" /><path d="m3 3 18 18" /></svg>
+);
+export const IconAlert = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M10.3 4 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z" /><path d="M12 9.5v4M12 17h.01" /></svg>
+);
+export const IconInfo = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+);
+export const IconCheckCircle = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>
+);
+export const IconBox = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></svg>
+);
+export const IconChevronRight = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="m9 6 6 6-6 6" /></svg>
+);
+export const IconChevronLeft = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="m15 6-6 6 6 6" /></svg>
+);
+export const IconQuiz = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+);
+
+/* —— Ikon Islami (board §5) —— */
+export const IconAlQuran = IconMushaf;
+export const IconHadis = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M8 3h10a2 2 0 0 1 2 2v1h-3" /><path d="M8 3a2 2 0 0 0-2 2v13a3 3 0 0 1-3 3h12a2 2 0 0 0 2-2V6" /><path d="M10 9h4M10 13h4" /></svg>
+);
+export const IconMasjid = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M3 21h18" /><path d="M5 21v-7h14v7" /><path d="M7 14c0-3.5 2.2-5.6 5-6.6 2.8 1 5 3.1 5 6.6" /><path d="M12 7.4V3.5" /><path d="M10.5 21v-3a1.5 1.5 0 0 1 3 0v3" /></svg>
+);
+export const IconDoa = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M8 21v-3.5L4.5 13V7.5a1.5 1.5 0 0 1 3 0V12" /><path d="M7.5 11V5.5a1.5 1.5 0 0 1 3 0V14" /><path d="M16 21v-3.5l3.5-4.5V7.5a1.5 1.5 0 0 0-3 0V12" /><path d="M16.5 11V5.5a1.5 1.5 0 0 0-3 0V14" /></svg>
+);
+export const IconAqidah = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6.5 6.5h11v11h-11Z" /><path d="M12 4.2 19.8 12 12 19.8 4.2 12Z" /></svg>
+);
+export const IconFikih = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 4v16M8 20h8M5 7h14" /><path d="M5 7 2.5 13a2.6 2.6 0 0 0 5 0Z" /><path d="m19 7-2.5 6a2.6 2.6 0 0 0 5 0Z" /></svg>
+);
+export const IconSirah = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 21v-9" /><path d="M12 12c-1-3-4-4.2-7-3.2 2-3 5-3.3 7-1.2 2-2.1 5-1.8 7 1.2-3-1-6 .2-7 3.2Z" /><path d="M8 21h8" /></svg>
+);
+export const IconTajwid = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></svg>
+);
+export const IconAdab = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 20s-8-4.6-8-10.2A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.8C20 15.4 12 20 12 20Z" /></svg>
+);
+export const IconTadabbur = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15Z" /><path d="m5 19 8-8" /></svg>
+);
+
 /** Bintang delapan (khatam) sebagai ornamen tunggal — motif identitas ilmuone, pakai hemat. */
 export function Khatam({ size = 40, className }: { size?: number; className?: string }) {
   return (
@@ -187,4 +270,24 @@ export function RehalIllustration({ className }: { className?: string }) {
       </g>
     </svg>
   );
+}
+
+/**
+ * Registry ikon bernama — untuk client component atau data (nav, kategori) yang tidak boleh
+ * menerima fungsi komponen dari server.
+ */
+export const ICONS = {
+  home: IconHome, kelas: IconKelas, materi: IconMateri, progress: IconProgress, bookmark: IconBookmark, settings: IconSettings,
+  search: IconSearch, bell: IconBell, share: IconShare, offline: IconOffline, alert: IconAlert, info: IconInfo,
+  checkCircle: IconCheckCircle, box: IconBox, chevronRight: IconChevronRight, chevronLeft: IconChevronLeft, quiz: IconQuiz,
+  quran: IconMushaf, mushaf: IconMushaf, hadis: IconHadis, masjid: IconMasjid, doa: IconDoa, aqidah: IconAqidah, fikih: IconFikih,
+  sirah: IconSirah, tajwid: IconTajwid, adab: IconAdab, tadabbur: IconTadabbur,
+  mic: IconMic, wave: IconWave, users: IconUsers, user: IconUser, calendar: IconCalendar, shield: IconShield, check: IconCheck,
+  play: IconPlay, pause: IconPause, replay: IconReplay, chat: IconChat, wallet: IconWallet, chart: IconChart, lock: IconLock,
+  award: IconAward, whatsapp: IconWhatsApp,
+};
+export type IconName = keyof typeof ICONS;
+export function Icon({ name, ...p }: P & { name: IconName }) {
+  const C = ICONS[name];
+  return <C {...p} />;
 }
