@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope, Noto_Naskh_Arabic } from "next/font/google";
+import { Amiri, Inter, Manrope, Noto_Naskh_Arabic } from "next/font/google";
 import "./globals.css";
 
 // Tipografi ilmuone: Manrope (judul) + Inter (isi/UI); Naskh sebagai cadangan teks Arab.
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap", weight: ["500", "600", "700", "800"] });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", weight: ["400", "500", "600", "700"] });
+// Amiri: teks Arab doa/hadis/kutipan (bukan ayat — ayat memakai font MSI, PRD §13.1).
+const amiri = Amiri({ subsets: ["arabic"], variable: "--font-amiri", display: "swap", weight: ["400", "700"] });
 const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh", display: "swap", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
@@ -18,8 +20,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#172B4D" },
-    { media: "(prefers-color-scheme: dark)", color: "#0D1829" },
+    { media: "(prefers-color-scheme: light)", color: "#0B2545" },
+    { media: "(prefers-color-scheme: dark)", color: "#071629" },
   ],
 };
 
@@ -28,7 +30,7 @@ const themeScript = `try{var t=localStorage.getItem('nhw-theme');if(!t){t=matchM
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={`${manrope.variable} ${inter.variable} ${naskh.variable}`} suppressHydrationWarning>
+    <html lang="id" className={`${manrope.variable} ${inter.variable} ${amiri.variable} ${naskh.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

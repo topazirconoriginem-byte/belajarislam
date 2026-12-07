@@ -4,11 +4,11 @@ type Rendered = { subject: string; html: string; wa?: { template: string; params
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const wrap = (body: string) =>
-  `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#172B4D">` +
-  `<h2 style="color:#172B4D;font-family:system-ui,sans-serif;letter-spacing:-0.02em">ilmu<span style="color:#1E5AA8">one</span></h2>${body}` +
-  `<p style="color:#5B6473;font-size:12px;margin-top:32px">Email layanan. Anda menerimanya karena memiliki akun di ilmuone, platform belajar Al-Qur'an & Islam online.</p></div>`;
+  `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#0B2545">` +
+  `<h2 style="color:#0B2545;font-family:system-ui,sans-serif;letter-spacing:-0.02em">ilmu<span style="color:#2563EB">one</span></h2>${body}` +
+  `<p style="color:#475569;font-size:12px;margin-top:32px">Email layanan. Anda menerimanya karena memiliki akun di ilmuone, platform belajar Al-Qur'an & Islam online.</p></div>`;
 const button = (path: string, text: string) =>
-  `<p><a href="${env.siteUrl()}${path}" style="background:#1E5AA8;color:#ffffff;font-weight:600;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">${text}</a></p>`;
+  `<p><a href="${env.siteUrl()}${path}" style="background:#2563EB;color:#ffffff;font-weight:600;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">${text}</a></p>`;
 
 /** Template notifikasi berdasarkan kolom `template` di tabel notifications. */
 export function render(template: string, p: Record<string, unknown>, rawName: string): Rendered | null {

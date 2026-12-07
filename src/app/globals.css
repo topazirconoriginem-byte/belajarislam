@@ -13,96 +13,133 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * ilmuone design tokens (docs/DESIGN_SYSTEM_ilmuone.md).
- * Primitif brand: navy-900 #172B4D, navy-700 #25456F, blue-600 #1E5AA8, blue-100 #EAF2FF,
- * gold-500 #D4AF5A, cream-50 #FBF4E8, white #FAFCFF, gray-500 #6B7280, gray-200 #E5E7EB.
- * Token semantik di bawah dipetakan ke primitif itu; halaman HANYA memakai token semantik
- * (bg-surface, text-ink, text-brand, bg-cta, …) — jangan hardcode hex di halaman.
- * Aturan: --cta (biru) = SATU aksi utama per layar. --accent (emas) dekoratif (±5%) —
- * jangan untuk teks di latar terang. Rasio kira-kira 50% navy/putih, 30% putih/krem, 15% biru, 5% emas.
+ * ilmuone design tokens — acuan: board "IlmuOne Design System / Master Asset Library"
+ * (docs/DESIGN_SYSTEM_ilmuone.md). Primitif di bawah dipetakan ke token semantik; halaman HANYA
+ * memakai token semantik (bg-surface, text-ink, text-brand, bg-cta, …) — jangan hardcode hex.
+ * Aturan: --cta (biru) = SATU aksi utama per layar. --accent (emas) dekoratif (±5%) — jangan untuk
+ * teks di latar terang. Warna semantik board dipakai untuk isian/ikon/garis; teksnya memakai turunan
+ * gelap agar lolos WCAG AA (≥4.5:1).
  */
 :root {
-  /* primitif */
-  --navy-900: #172b4d;
-  --navy-700: #25456f;
-  --blue-600: #1e5aa8;
-  --blue-100: #eaf2ff;
-  --gold-500: #d4af5a;
-  --cream-50: #fbf4e8;
-  --white: #fafcff;
-  --gray-500: #6b7280;
-  --gray-200: #e5e7eb;
+  /* primitif — brand */
+  --navy: #0b2545;
+  --blue: #2563eb;
+  --gold: #c8a33b;
+  /* primitif — permukaan */
+  --white: #ffffff;
+  --cream: #faf7ee;
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  /* primitif — netral (teks & UI) */
+  --neutral-900: #0f1e36;
+  --neutral-700: #475569;
+  --neutral-500: #64748b;
+  --neutral-300: #cbd5e1;
+  --neutral-100: #f1f5f9;
+  /* primitif — semantik (isian/ikon/garis) */
+  --success: #16a344;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info-500: #0ea5e9;
 
   /* semantik */
-  --bg: var(--white);
-  --surface: #ffffff;
-  --ink: var(--navy-900);
-  --ink-2: var(--navy-700);
-  /* gray-600: gray-500 turun satu tingkat agar lolos AA (≥4.5:1) juga di atas blue-100 */
-  --muted: #5b6473;
-  --line: var(--gray-200);
-  --brand: var(--blue-600);
+  --bg: #f8fafc;
+  --surface: var(--white);
+  --ink: var(--navy);
+  --ink-2: #1e3a5f;
+  --muted: var(--neutral-700);
+  --line: #e2e8f0;
+  --brand: var(--blue);
   --brand-ink: #ffffff;
-  --brand-soft: var(--blue-100);
-  --accent: var(--gold-500);
-  --accent-soft: var(--cream-50);
-  --cta: var(--blue-600);
+  --brand-soft: var(--blue-50);
+  --brand-soft-2: var(--blue-100);
+  --accent: var(--gold);
+  --accent-soft: var(--cream);
+  --cta: var(--blue);
   --cta-ink: #ffffff;
-  --cta-hover: #194d91;
-  --deep: var(--navy-900);
-  --deep-ink: var(--white);
-  --sand: var(--cream-50);
-  --tajwid-red: #b23a48;
-  --tajwid-green: #2f7d5a;
-  --danger: #b94a48;
-  --danger-soft: #f9e9e8;
-  --ok: #2f7d5a;
-  --ok-soft: #e6f2ec;
-  /* warning-600 #C58A25 untuk ikon/garis; teks memakai versi gelap agar AA */
-  --warn: #8a5a0b;
-  --warn-line: #c58a25;
-  --warn-soft: #fbf1dc;
-  --logo-ilmu: var(--navy-900);
-  --logo-one: var(--blue-600);
-  --logo-gold: var(--gold-500);
-  --shadow-1: 0 1px 2px rgb(23 43 77 / 0.06), 0 1px 3px rgb(23 43 77 / 0.04);
-  --shadow-2: 0 6px 16px rgb(23 43 77 / 0.10), 0 2px 4px rgb(23 43 77 / 0.06);
-  --shadow-3: 0 20px 40px rgb(23 43 77 / 0.18);
+  --cta-hover: #1d4ed8;
+  --deep: var(--navy);
+  --deep-ink: #ffffff;
+  --sand: var(--cream);
+  --tajwid-red: #b91c1c;
+  --tajwid-green: #15803d;
+  --danger: #b91c1c;
+  --danger-line: var(--error);
+  --danger-soft: #fee2e2;
+  --ok: #15803d;
+  --ok-line: var(--success);
+  --ok-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-line: var(--warning);
+  --warn-soft: #fef3c7;
+  --info: #0369a1;
+  --info-line: var(--info-500);
+  --info-soft: #e0f2fe;
+  /* kategori program (tint lembut + tinta) — dipakai CategoryBadge, cover kelas */
+  --cat-tahsin: #c8a33b;   --cat-tahsin-soft: #faf3dc;
+  --cat-tajwid: #2563eb;   --cat-tajwid-soft: #eff6ff;
+  --cat-fikih: #b45309;    --cat-fikih-soft: #fef3e2;
+  --cat-aqidah: #a16207;   --cat-aqidah-soft: #fdf6e3;
+  --cat-sirah: #15803d;    --cat-sirah-soft: #ecfdf3;
+  --cat-adab: #be123c;     --cat-adab-soft: #fff1f2;
+  --cat-tadabbur: #047857; --cat-tadabbur-soft: #ecfdf5;
+  --logo-ilmu: var(--navy);
+  --logo-one: var(--blue);
+  --logo-gold: var(--gold);
+  --shadow-1: 0 1px 2px rgb(11 37 69 / 0.06), 0 1px 3px rgb(11 37 69 / 0.04);
+  --shadow-2: 0 8px 20px rgb(11 37 69 / 0.10), 0 2px 4px rgb(11 37 69 / 0.05);
+  --shadow-3: 0 24px 48px rgb(11 37 69 / 0.18);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0d1829;
-  --surface: #132238;
-  --ink: #e8eef7;
-  --ink-2: #c6d3e6;
-  --muted: #9fb0c6;
-  --line: #24395a;
-  --brand: #8db6f0;
-  --brand-ink: #0d1829;
-  --brand-soft: #1a3152;
-  --accent: var(--gold-500);
-  --accent-soft: #2a2417;
-  --cta: #8db6f0;
-  --cta-ink: #0d1829;
-  --cta-hover: #a9c8f5;
-  --deep: #0a1322;
-  --deep-ink: #e8eef7;
-  --sand: #1a2a40;
-  --tajwid-red: #e0858d;
-  --tajwid-green: #7cc8a3;
-  --danger: #e0858d;
-  --danger-soft: #3a1f26;
-  --ok: #7cc8a3;
-  --ok-soft: #16322a;
-  --warn: #e7c27a;
-  --warn-line: #e7c27a;
-  --warn-soft: #2e2615;
-  --logo-ilmu: #e8eef7;
-  --logo-one: #8db6f0;
+  --bg: #071629;
+  --surface: #0d2140;
+  --ink: #e6edf7;
+  --ink-2: #c3d2e6;
+  --muted: #9fb2cb;
+  --line: #1f3a60;
+  --brand: #7fa8f7;
+  --brand-ink: #071629;
+  --brand-soft: #142d52;
+  --brand-soft-2: #1b3a66;
+  --accent: var(--gold);
+  --accent-soft: #2a2414;
+  --cta: #6f9cf6;
+  --cta-ink: #071629;
+  --cta-hover: #93b4f8;
+  --deep: #051020;
+  --deep-ink: #e6edf7;
+  --sand: #13253f;
+  --tajwid-red: #f28b8b;
+  --tajwid-green: #6ad39a;
+  --danger: #f28b8b;
+  --danger-soft: #3a1820;
+  --ok: #6ad39a;
+  --ok-soft: #12321f;
+  --warn: #f5c565;
+  --warn-soft: #33270e;
+  --info: #7cc8f0;
+  --info-soft: #0e2a3d;
+  --cat-tahsin-soft: #2a2414;
+  --cat-tajwid-soft: #142d52;
+  --cat-fikih-soft: #2f2210;
+  --cat-aqidah-soft: #2b2412;
+  --cat-sirah-soft: #10301e;
+  --cat-adab-soft: #36141f;
+  --cat-tadabbur-soft: #0f2f26;
+  --cat-tahsin: #e2c56b;
+  --cat-tajwid: #7fa8f7;
+  --cat-fikih: #f2b46a;
+  --cat-aqidah: #e9c46a;
+  --cat-sirah: #6ad39a;
+  --cat-adab: #f38ba6;
+  --cat-tadabbur: #5fd3ab;
+  --logo-ilmu: #ffffff;
+  --logo-one: #7fa8f7;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 6px 16px rgb(0 0 0 / 0.35);
-  --shadow-3: 0 20px 40px rgb(0 0 0 / 0.5);
+  --shadow-2: 0 8px 20px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 24px 48px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
@@ -111,11 +148,11 @@
  * agar tetap kontras, dan logo memakai versi reverse.
  */
 .bg-deep {
-  --cta: var(--white);
-  --cta-ink: var(--navy-900);
-  --cta-hover: #e6edf7;
+  --cta: #ffffff;
+  --cta-ink: var(--navy);
+  --cta-hover: var(--blue-50);
   --logo-ilmu: #ffffff;
-  --logo-one: #a9c8f5;
+  --logo-one: #93b4f5;
 }
 
 @theme inline {
@@ -139,6 +176,12 @@
   --color-warn-soft: var(--warn-soft);
   --color-warn: var(--warn);
   --color-warn-line: var(--warn-line);
+  --color-brand-soft-2: var(--brand-soft-2);
+  --color-ok-line: var(--ok-line);
+  --color-danger-line: var(--danger-line);
+  --color-info: var(--info);
+  --color-info-line: var(--info-line);
+  --color-info-soft: var(--info-soft);
   --color-cta: var(--cta);
   --color-cta-ink: var(--cta-ink);
   --color-cta-hover: var(--cta-hover);
@@ -147,7 +190,8 @@
   --color-sand: var(--sand);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
-  --font-quran: "LPMQ", var(--font-naskh), "Amiri Quran", serif;
+  --font-quran: "LPMQ", var(--font-naskh), var(--font-amiri), serif;
+  --font-arabic: var(--font-amiri), var(--font-naskh), serif;
   /* Radius terkendali (§9): chip 4, tombol/input 8 (lg), kartu 12 (2xl), kartu besar 16 (3xl), hero 20–24 */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
@@ -187,7 +231,7 @@
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
-  .bg-deep :focus-visible { outline-color: var(--gold-500); }
+  .bg-deep :focus-visible { outline-color: var(--gold); }
 }
 
 @layer components {
@@ -198,6 +242,15 @@
     text-align: right;
     line-height: 2.4;
     font-size: calc(2rem * var(--quran-scale, 1));
+  }
+
+  /* Teks Arab non-ayat (doa, hadis, kutipan): Amiri. Ayat Al-Qur'an tetap memakai .quran (font MSI). */
+  .arabic {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    text-align: right;
+    line-height: 2.1;
+    font-size: 1.5rem;
   }
 
   /* Skeleton loading (§29) */

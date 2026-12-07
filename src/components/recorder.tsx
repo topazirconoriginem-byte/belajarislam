@@ -101,7 +101,7 @@ export function Recorder({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, ht);
     const css = getComputedStyle(document.documentElement);
-    ctx.fillStyle = (recordingRef.current ? css.getPropertyValue("--tajwid-red") : css.getPropertyValue("--brand")).trim() || "#1e5aa8";
+    ctx.fillStyle = (recordingRef.current ? css.getPropertyValue("--tajwid-red") : css.getPropertyValue("--brand")).trim() || "#2563eb";
     const bw = w / 64;
     h.forEach((v, i) => {
       const bh = Math.max(3, Math.min(1, v * 1.8) * ht);

@@ -4,8 +4,11 @@
   "description": "Belajar Al-Qur'an dan Islam, lebih mudah dan terarah.",
   "start_url": "/belajar",
   "display": "standalone",
-  "background_color": "#FAFCFF",
-  "theme_color": "#172B4D",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0B2545",
   "lang": "id",
-  "icons": [{ "src": "/brand/ilmuone-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    { "src": "/brand/ilmuone-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand/ilmuone-mark-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
 }

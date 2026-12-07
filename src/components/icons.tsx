@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { I_DOT, I_STEM, MARK, WORD } from "@/lib/brand";
 
 /** Set ikon garis (outline, ujung membulat, stroke 2px pada grid 24px) — satu gaya di seluruh aplikasi (§13). */
 type P = SVGProps<SVGSVGElement> & { size?: number };
@@ -76,51 +77,94 @@ export function Khatam({ size = 40, className }: { size?: number; className?: st
   );
 }
 
-/* Geometri logo ilmuone (dibangun ulang dari wordmark resmi; aset statis di /public/brand). */
-const WORD = {
-  ilmu: "M133 262H211V507H133Z M246 170H323V507H246Z M357 262H431V507H357Z M357 507V383.5A121.5 121.5 0 0 1 600 383.5V507H523V368A46 46 0 0 0 431 368V507Z M523 507V385A123 123 0 0 1 769 385V507H690V367A45 45 0 0 0 600 367V507Z M796 262V387A125 125 0 0 0 1046 387V262H970V399A48 48 0 0 1 874 399V262Z M970 300V507H1046V300Z",
-  n: "M1350 262H1423V507H1350Z M1350 507V384.5A122.5 122.5 0 0 1 1595 384.5V507H1517V369A47 47 0 0 0 1423 369V507Z",
-  oe: "M1061 386a136 136 0 1 0 272 0a136 136 0 1 0 -272 0Z M1123 386a74 74 0 1 0 148 0a74 74 0 1 0 -148 0Z M1874.5 406A133 133 0 1 0 1850.6 464.2L1801.2 428.3A72 72 0 0 1 1673.8 406ZM1674.4 364A72 72 0 0 1 1811.6 364Z",
-  gold: "M173 153L223 203L173 253L123 203Z M1197 328L1211.5 350.9L1238 345L1232.1 371.5L1255 386L1232.1 400.5L1238 427L1211.5 421.1L1197 444L1182.5 421.1L1156 427L1161.9 400.5L1139 386L1161.9 371.5L1156 345L1182.5 350.9Z",
-};
-const MARK = {
-  ring: "M13 34a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z M22.5 34a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z",
-  gold: "M32 26.4L33.88 29.47L37.37 28.63L36.53 32.12L39.6 34L36.53 35.88L37.37 39.37L33.88 38.53L32 41.6L30.12 38.53L26.63 39.37L27.47 35.88L24.4 34L27.47 32.12L26.63 28.63L30.12 29.47Z M14 7.5L19 12.5L14 17.5L9 12.5Z",
+type LogoTone = "default" | "light" | "mono" | "gold";
+/** Warna [ilmu, one, aksen] per varian. default ikut token (otomatis reverse di mode gelap & .bg-deep). */
+const TONES: Record<LogoTone, [string, string, string]> = {
+  default: ["var(--logo-ilmu)", "var(--logo-one)", "#C8A33B"],
+  light: ["#FFFFFF", "#93B4F5", "#C8A33B"],
+  mono: ["currentColor", "currentColor", "currentColor"],
+  gold: ["#C8A33B", "#C8A33B", "#C8A33B"],
 };
 
 /**
- * App icon / tanda ringkas: ubin navy, huruf "o" dengan bintang delapan emas, nuqta emas.
- * Untuk favicon, avatar kecil, header mobile. Jangan diwarnai ulang.
+ * App icon (board §1): ubin navy, batang "i" putih + nuqta emas. Untuk app/PWA, avatar kecil, header mobile.
+ * Jangan diwarnai ulang.
  */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#172B4D" />
+      <rect width="64" height="64" rx="14" fill="#0B2545" />
+      <rect x="26" y="26" width="12" height="25" rx="1.5" fill="#FFFFFF" />
+      <path d="M32 9.5L39 16.5L32 23.5L25 16.5Z" fill="#C8A33B" />
+    </svg>
+  );
+}
+
+/** Favicon (board §1): "o" berbintang delapan di ubin navy — terbaca di 16–48px. */
+export function LogoFavicon({ size = 32, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
+      <rect width="64" height="64" rx="14" fill="#0B2545" />
       <path fill="#FFFFFF" fillRule="evenodd" d={MARK.ring} />
-      <path fill="#D4AF5A" d={MARK.gold} />
+      <path fill="#C8A33B" d={MARK.star} />
+    </svg>
+  );
+}
+
+/** Simbol: huruf "i" dengan nuqta emas, tanpa ubin. */
+export function LogoSymbol({ size = 32, tone = "default", className }: { size?: number; tone?: LogoTone; className?: string }) {
+  const [c, , g] = TONES[tone];
+  return (
+    <svg height={size} width={Math.round(size * 0.3)} viewBox="118 148 110 362" className={className} aria-hidden>
+      <path fill={c} d={I_STEM} /><path fill={g} d={I_DOT} />
+    </svg>
+  );
+}
+
+/** Monogram "io": "i" + "o" berbintang. */
+export function LogoMonogram({ size = 32, tone = "default", className }: { size?: number; tone?: LogoTone; className?: string }) {
+  const [c, o, g] = TONES[tone];
+  return (
+    <svg height={size} width={Math.round(size * 1.13)} viewBox="118 148 410 362" className={className} aria-hidden>
+      <path fill={c} d={I_STEM} /><path fill={g} d={I_DOT} />
+      <g transform="translate(-816 0)">
+        <path fill={o} fillRule="evenodd" d="M1061 386a136 136 0 1 0 272 0a136 136 0 1 0 -272 0Z M1123 386a74 74 0 1 0 148 0a74 74 0 1 0 -148 0Z" />
+        <path fill={g} d={WORD.gold.slice(WORD.gold.indexOf("M1197"))} />
+      </g>
     </svg>
   );
 }
 
 /**
- * Wordmark "ilmuone" (navy "ilmu", biru "one", aksen emas). Warna lewat token --logo-* sehingga
- * otomatis versi reverse di mode gelap dan di permukaan navy (.bg-deep). `tone="light"` memaksa reverse.
+ * Wordmark "ilmuone" (navy "ilmu", biru "one", aksen emas). `tone`: default (ikut token — reverse
+ * otomatis di mode gelap & .bg-deep), light (reverse), mono (currentColor), gold.
  * `size` ≈ tinggi area logo (px). Jaga ruang kosong ≥ tinggi batang "i" di sekelilingnya.
  */
-export function Logo({ size = 32, tagline = false, tone = "default", className }: { size?: number; tagline?: boolean; tone?: "default" | "light"; className?: string }) {
+export function Logo({ size = 32, tagline = false, tone = "default", className }: { size?: number; tagline?: boolean; tone?: LogoTone; className?: string }) {
   const h = Math.round(size * 0.82);
-  const light = tone === "light";
+  const [c, o, g] = TONES[tone];
   return (
     <span className={`inline-flex flex-col items-start leading-none ${className ?? ""}`}>
       <svg height={h} width={Math.round(h * 4.76)} viewBox="118 148 1762 370" role="img" aria-label="ilmuone">
-        <path fill={light ? "#FFFFFF" : "var(--logo-ilmu)"} d={WORD.ilmu} />
-        <g fill={light ? "#A9C8F5" : "var(--logo-one)"}>
+        <path fill={c} d={WORD.ilmu} />
+        <g fill={o}>
           <path d={WORD.n} />
           <path fillRule="evenodd" d={WORD.oe} />
         </g>
-        <path fill="#D4AF5A" d={WORD.gold} />
+        <path fill={g} d={WORD.gold} />
       </svg>
-      {tagline && <span className={`mt-1.5 hidden text-[0.68rem] font-medium tracking-wide sm:block ${light ? "text-white/75" : "text-muted"}`}>Belajar Al-Qur&apos;an &amp; Islam</span>}
+      {tagline && <span className={`mt-1.5 hidden text-[0.68rem] font-medium tracking-wide sm:block ${tone === "light" ? "text-white/75" : "text-muted"}`}>Belajar Al-Qur&apos;an &amp; Islam</span>}
+    </span>
+  );
+}
+
+/** Lockup: app icon + garis pemisah + wordmark. */
+export function LogoLockup({ size = 40, tone = "default", className }: { size?: number; tone?: LogoTone; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-3 ${className ?? ""}`}>
+      <LogoMark size={size} />
+      <span className="h-[70%] w-px self-stretch bg-current opacity-20" aria-hidden />
+      <Logo size={size} tone={tone} />
     </span>
   );
 }
