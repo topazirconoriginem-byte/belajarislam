@@ -27,7 +27,7 @@ export function AnnotatedPlayer({ src, annotations, onAddAt }: { src: string; an
       const css = getComputedStyle(document.documentElement);
       const w = WS.create({
         container: box.current, url: src, height: 72, barWidth: 2, barGap: 1, barRadius: 2,
-        waveColor: css.getPropertyValue("--line").trim() || "#e2e8f0", progressColor: css.getPropertyValue("--brand").trim() || "#2563eb",
+        waveColor: css.getPropertyValue("--line").trim() || "#e3e8f0", progressColor: css.getPropertyValue("--brand").trim() || "#1e5aa8",
       });
       w.on("ready", (d) => setDuration(d * 1000));
       w.on("play", () => setPlaying(true));

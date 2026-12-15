@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, Empty, inputClass, Notice, PageHeader } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { sendMessage } from "../belajar/actions";
 
 /** FR-COM-02: pesan peserta ↔ pengajar saja, terekam & dapat diaudit. Tidak ada pesan antar peserta. */
@@ -31,8 +32,8 @@ export default async function PesanPage({ searchParams }: PageProps<"/pesan">) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Pesan" subtitle="Semua pesan tersimpan di platform. Untuk remaja, wali menerima ringkasan." />
-      <Notice>Jangan bagikan nomor pribadi atau akun media sosial. Kontak di luar platform dengan peserta remaja tidak diperbolehkan.</Notice>
+      <PageHeader title="Pesan" subtitle={`Semua pesan tersimpan di platform.${FAMILY_ENABLED ? " Untuk remaja, wali menerima ringkasan." : ""}`} />
+      <Notice>Jangan bagikan nomor pribadi atau akun media sosial. Kontak di luar platform {FAMILY_ENABLED && "dengan peserta remaja "}tidak diperbolehkan.</Notice>
       <div className="grid gap-4 md:grid-cols-[260px_1fr]">
         <Card className="space-y-1 p-2">
           {threads?.map((t) => (

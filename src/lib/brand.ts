@@ -5,12 +5,16 @@ export const WORD = {
   oe: "M1061 386a136 136 0 1 0 272 0a136 136 0 1 0 -272 0Z M1123 386a74 74 0 1 0 148 0a74 74 0 1 0 -148 0Z M1874.5 406A133 133 0 1 0 1850.6 464.2L1801.2 428.3A72 72 0 0 1 1673.8 406ZM1674.4 364A72 72 0 0 1 1811.6 364Z",
   gold: "M173 153L223 203L173 253L123 203Z M1197 328L1211.5 350.9L1238 345L1232.1 371.5L1255 386L1232.1 400.5L1238 427L1211.5 421.1L1197 444L1182.5 421.1L1156 427L1161.9 400.5L1139 386L1161.9 371.5L1156 345L1182.5 350.9Z",
 };
+/** Geometri app icon (grid 64): "o" berbintang (cincin + bintang) di tengah ubin, dan nuqta untuk varian "i". */
 export const MARK = {
-  star: "M32 26.4L33.88 29.47L37.37 28.63L36.53 32.12L39.6 34L36.53 35.88L37.37 39.37L33.88 38.53L32 41.6L30.12 38.53L26.63 39.37L27.47 35.88L24.4 34L27.47 32.12L26.63 28.63L30.12 29.47Z",
-  ring: "M13 34a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z M22.5 34a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z",
+  star: "M32 24.4L33.88 27.47L37.37 26.63L36.53 30.12L39.6 32L36.53 33.88L37.37 37.37L33.88 36.53L32 39.6L30.12 36.53L26.63 37.37L27.47 33.88L24.4 32L27.47 30.12L26.63 26.63L30.12 27.47Z",
+  ring: "M13 32a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z M22.5 32a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z",
+  dot: "M32 9.5L39 16.5L32 23.5L25 16.5Z",
 };
+/** Bintang delapan Islami (board "Graphic Elements") — siluet garis, grid 32. */
+export const STAR8 = "M16 5L19.22 8.22L23.78 8.22L23.78 12.78L27 16L23.78 19.22L23.78 23.78L19.22 23.78L16 27L12.78 23.78L8.22 23.78L8.22 19.22L5 16L8.22 12.78L8.22 8.22L12.78 8.22Z";
 export const I_STEM = "M133 262H211V507H133Z";
 export const I_DOT = "M173 153L223 203L173 253L123 203Z";
 
-/** Primitif warna brand untuk konteks tanpa CSS (OG image, email, ikon statis). */
-export const BRAND = { navy: "#0B2545", blue: "#2563EB", gold: "#C8A33B", cream: "#FAF7EE", white: "#FFFFFF", reverseBlue: "#93B4F5" } as const;
+/** Palet board "ilmuone Brand Identity System" untuk konteks tanpa CSS (OG image, email, ikon statis). */
+export const BRAND = { navy: "#172B4D", blue: "#1E5AA8", gold: "#D4AF5A", cream: "#F8F4E8", softBlue: "#EAF2FF", stone: "#6B7280", white: "#FFFFFF" } as const;

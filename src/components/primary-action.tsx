@@ -36,7 +36,7 @@ export function PrimaryAction({ action }: { action: Primary }) {
   const Icon = ICONS[action.kind];
   return (
     <section
-      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-7", done ? "border border-line bg-surface shadow-sm" : "bg-deep text-deep-ink")}
+      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-7", done ? "border border-line bg-surface shadow-sm" : "bg-deep bg-brand-deep text-deep-ink shadow-md")}
       aria-labelledby="primary-title">
       {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
       <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">

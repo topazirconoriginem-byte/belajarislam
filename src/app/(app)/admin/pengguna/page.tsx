@@ -4,17 +4,21 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, inputClass, PageHeader } from "@/components/ui";
 import { cell, DataTable } from "@/components/data-table";
 import { TableToolbar } from "@/components/table-toolbar";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { fmtDate, label } from "@/lib/format";
 import { parseTableParams } from "@/lib/table-params";
 import { grantRole, setUserStatus, updateTeacher } from "../actions";
 
 const ROLE_LABEL: Record<string, string> = {
   learner: "Peserta", guardian: "Wali", teacher: "Pengajar", musyrif: "Pengawas mutu (musyrif)", content_reviewer: "Reviewer konten",
-  finance: "Keuangan", privacy_admin: "Admin privasi", admin: "Admin", super_admin: "Super admin",
+  finance: "Keuangan (lama)", privacy_admin: "Admin privasi (lama)", admin: "Admin (termasuk keuangan & privasi)", super_admin: "Super admin",
 };
-const ROLES = Object.keys(ROLE_LABEL);
-const STATUSES = ["active", "pending_guardian", "suspended", "deactivated"];
+const ROLES = Object.keys(ROLE_LABEL).filter((r) => FAMILY_ENABLED || r !== "guardian");
+/** Keuangan & privasi sudah tercakup peran Admin (0027) — tidak ditawarkan lagi saat memberi peran. */
+const GRANTABLE = ROLES.filter((r) => !["super_admin", "finance", "privacy_admin"].includes(r));
+const STATUSES = ["active", ...(FAMILY_ENABLED ? ["pending_guardian"] : []), "suspended", "deactivated"];
 const TYPES: Record<string, string> = { adult: "Dewasa", minor: "Remaja", guardian: "Wali", staff: "Staf" };
+const TYPE_FILTER = Object.keys(TYPES).filter((t) => FAMILY_ENABLED || t === "adult" || t === "staff");
 
 type Row = { id: string; full_name: string; email: string; account_type: string; learning_group: string | null; status: string; created_at: string; roles: string[]; total: number };
 
@@ -24,7 +28,7 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
   const sp = await searchParams;
   const p = parseTableParams(sp, {
     sortable: ["full_name", "email", "created_at"], defaultSort: "created_at",
-    filters: { role: ROLES, status: STATUSES, type: Object.keys(TYPES) },
+    filters: { role: ROLES, status: STATUSES, type: TYPE_FILTER },
   });
   const sb = await createClient();
   const [{ data, error }, { data: musyrifs }] = await Promise.all([
@@ -51,7 +55,7 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
       <TableToolbar placeholder="Cari nama atau email" filters={[
         { key: "role", label: "Peran", options: ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] })) },
         { key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: label(s) })) },
-        { key: "type", label: "Tipe akun", options: Object.entries(TYPES).map(([value, l]) => ({ value, label: l })) },
+        { key: "type", label: "Tipe akun", options: TYPE_FILTER.map((value) => ({ value, label: TYPES[value] })) },
       ]} />
       <DataTable sp={sp} params={p} total={total} columns={[
         { key: "full_name", label: "Nama", sortable: true }, { key: "email", label: "Email", sortable: true },
@@ -78,10 +82,10 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
                       <input name="reason" placeholder="Alasan (wajib, tercatat di audit)" required className={inputClass} />
                       <SubmitButton variant={u.status === "suspended" ? "secondary" : "danger"} className="w-full">{u.status === "suspended" ? "Aktifkan kembali" : "Nonaktifkan akun"}</SubmitButton>
                     </ActionForm>
-                    {ROLES.some((r) => !u.roles.includes(r) && r !== "super_admin") && (
+                    {GRANTABLE.some((r) => !u.roles.includes(r)) && (
                       <ActionForm action={grantRole} className="flex gap-2">
                         <input type="hidden" name="user_id" value={u.id} />
-                        <select name="role" className={inputClass}>{ROLES.filter((r) => !u.roles.includes(r) && r !== "super_admin").map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+                        <select name="role" className={inputClass}>{GRANTABLE.filter((r) => !u.roles.includes(r)).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
                         <SubmitButton variant="secondary">Tambah</SubmitButton>
                       </ActionForm>
                     )}
@@ -91,7 +95,7 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
                         <div className="font-semibold">Profil pengajar</div>
                         <select name="status" defaultValue={t.status} className={inputClass}>{["candidate", "training", "active", "on_leave", "inactive"].map((s) => <option key={s} value={s}>{({ candidate: "Kandidat", training: "Pelatihan", active: "Aktif", on_leave: "Cuti", inactive: "Tidak aktif" } as Record<string, string>)[s]}</option>)}</select>
                         <select name="supervisor_id" defaultValue={t.supervisor_id ?? ""} className={inputClass}><option value="">— pengawas mutu —</option>{musyrifs?.map((m) => <option key={m.user_id} value={m.user_id}>{(m.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
-                        <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding (boleh mengajar remaja)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding{FAMILY_ENABLED && " (boleh mengajar remaja)"}</label>
                         <label className="flex items-center gap-2"><input type="checkbox" name="verified" defaultChecked={!!t.profile_verified_at} /> Profil terverifikasi (tampil publik)</label>
                         <SubmitButton className="w-full">Simpan pengajar</SubmitButton>
                         <a href={`/admin/pengajar/${u.id}`} className="block text-center text-xs font-semibold text-brand underline">Profil, foto & kredensial →</a>

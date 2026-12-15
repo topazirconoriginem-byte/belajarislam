@@ -1,8 +1,12 @@
 import { hasRole, requireRole } from "@/lib/auth";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, inputClass, PageHeader } from "@/components/ui";
 import { updateSetting } from "../actions";
+
+/** Kebijakan khusus anak/remaja/wali: tidak relevan selama layanan keluarga nonaktif. */
+const FAMILY_KEYS = /^segment\.|child|minor|guardian|teen/;
 
 type Kind = "number" | "boolean" | "list" | "text" | "json";
 const kindOf = (v: unknown): Kind =>
@@ -16,7 +20,7 @@ export default async function Pengaturan() {
   const sb = await createClient();
   const { data: settings } = await sb.from("policy_settings").select("key, value, description, updated_at").order("key");
   const groups = new Map<string, NonNullable<typeof settings>>();
-  for (const s of settings ?? []) {
+  for (const s of (settings ?? []).filter((x) => FAMILY_ENABLED || !FAMILY_KEYS.test(x.key))) {
     const g = s.key.split(".")[0];
     groups.set(g, [...(groups.get(g) ?? []), s]);
   }

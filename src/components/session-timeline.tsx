@@ -20,8 +20,9 @@ export function sessionPhases(rows: OutlineRow[], now: number): Map<number, Phas
     const start = r.start_at ? new Date(r.start_at).getTime() : null;
     const end = r.end_at ? new Date(r.end_at).getTime() : null;
     let ph: Phase;
-    if (r.status === "cancelled") ph = "cancelled";
-    else if (r.status === "completed" || (end !== null && end < now)) ph = "done";
+    // Nomor sesi yang batal bisa dipakai lagi oleh sesi pengganti: fase sesi pengganti yang menang
+    if (r.status === "cancelled") { if (!m.has(r.seq)) m.set(r.seq, "cancelled"); continue; }
+    if (r.status === "completed" || (end !== null && end < now)) ph = "done";
     else if (start !== null && start <= now && (end === null || end >= now)) ph = "now";
     else if (!nextMarked) { ph = "next"; nextMarked = true; }
     else ph = "later";
@@ -48,7 +49,7 @@ export function SessionTimeline({
   return (
     <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-line">
       {rows.map((r) => {
-        const ph = phases.get(r.seq)!;
+        const ph = r.status === "cancelled" ? "cancelled" : phases.get(r.seq)!;
         const att = r.session_id ? attendance?.get(r.session_id) : undefined;
         const note = r.session_id ? notes?.get(r.session_id) : undefined;
         const grade = r.session_id ? grades?.get(r.session_id) : undefined;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
@@ -33,7 +34,7 @@ export default async function AdminPengajarDetail({ params }: PageProps<"/admin/
   return (
     <div className="space-y-5">
       <Link href="/admin/pengajar" className="text-sm text-brand underline">← Semua pengajar</Link>
-      <PageHeader title={t.display_name} subtitle={<>{prof.email} · {prof.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}{t.can_teach_minors && " · lulus safeguarding (boleh mengajar remaja)"}</>}
+      <PageHeader title={t.display_name} subtitle={<>{prof.email} · {prof.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}{t.can_teach_minors && ` · lulus safeguarding${FAMILY_ENABLED ? " (boleh mengajar remaja)" : ""}`}</>}
         action={<div className="flex flex-wrap items-center gap-2">
           {t.profile_verified_at && <Link href={`/profil-pengajar/${id}`} target="_blank" className={buttonClass("secondary")}>Lihat profil publik ↗</Link>}
           <ActionForm action={setProfileVerified} className="inline">
@@ -63,7 +64,7 @@ export default async function AdminPengajarDetail({ params }: PageProps<"/admin/
               <Field label="Mengajar sejak"><input name="teaching_since" type="number" min={1950} max={2100} defaultValue={t.teaching_since ?? ""} className={inputClass} /></Field>
             </div>
             <Field label="Level yang diajar" hint="pisahkan koma, mis. 0, 1, 2"><input name="levels_taught" defaultValue={(t.levels_taught as number[]).join(", ")} className={inputClass} /></Field>
-            <Field label="Keahlian" hint="pisahkan koma, mis. Tahsin dasar, Tajwid, Remaja"><input name="specialties" defaultValue={(t.specialties as string[]).join(", ")} className={inputClass} /></Field>
+            <Field label="Keahlian" hint="pisahkan koma, mis. Tahsin dasar, Tajwid, Fiqh"><input name="specialties" defaultValue={(t.specialties as string[]).join(", ")} className={inputClass} /></Field>
             <Field label="Bahasa pengantar" hint="pisahkan koma"><input name="languages" defaultValue={(t.languages as string[]).join(", ")} placeholder="Indonesia, Arab" className={inputClass} /></Field>
             <div className="sm:col-span-2"><Field label="Video perkenalan (opsional)" hint="Link https YouTube/Drive yang bisa diakses publik"><input name="intro_video_url" type="url" defaultValue={t.intro_video_url ?? ""} className={inputClass} /></Field></div>
             <div><SubmitButton>Simpan profil</SubmitButton></div>

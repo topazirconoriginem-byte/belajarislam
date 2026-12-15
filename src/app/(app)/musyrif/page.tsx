@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, PageHeader, Stat, Table, td } from "@/components/ui";
 import { DashboardGrid, PrimaryAction, RailCard, type Primary } from "@/components/primary-action";
+import { OutcomeList, type OutcomeStatus } from "@/components/outcomes";
 import { fmtDateTime } from "@/lib/format";
 import { decideExam, qaReview, reviewLesson } from "./actions";
 
@@ -20,11 +21,13 @@ export default async function MusyrifPage() {
   const [{ data: ops }, { data: overdue }, { data: exams }, { data: sample }, { data: lessons }] = await Promise.all([
     sb.rpc("rpc_report_operations"),
     sb.from("recitation_submissions").select("id, due_review_at, profiles:user_id(full_name), classes(title, teacher_id)").eq("status", "submitted").lt("due_review_at", new Date().toISOString()).order("due_review_at").limit(20),
-    sb.from("level_exams").select("id, scored_by, scored_at, attempt, submission_id, profiles:learner_id(full_name), classes(title)").eq("status", "scored").order("scored_at"),
+    sb.from("level_exams").select("id, scored_by, scored_at, attempt, submission_id, class_id, learner_id, profiles:learner_id(full_name), classes(title)").eq("status", "scored").order("scored_at"),
     sb.from("recitation_reviews").select("id, submission_id, reviewer_id, outcome, summary, reviewed_at, recitation_submissions(classes(title))").order("reviewed_at", { ascending: false }).limit(40),
     sb.from("lessons").select("id, title, musyrif_reviewed_by, modules(title, levels(number))").eq("status", "in_review"),
   ]);
   const o = ops as Ops | null;
+  const outcomes = new Map(await Promise.all((exams ?? []).map(async (e) =>
+    [e.id, ((await sb.rpc("rpc_outcome_status", { p_class: e.class_id, p_learner: e.learner_id })).data ?? []) as OutcomeStatus[]] as const)));
   // FR-QA-02: sampel acak ±5% (minimal 1) dari koreksi terbaru untuk ditinjau
   const picks = (sample ?? []).filter((_, i) => (i * 7919) % 20 === 0).slice(0, 5);
 
@@ -33,7 +36,7 @@ export default async function MusyrifPage() {
   const first = overdue?.[0];
   const primary: Primary =
     first ? { kind: "redo", title: `${overdue?.length} setoran lewat SLA koreksi`, body: `Tertua: ${(first.profiles as unknown as { full_name: string }).full_name} · ${(first.classes as unknown as { title: string }).title}. Hubungi pengajar atau ambil alih koreksi.`, href: `/pengajar/koreksi/${first.id}`, cta: "Tangani eskalasi" }
-    : mine.length ? { kind: "approve", title: `${mine.length} ujian level menunggu persetujuan`, body: "Dengarkan rekaman ujian, cek skor, lalu putuskan lulus/belum.", href: "#ujian", cta: "Tinjau ujian" }
+    : mine.length ? { kind: "approve", title: `${mine.length} ujian level menunggu persetujuan`, body: "Periksa hasil ujian atau uji capaian, lalu putuskan lulus/belum.", href: "#ujian", cta: "Tinjau ujian" }
     : needMusyrif.length ? { kind: "review", title: `${needMusyrif.length} materi menunggu review musyrif`, body: "Periksa kesesuaian materi sebelum diteruskan ke peninjau akhir.", href: "#materi", cta: "Review materi" }
     : { kind: "idle", title: "Antrian mutu kosong. Alhamdulillah!", body: "Gunakan waktu untuk meninjau sampel acak koreksi pengajar.", href: "#qa", cta: "Sampel QA" };
 
@@ -58,6 +61,7 @@ export default async function MusyrifPage() {
                   <span><b>{(e.profiles as unknown as { full_name: string }).full_name}</b> · {(e.classes as unknown as { title: string }).title} · percobaan {e.attempt}</span>
                   {e.submission_id && <Link href={`/pengajar/koreksi/${e.submission_id}`} className="text-brand underline">Dengar & lihat skor</Link>}
                 </div>
+                {!!outcomes.get(e.id)?.length && <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-brand">Hasil uji capaian</summary><div className="mt-2"><OutcomeList items={outcomes.get(e.id)!} /></div></details>}
                 {e.scored_by === v.userId ? <p className="mt-2 text-xs text-muted">Anda penilai ujian ini — persetujuan oleh musyrif lain.</p> : (
                   <ActionForm action={decideExam} className="mt-2 space-y-2">
                     <input type="hidden" name="exam_id" value={e.id} />
@@ -71,7 +75,7 @@ export default async function MusyrifPage() {
                 )}
               </div>
             ))}
-            <p className="text-xs text-muted">Lulus bila: kehadiran ≥75%, setoran wajib ≥80%, semua kompetensi wajib di ujian ≥3, dan disetujui musyrif (§8.3).</p>
+            <p className="text-xs text-muted">Lulus bila: kehadiran ≥75%, setoran wajib ≥80%, hasil uji memenuhi syarat (semua capaian tingkat lulus, atau semua kompetensi wajib di ujian rekaman ≥3), dan disetujui musyrif.</p>
           </Card>
           </div>
           <Card>

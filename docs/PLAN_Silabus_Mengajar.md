@@ -1,5 +1,7 @@
 # PLAN — Integrasi Silabus Mengajar ke Nahwa
 
+> **Pembaruan 15 Des 2026:** kurikulum dewasa di dokumen ini (Fase 4) digantikan oleh [SILABUS_Dewasa.md](SILABUS_Dewasa.md). Bagian anak tetap berlaku.
+
 **Status:** Draft untuk dieksekusi di Claude Code · **Tanggal:** 25 Nov 2026
 **Sumber:** catatan tulisan tangan "Silabus Mengajar" (4 halaman) + audit repo `belajarislam` (migrasi s.d. `20261123000020`).
 

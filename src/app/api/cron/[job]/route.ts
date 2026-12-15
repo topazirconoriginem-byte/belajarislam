@@ -8,7 +8,8 @@ import { render } from "@/lib/integrations/templates";
  * Job terjadwal (Vercel Cron, lihat vercel.json). Dilindungi CRON_SECRET.
  *  - notifications: kirim outbox email/WhatsApp
  *  - housekeeping: lepas kursi tertahan, cek kuota (NOT_MET), SLA koreksi & pengingat sesi, ringkasan mingguan orang tua
- *  - retention: hapus rekaman sesuai kebijakan retensi & catat hasil (§12.3)
+ *  - retention: hapus rekaman sesuai kebijakan retensi & catat hasil (§12.3), termasuk rekaman tes penempatan
+ *    yang melewati `placement.audio_retention_days` (default 7 hari, 0027)
  *  - honor: buat draf laporan honor bulan lalu untuk semua pengajar aktif (FR-HON-02)
  */
 export const maxDuration = 60;
@@ -74,7 +75,15 @@ export async function GET(req: Request, ctx: RouteContext<"/api/cron/[job]">) {
         const { error: rmErr } = await sb.storage.from("recitations").remove(g.paths);
         if (!rmErr) await sb.rpc("svc_mark_purged", { p_ids: g.ids, p_category: cat });
       }
-      return NextResponse.json({ purged: [...byCat.values()].reduce((a, g) => a + g.ids.length, 0) });
+      // Rekaman tes penempatan: simpan sementara saja
+      const { data: pl } = await sb.rpc("svc_placement_purge_candidates", { p_limit: 500 });
+      const plRows = (pl ?? []) as { recording_id: string; audio_path: string }[];
+      let placementPurged = 0;
+      if (plRows.length) {
+        const { error: rmErr } = await sb.storage.from("recitations").remove(plRows.map((r) => r.audio_path));
+        if (!rmErr) placementPurged = ((await sb.rpc("svc_mark_placement_purged", { p_ids: plRows.map((r) => r.recording_id) })).data as number) ?? 0;
+      }
+      return NextResponse.json({ purged: [...byCat.values()].reduce((a, g) => a + g.ids.length, 0), placementPurged });
     }
     case "honor": {
       const now = new Date();

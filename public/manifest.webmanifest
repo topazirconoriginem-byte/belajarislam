@@ -4,8 +4,8 @@
   "description": "Belajar Al-Qur'an dan Islam, lebih mudah dan terarah.",
   "start_url": "/belajar",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#0B2545",
+  "background_color": "#FFFFFF",
+  "theme_color": "#172B4D",
   "lang": "id",
   "icons": [
     { "src": "/brand/ilmuone-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

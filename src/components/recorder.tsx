@@ -9,7 +9,7 @@ import { IconMic } from "./icons";
  * Perekam setoran (FR-STR-01..04):
  * - cek mikrofon, rekam, putar ulang, rekam ulang sebelum kirim
  * - Opus/WebM; fallback AAC/MP4 untuk Safari iOS
- * - bitrate ~32 kbps (§14 bandwidth), batas durasi
+ * - mono, bitrate ~32 kbps (tes penempatan 24 kbps) — §14 bandwidth & ukuran simpan, batas durasi
  * - unggahan resumable (TUS) dengan retry otomatis; terputus → dilanjutkan tanpa merekam ulang
  */
 const MIME_CANDIDATES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
@@ -29,6 +29,8 @@ export function Recorder({
   maxSeconds,
   onUploaded,
   submitLabel = "Kirim setoran",
+  bitrate = 32000,
+  doneText = "Setoran terkirim. Pengajar akan mengoreksi dalam 48 jam, insya Allah.",
 }: {
   bucket?: string;
   /** Path tanpa ekstensi; ekstensi ditentukan oleh format yang didukung browser. */
@@ -36,6 +38,9 @@ export function Recorder({
   maxSeconds: number;
   onUploaded: (r: UploadedRecording) => Promise<string | void> | string | void;
   submitLabel?: string;
+  /** Bitrate Opus/AAC (bps). Suara mengaji tetap jelas di 24 kbps mono (±180 KB/menit). */
+  bitrate?: number;
+  doneText?: string;
 }) {
   const [phase, setPhase] = useState<"idle" | "checking" | "ready" | "recording" | "recorded" | "uploading" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +68,7 @@ export function Recorder({
     setError(null);
     setPhase("checking");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
       streamRef.current = stream;
       const ctx = new AudioContext();
       const an = ctx.createAnalyser();
@@ -101,7 +106,7 @@ export function Recorder({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, ht);
     const css = getComputedStyle(document.documentElement);
-    ctx.fillStyle = (recordingRef.current ? css.getPropertyValue("--tajwid-red") : css.getPropertyValue("--brand")).trim() || "#2563eb";
+    ctx.fillStyle = (recordingRef.current ? css.getPropertyValue("--tajwid-red") : css.getPropertyValue("--brand")).trim() || "#1e5aa8";
     const bw = w / 64;
     h.forEach((v, i) => {
       const bh = Math.max(3, Math.min(1, v * 1.8) * ht);
@@ -115,7 +120,7 @@ export function Recorder({
   function start() {
     if (!streamRef.current) return;
     chunks.current = [];
-    const rec = new MediaRecorder(streamRef.current, { mimeType: fmt.current.mime || undefined, audioBitsPerSecond: 32000 });
+    const rec = new MediaRecorder(streamRef.current, { mimeType: fmt.current.mime || undefined, audioBitsPerSecond: bitrate });
     rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     rec.onstop = () => {
       const blob = new Blob(chunks.current, { type: (fmt.current.mime || "audio/webm").split(";")[0] });
@@ -193,7 +198,7 @@ export function Recorder({
 
   const mm = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-  if (phase === "done") return <Notice tone="ok">Setoran terkirim. Pengajar akan mengoreksi dalam 48 jam, insya Allah.</Notice>;
+  if (phase === "done") return <Notice tone="ok">{doneText}</Notice>;
 
   return (
     <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">

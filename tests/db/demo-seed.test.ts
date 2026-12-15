@@ -45,8 +45,8 @@ describe("demo seed", () => {
     const by = Object.fromEntries(r.rows.map((x) => [x.k, [x.status, x.sesi, x.peserta, x.materi]]));
     expect(by).toEqual({
       "0a": ["running", 8, 6, 8], "0b": ["confirmed", 8, 6, 8], "0c": ["open", 8, 3, 8], "0d": ["open", 8, 1, 8], "0e": ["draft", 0, 0, 8],
-      "0f": ["running", 8, 5, 8], "10": ["open", 8, 3, 8], "11": ["confirmed", 8, 6, 8], "12": ["open", 8, 3, 8], "13": ["running", 8, 6, 8],
-      "14": ["running", 4, 3, 0], "15": ["running", 8, 6, 8],
+      "0f": ["running", 8, 5, 8], "10": ["open", 8, 3, 8], "11": ["confirmed", 8, 6, 8], "12": ["open", 8, 3, 8], "13": ["running", 12, 6, 12],
+      "14": ["running", 4, 3, 8], "15": ["running", 8, 6, 8],
     });
     const att = await db.query<{ n: number; scored: number }>(`select count(*)::int n, count(score)::int scored from attendance`);
     expect(att.rows[0].n).toBeGreaterThan(0);

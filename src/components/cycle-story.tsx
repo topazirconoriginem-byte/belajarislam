@@ -8,7 +8,7 @@ import { TalaqqiDemo } from "./talaqqi-demo";
 /** Satu siklus belajar di ilmuone (PRD §5.2) — 6 langkah, narasi orang kedua, tanpa auto-play. */
 const STEPS = [
   { key: "tes", icon: IconMushaf, eyebrow: "Hari 1 · 10 menit", title: "Tes penempatan", body: "Baca beberapa potongan ayat dari ponselmu. Pengajar mendengarkan dan merekomendasikan level yang pas — tanpa perlu membaca di depan siapa pun.", Visual: PlacementCard },
-  { key: "pilih", icon: IconUsers, eyebrow: "Minggu 1", title: "Pilih kelas atau privat", body: "Gabung kelas kecil 5–10 teman sesama usia dengan jadwal tetap, atau privat 1-on-1 di jam yang kamu pilih. Pengajarnya sesama jenis.", Visual: ClassCard },
+  { key: "pilih", icon: IconUsers, eyebrow: "Minggu 1", title: "Pilih kelas atau privat", body: "Gabung kelas kecil 5–10 orang dengan jadwal tetap, atau privat 1-on-1 di jam yang kamu pilih. Pengajarnya sesama jenis.", Visual: ClassCard },
   { key: "kelas", icon: IconCalendar, eyebrow: "Tiap pekan", title: "Belajar bareng pengajar", body: "Lewat video call, pengajar mencontohkan bacaan, lalu kamu membaca bergiliran. Materi tiap sesi sudah disiapkan dan bisa diulang kapan saja.", Visual: LiveCard },
   { key: "rekam", icon: IconMic, eyebrow: "Kapan saja", title: "Rekam bacaanmu", body: "Di sela kesibukan, rekam setoran bacaan dari ponsel. Rekamanmu privat — hanya pengajarmu dan pengawasnya yang mendengar.", Visual: RecorderMock },
   { key: "koreksi", icon: IconChat, eyebrow: "Maks. 48 jam", title: "Dikoreksi tepat di detiknya", body: "Pengajar menandai bagian yang keliru tepat di detiknya, memberi contoh suara yang benar, dan nilai per kemampuan.", Visual: TalaqqiDemo },

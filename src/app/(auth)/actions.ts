@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { friendlyError, type ActionState } from "@/lib/errors";
 import { ageFromYm } from "@/lib/format";
 import { getViewer, homeFor } from "@/lib/auth";
+import { FAMILY_ENABLED, MIN_SIGNUP_AGE } from "@/lib/features";
 import { PRIVACY_VERSION as CURRENT_PRIVACY_VERSION } from "@/lib/constants";
 
 
@@ -24,8 +25,9 @@ export async function signUp(_: ActionState, fd: FormData): Promise<ActionState>
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const age = ageFromYm(d.birth_ym);
-  // FR-ACC-02: <13 ditolak dengan pesan ramah (juga ditegakkan di database)
-  if (age == null || age < 13) return { error: "Mohon maaf, layanan ilmuone saat ini untuk usia 13 tahun ke atas." };
+  if (!FAMILY_ENABLED) d.flow = "adult";
+  // FR-ACC-02: di bawah usia minimum ditolak dengan pesan ramah (juga ditegakkan di database)
+  if (age == null || age < MIN_SIGNUP_AGE) return { error: `Mohon maaf, ilmuone saat ini untuk usia ${MIN_SIGNUP_AGE} tahun ke atas.` };
   if (d.flow === "guardian" && age < 18) return { error: "Akun wali harus berusia 18 tahun ke atas." };
   const flow = d.flow === "guardian" ? "guardian" : age < 18 ? "teen" : "adult";
 
@@ -137,15 +139,16 @@ export async function completeOnboarding(_: ActionState, fd: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const age = ageFromYm(d.birth_ym);
-  if (age == null || age < 13) return { error: "Mohon maaf, layanan ini untuk usia 13 tahun ke atas." };
+  if (age == null || age < MIN_SIGNUP_AGE) return { error: `Mohon maaf, ilmuone saat ini untuk usia ${MIN_SIGNUP_AGE} tahun ke atas.` };
+  const asGuardian = FAMILY_ENABLED && d.as_guardian === "on";
   const sb = await createClient();
   const { error } = await sb.rpc("rpc_complete_onboarding", {
     p_full_name: d.full_name, p_birth_ym: d.birth_ym, p_learning_group: d.learning_group,
-    p_timezone: d.timezone, p_as_guardian: d.as_guardian === "on",
+    p_timezone: d.timezone, p_as_guardian: asGuardian,
   });
   if (error) return { error: friendlyError(error) };
   await recordBaseConsents(sb);
-  redirect(age < 18 ? "/belajar/persetujuan-wali" : d.as_guardian === "on" ? "/wali" : "/belajar");
+  redirect(age < 18 ? "/belajar/persetujuan-wali" : asGuardian ? "/wali" : "/belajar");
 }
 
 async function recordBaseConsents(sb: Awaited<ReturnType<typeof createClient>>) {

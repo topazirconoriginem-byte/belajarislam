@@ -5,13 +5,15 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, Empty, Field, inputClass, Notice, PageHeader, Table, td } from "@/components/ui";
 import { pickTab, Tabs } from "@/components/tabs";
 import type { Progress } from "@/components/progress";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { COLLECTIONS, itemsForSegment, type MemoItem } from "@/components/memorization";
 import { MemoCell } from "@/components/memo-cell";
 import { COLLECTION_LABEL, type MemoStatus } from "@/lib/syllabus";
 import { fmtDateTime, nowMs } from "@/lib/format";
-import { addTeacherNote, assignExam, postAnnouncement, scoreLive } from "../../actions";
+import { criteriaText, OutcomeList, type OutcomeStatus } from "@/components/outcomes";
+import { addTeacherNote, assignExam, postAnnouncement, recordOutcome, scoreLive, submitCompletion } from "../../actions";
 
-const TABS = ["nilai", "hafalan", "silabus"] as const;
+const TABS = ["nilai", "capaian", "hafalan", "silabus"] as const;
 const SCALE = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
 type Comp = { id: string; name: string; sort_order: number; parent_id: string | null; domain: string };
 
@@ -30,9 +32,10 @@ export default async function GradebookPage({ params, searchParams }: PageProps<
   return (
     <div className="space-y-5">
       <PageHeader title={c.title} subtitle="Keterlibatan dan Penguasaan ditampilkan terpisah. Hafalan dinilai per item." />
-      <Tabs base={`/pengajar/kelas/${id}`} active={tab} tabs={[{ key: "nilai", label: "Nilai & kompetensi" }, { key: "hafalan", label: "Hafalan" }, { key: "silabus", label: "Cakupan silabus" }]} />
+      <Tabs base={`/pengajar/kelas/${id}`} active={tab} tabs={[{ key: "nilai", label: "Nilai & kompetensi" }, { key: "capaian", label: "Uji capaian" }, { key: "hafalan", label: "Hafalan" }, { key: "silabus", label: "Cakupan silabus" }]} />
       {!members?.length && <Empty>Belum ada peserta aktif.</Empty>}
       {tab === "nilai" && <Grades classId={id} levelId={c.level_id} members={members ?? []} name={name} tz={v.profile.timezone} />}
+      {tab === "capaian" && <Outcomes classId={id} members={members ?? []} name={name} />}
       {tab === "hafalan" && members?.length ? <Memo classId={id} segment={c.segment} members={members} name={name} group={typeof sp.grup === "string" ? sp.grup : "doa"} /> : null}
       {tab === "silabus" && <SyllabusProgress classId={id} />}
     </div>
@@ -110,7 +113,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
             <input type="hidden" name="class_id" value={classId} />
             <Field label="Peserta"><select name="learner_id" className={inputClass}>{members.map((m) => <option key={m.user_id} value={m.user_id}>{name(m)}</option>)}</select></Field>
             <Field label="Catatan"><textarea name="body" required rows={3} className={`${inputClass} py-2`} /></Field>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="shared" /> Bagikan ringkasan ke wali (peserta anak/remaja)</label>
+            {FAMILY_ENABLED && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="shared" /> Bagikan ringkasan ke wali (peserta anak/remaja)</label>}
             <SubmitButton variant="secondary">Simpan</SubmitButton>
           </ActionForm>
         </Card>
@@ -125,6 +128,53 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
         </Card>
       </div>
     </>
+  );
+}
+
+/** Uji capaian per bidang (docs/SILABUS_Dewasa.md): dicatat langsung tanpa rekaman, lalu diajukan ke pengawas mutu. */
+async function Outcomes({ classId, members, name }: { classId: string; members: Member[]; name: (m: Member) => string }) {
+  const sb: SB = await createClient();
+  const [rows, { data: exams }] = await Promise.all([
+    Promise.all(members.map(async (m) => ({ m, items: ((await sb.rpc("rpc_outcome_status", { p_class: classId, p_learner: m.user_id })).data ?? []) as OutcomeStatus[] }))),
+    sb.from("level_exams").select("learner_id, status").eq("class_id", classId).in("status", ["scored", "approved"]),
+  ]);
+  if (members.length && !rows.some((r) => r.items.length)) return <Empty>Kurikulum kelas ini belum punya capaian. Tim kurikulum dapat mengisinya di Konten &amp; Kurikulum.</Empty>;
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {rows.map(({ m, items }) => {
+        const st = exams?.find((e) => e.learner_id === m.user_id)?.status;
+        return (
+          <Card key={m.user_id} className="space-y-3">
+            <h2 className="font-semibold">{name(m)}</h2>
+            <OutcomeList items={items} />
+            {st ? <Notice tone={st === "approved" ? "ok" : undefined}>{st === "approved" ? "Kelulusan sudah disetujui." : "Kelulusan diajukan, menunggu persetujuan pengawas mutu."}</Notice> : <>
+              {items.map((o) => (
+                <details key={o.key} className="rounded-2xl bg-bg px-3 py-2 text-sm">
+                  <summary className="cursor-pointer font-semibold text-brand">{o.passed == null ? "Catat uji" : "Uji ulang"}: {o.title}</summary>
+                  <ActionForm action={recordOutcome} className="mt-2 grid gap-2">
+                    <input type="hidden" name="class_id" value={classId} /><input type="hidden" name="learner_id" value={m.user_id} /><input type="hidden" name="key" value={o.key} />
+                    {o.method === "count" && <Field label={`Jumlah benar dari ${o.total}`} hint={criteriaText({ ...o, min: o.min_correct })}><input name="correct" type="number" min={0} max={o.total ?? 10} required className={inputClass} /></Field>}
+                    {(o.method === "target" || o.practice) && (
+                      <Field label={o.practice ? "Praktik" : "Target hafalan"}>
+                        <select name="ok" required defaultValue="" className={inputClass}><option value="" disabled>Pilih hasil</option><option value="1">{o.practice ? "Tepat" : "Tercapai"}</option><option value="0">{o.practice ? "Belum tepat" : "Belum tercapai"}</option></select>
+                      </Field>
+                    )}
+                    <Field label="Catatan (opsional)" hint={FAMILY_ENABLED ? "Terlihat oleh peserta dan walinya" : "Terlihat oleh peserta"}><input name="note" maxLength={1000} className={inputClass} /></Field>
+                    <div><SubmitButton variant="secondary">Simpan hasil</SubmitButton></div>
+                  </ActionForm>
+                </details>
+              ))}
+              {items.length > 0 && items.every((o) => o.passed) && (
+                <ActionForm action={submitCompletion}>
+                  <input type="hidden" name="class_id" value={classId} /><input type="hidden" name="learner_id" value={m.user_id} />
+                  <SubmitButton>Ajukan kelulusan</SubmitButton>
+                </ActionForm>
+              )}
+            </>}
+          </Card>
+        );
+      })}
+    </div>
   );
 }
 
@@ -145,7 +195,7 @@ async function Memo({ classId, segment, members, name, group }: { classId: strin
              className={`min-h-10 rounded-full border px-4 py-2 text-sm font-semibold ${c === col ? "border-brand bg-brand-soft" : "border-line"}`}>{COLLECTION_LABEL[c]}</a>
         ))}
       </nav>
-      <p className="text-sm text-muted">Ubah status setelah mendengar hafalan peserta. &quot;Lancar&quot; dan &quot;Mutqin&quot; tercatat atas nama Anda dan terlihat orang tua.</p>
+      <p className="text-sm text-muted">Ubah status setelah mendengar hafalan peserta. &quot;Lancar&quot; dan &quot;Mutqin&quot; tercatat atas nama Anda dan terlihat {FAMILY_ENABLED ? "orang tua" : "peserta"}.</p>
       <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
         <table className="w-full min-w-[480px] text-sm">
           <thead className="bg-brand-soft text-left text-xs uppercase tracking-wide text-muted">

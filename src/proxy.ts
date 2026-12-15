@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { FAMILY_ENABLED } from "@/lib/features";
 
 /**
  * Proxy (Next 16; dulu middleware): menyegarkan sesi Supabase dan melindungi area privat.
@@ -9,7 +10,13 @@ const PRIVATE_PREFIXES = ["/belajar", "/gabung", "/wali", "/pengajar", "/musyrif
 // FR-ACC-09 menyebut admin, finance, musyrif, privacy admin (pengajar tidak termasuk).
 const STAFF_PREFIXES = ["/musyrif", "/admin", "/privasi/admin"];
 
+/** Area anak & wali: tidak bisa dibuka selama layanan keluarga nonaktif. */
+const FAMILY_PREFIXES = ["/wali", "/belajar/persetujuan-wali"];
+
 export async function proxy(request: NextRequest) {
+  if (!FAMILY_ENABLED && FAMILY_PREFIXES.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL("/belajar", request.url));
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/forms";
 import { Field, inputClass, Notice } from "@/components/ui";
+import { FAMILY_ENABLED, MIN_SIGNUP_AGE } from "@/lib/features";
 import { ageFromYm } from "@/lib/format";
 import { signUp } from "../actions";
 
 const thisYear = new Date().getFullYear();
-const years = Array.from({ length: 90 }, (_, i) => thisYear - 13 - i + 2); // sedikit lebih muda agar age gate memberi pesan ramah
+const years = Array.from({ length: 90 }, (_, i) => thisYear - MIN_SIGNUP_AGE - i + 2); // sedikit lebih muda agar age gate memberi pesan ramah
 const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
@@ -43,10 +44,11 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
         </div>
         <p className="text-xs text-muted">Kami hanya menyimpan tahun & bulan — untuk memastikan layanan sesuai usia.</p>
       </fieldset>
-      {age != null && age < 13 && (
+      {!FAMILY_ENABLED && age != null && age < MIN_SIGNUP_AGE && <Notice tone="warn">Mohon maaf, ilmuone saat ini untuk usia {MIN_SIGNUP_AGE} tahun ke atas.</Notice>}
+      {FAMILY_ENABLED && age != null && age < 13 && (
         <Notice tone="warn">Anak di bawah 13 tahun didaftarkan oleh orang tua. <a href="/daftar?sebagai=wali" className="font-semibold underline">Daftar sebagai orang tua</a>, lalu tambahkan profil anak dan pilih kelas anak (usia 3–6 tahun).</Notice>
       )}
-      {flow === "adult" && age != null && age >= 13 && age < 18 && (
+      {FAMILY_ENABLED && flow === "adult" && age != null && age >= 13 && age < 18 && (
         <Notice tone="warn">Karena usiamu di bawah 18 tahun, akun akan aktif setelah orang tua/wali menyetujui. Kamu akan diminta email wali setelah verifikasi.</Notice>
       )}
       <fieldset className="space-y-1.5">

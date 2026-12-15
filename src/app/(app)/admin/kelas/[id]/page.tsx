@@ -57,7 +57,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
       {tab === "ringkas" && <>
       {c.join_code && (
         <Card className="space-y-2">
-          <h2 className="font-semibold">Kode gabung {c.client_name ? `— ${c.client_name}` : "(privat keluarga)"}</h2>
+          <h2 className="font-semibold">Kode gabung {c.client_name ? `— ${c.client_name}` : "(privat grup)"}</h2>
           <p className="text-sm">Bagikan ke peserta: <span className="rounded-lg bg-brand-soft px-2 py-1 font-mono text-lg font-bold tracking-widest">{c.join_code}</span></p>
           <p className="text-sm text-muted">Tautan: <span className="font-mono">/gabung/{c.join_code}</span> — peserta login/daftar lalu bergabung tanpa pembayaran, sampai kuota {c.capacity} terisi.</p>
           {c.contract_note && <p className="text-sm text-muted">Catatan kontrak: {c.contract_note}</p>}

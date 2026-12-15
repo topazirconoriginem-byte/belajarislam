@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
 export type AppRole =
@@ -36,13 +37,17 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return {
     userId: claims.sub,
     profile: profile as Profile,
-    roles: (roles ?? []).map((r) => r.role as AppRole),
+    // Peran wali diabaikan di UI selama layanan keluarga nonaktif (data & RLS tidak berubah)
+    roles: (roles ?? []).map((r) => r.role as AppRole).filter((r) => FAMILY_ENABLED || r !== "guardian"),
     aal: claims.aal as string | undefined,
   };
 });
 
+/** Admin/super_admin otomatis memegang tugas keuangan & privasi (digabung, migrasi 0027) — sama dengan has_role di SQL. */
+const ADMIN_IMPLIES: AppRole[] = ["admin", "finance", "privacy_admin"];
 export const hasRole = (v: Viewer, ...roles: AppRole[]) =>
-  v.roles.some((r) => roles.includes(r)) || (roles.includes("admin") && v.roles.includes("super_admin"));
+  v.roles.some((r) => roles.includes(r))
+  || (roles.some((r) => ADMIN_IMPLIES.includes(r)) && v.roles.some((r) => r === "admin" || r === "super_admin"));
 
 /** Wajib masuk; arahkan ke onboarding bila profil belum lengkap. */
 export async function requireViewer(opts: { allowIncomplete?: boolean } = {}): Promise<Viewer> {

@@ -1,5 +1,5 @@
 import type { SVGProps } from "react";
-import { I_DOT, I_STEM, MARK, WORD } from "@/lib/brand";
+import { BRAND, I_DOT, I_STEM, MARK, STAR8, WORD } from "@/lib/brand";
 
 /** Set ikon garis (outline, ujung membulat, stroke 2px pada grid 24px) — satu gaya di seluruh aplikasi (§13). */
 type P = SVGProps<SVGSVGElement> & { size?: number };
@@ -152,10 +152,9 @@ export const IconTadabbur = ({ size, ...p }: P) => (
 /** Bintang delapan (khatam) sebagai ornamen tunggal — motif identitas ilmuone, pakai hemat. */
 export function Khatam({ size = 40, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
-      <rect x="10" y="10" width="20" height="20" />
-      <rect x="10" y="10" width="20" height="20" transform="rotate(45 20 20)" />
-      <circle cx="20" cy="20" r="4" />
+    <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+      <path d={STAR8} />
+      <circle cx="16" cy="16" r="3.5" />
     </svg>
   );
 }
@@ -163,33 +162,43 @@ export function Khatam({ size = 40, className }: { size?: number; className?: st
 type LogoTone = "default" | "light" | "mono" | "gold";
 /** Warna [ilmu, one, aksen] per varian. default ikut token (otomatis reverse di mode gelap & .bg-deep). */
 const TONES: Record<LogoTone, [string, string, string]> = {
-  default: ["var(--logo-ilmu)", "var(--logo-one)", "#C8A33B"],
-  light: ["#FFFFFF", "#93B4F5", "#C8A33B"],
+  default: ["var(--logo-ilmu)", "var(--logo-one)", BRAND.gold],
+  light: [BRAND.white, BRAND.white, BRAND.gold],
   mono: ["currentColor", "currentColor", "currentColor"],
-  gold: ["#C8A33B", "#C8A33B", "#C8A33B"],
+  gold: [BRAND.gold, BRAND.gold, BRAND.gold],
 };
 
 /**
- * App icon (board §1): ubin navy, batang "i" putih + nuqta emas. Untuk app/PWA, avatar kecil, header mobile.
+ * App icon (board "App Icon"): `star` = ubin Knowledge Blue + "o" berbintang (utama), `light` = ubin putih +
+ * cincin biru, `symbol` = ubin biru + "i" putih bernuqta emas. Untuk app/PWA, avatar kecil, header mobile.
  * Jangan diwarnai ulang.
  */
-export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+export function LogoMark({ size = 32, variant = "star", className }: { size?: number; variant?: "star" | "light" | "symbol"; className?: string }) {
+  const tile = variant === "light" ? BRAND.white : BRAND.blue;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#0B2545" />
-      <rect x="26" y="26" width="12" height="25" rx="1.5" fill="#FFFFFF" />
-      <path d="M32 9.5L39 16.5L32 23.5L25 16.5Z" fill="#C8A33B" />
+      <rect width="64" height="64" rx="14" fill={tile} stroke={variant === "light" ? "var(--line)" : undefined} />
+      {variant === "symbol" ? (
+        <>
+          <rect x="26" y="26" width="12" height="25" rx="1.5" fill={BRAND.white} />
+          <path d={MARK.dot} fill={BRAND.gold} />
+        </>
+      ) : (
+        <>
+          <path fill={variant === "light" ? BRAND.blue : BRAND.white} fillRule="evenodd" d={MARK.ring} />
+          <path fill={BRAND.gold} d={MARK.star} />
+        </>
+      )}
     </svg>
   );
 }
 
-/** Favicon (board §1): "o" berbintang delapan di ubin navy — terbaca di 16–48px. */
+/** Favicon (board "Favicon"): huruf "i" + nuqta emas tanpa ubin; batang ikut warna teks (currentColor). */
 export function LogoFavicon({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#0B2545" />
-      <path fill="#FFFFFF" fillRule="evenodd" d={MARK.ring} />
-      <path fill="#C8A33B" d={MARK.star} />
+      <rect x="24" y="25" width="16" height="35" rx="2" fill="currentColor" />
+      <path d="M32 2L42 12L32 22L22 12Z" fill={BRAND.gold} />
     </svg>
   );
 }

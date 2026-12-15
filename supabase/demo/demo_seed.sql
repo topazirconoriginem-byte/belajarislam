@@ -347,11 +347,11 @@ select * from (values
    '[{"weekday":6,"time":"08:00","minutes":45}]'::jsonb, current_date - 22, 'running'),
   ('dc000000-0000-4000-8000-000000000010'::uuid, 'PAI Anak — Ahad Pagi (Campuran)', '00000000-0000-4000-8000-000000000002'::uuid, 1, 'child', null, 'ustadzah@nahwa.test', 8, 4, 300000,
    '[{"weekday":0,"time":"09:00","minutes":45}]'::jsonb, current_date + 6, 'open'),
-  ('dc000000-0000-4000-8000-000000000011'::uuid, 'Tahsin Dewasa — Rabu Malam Ikhwan', '00000000-0000-4000-8000-000000000001'::uuid, 11, 'adult', 'ikhwan', 'ustadz@nahwa.test', 10, 5, 450000,
+  ('dc000000-0000-4000-8000-000000000011'::uuid, 'Tahsin Dewasa — Rabu Malam Ikhwan', '00000000-0000-4000-8000-000000000001'::uuid, 12, 'adult', 'ikhwan', 'ustadz@nahwa.test', 10, 5, 450000,
    '[{"weekday":3,"time":"20:00","minutes":90}]'::jsonb, current_date + 4, 'confirmed'),
-  ('dc000000-0000-4000-8000-000000000012'::uuid, 'Tahsin Dewasa — Senin Pagi Akhwat', '00000000-0000-4000-8000-000000000001'::uuid, 11, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 450000,
+  ('dc000000-0000-4000-8000-000000000012'::uuid, 'Tahsin Dewasa — Senin Pagi Akhwat', '00000000-0000-4000-8000-000000000001'::uuid, 12, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 450000,
    '[{"weekday":1,"time":"09:00","minutes":90}]'::jsonb, current_date + 14, 'open'),
-  ('dc000000-0000-4000-8000-000000000013'::uuid, 'PAI Dewasa — Kamis Malam Akhwat', '00000000-0000-4000-8000-000000000002'::uuid, 11, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 400000,
+  ('dc000000-0000-4000-8000-000000000013'::uuid, 'PAI Dewasa — Kamis Malam Akhwat', '00000000-0000-4000-8000-000000000002'::uuid, 16, 'adult', 'akhwat', 'ustadzah@nahwa.test', 10, 5, 400000,
    '[{"weekday":4,"time":"19:30","minutes":90}]'::jsonb, current_date - 25, 'running')
 ) as t(id, title, program_id, lvl, segment, grp, teacher_email, capacity, min_quota, price, schedule, starts_on, status);
 
@@ -392,7 +392,7 @@ select 'dc000000-0000-4000-8000-000000000015', 'Tahsin Karyawan — PT Contoh Se
        '[{"weekday":5,"time":"12:00","minutes":60}]'::jsonb, current_date - 8, 8, 'PT Contoh Sejahtera',
        'Data demo — invoice per termin ke HRD (di luar sistem)', 'PTCONTOH',
        (select id from public.profiles where email = 'admin@nahwa.test')
-  from public.levels l where l.program_id = '00000000-0000-4000-8000-000000000001' and l.number = 11
+  from public.levels l where l.program_id = '00000000-0000-4000-8000-000000000001' and l.number = 12
 on conflict (id) do nothing;
 
 -- Sesi: kelas standar & instansi dari jadwal; privat keluarga Jumat 16:00 (4 sesi booking)

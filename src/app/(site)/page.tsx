@@ -7,41 +7,45 @@ import { HeroQuiz } from "@/components/hero-quiz";
 import { Term } from "@/components/term";
 import { idr } from "@/lib/format";
 import { buttonClass, Skeleton, Tag } from "@/components/ui";
-import { IconCalendar, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
+import { IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
 import { CategoryBadge } from "@/components/category";
 import { HeroMosqueArch } from "@/components/illustrations";
+import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
 import { getPublicSyllabus, SYLLABUS, type SyllabusPillar } from "@/lib/syllabus";
 
-const faqs = [
+const FAQS: { q: string; a: string; family?: boolean }[] = [
   { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin dimulai dari mengenal huruf dan harakat, lalu makhraj, baru tajwid bab demi bab. Kamu boleh setor bacaan secara privat, jadi tidak perlu membaca di depan orang lain sampai siap." },
-  { q: "Apakah pengajarnya sesama jenis?", a: "Ya. Untuk privat dan semua kelas remaja, pengajar sesama jenis secara default, sesuai kebijakan keamanan ilmuone." },
+  { q: "Apakah pengajarnya sesama jenis?", a: `Ya. Untuk privat${FAMILY_ENABLED ? " dan semua kelas remaja" : ""}, pengajar sesama jenis secara default, sesuai kebijakan keamanan ilmuone.` },
   { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan pelatihan mengajar sebelum menerima murid. Koreksinya diperiksa ulang secara berkala oleh pengajar senior (musyrif)." },
-  { q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
+  { family: true, q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
   { q: "Kalau kelas kelompok tidak penuh?", a: "Bila kuota minimum tidak terpenuhi tiga hari sebelum mulai, kamu ditawari pindah kelas, jadwal ulang, atau refund penuh." },
-  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah & akhlak, fiqh ibadah, fiqh muamalah (dewasa), Qur'an-hadits tematik, kisah nabi, serta hafalan juz 30 dan doa harian. Materinya disesuaikan dengan usia." },
+  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah & akhlak, fiqh ibadah, fiqh muamalah, Qur'an-hadits tematik, sirah, serta hafalan juz 30 dan doa harian. Materinya bertahap: Pemula, Menengah, lalu Akhir." },
   { q: "Apakah ada hafalan?", a: "Ada. Surat-surat juz 30, surat pilihan, dan doa harian dipelajari bertahap. Pengajar mendengarkan hafalanmu dan mencatat kemajuannya." },
-  { q: "Anak saya baru 3–6 tahun. Belajar apa?", a: "Mengenal huruf hijaiyah lewat lagu dan permainan, doa harian, adab, dan kisah nabi. Orang tua yang mengelola akun dan menerima catatan perkembangan." },
+  { family: true, q: "Anak saya baru 3–6 tahun. Belajar apa?", a: "Mengenal huruf hijaiyah lewat lagu dan permainan, doa harian, adab, dan kisah nabi. Orang tua yang mengelola akun dan menerima catatan perkembangan." },
   { q: "Bayarnya pakai apa?", a: "QRIS, Virtual Account, atau e-wallet lewat payment gateway berizin." },
 ];
+const faqs = FAQS.filter((f) => FAMILY_ENABLED || !f.family);
 
+/** Proposisi nilai ilmuone (4 pilar). Klaim faktual & berbasis proses — lihat aturan copy di CLAUDE.md. */
 const proof = [
-  [IconShield, "Materi ditinjau pengajar bersanad"],
-  [IconUser, "Pengajar sesama jenis"],
-  [IconLock, "Rekamanmu hanya untuk pengajar"],
-  [IconMushaf, "Ngaji & dasar agama dalam satu tempat"],
+  [IconUsers, "Kelas kecil & personal", "5–10 orang per kelas, atau privat 1-on-1"],
+  [IconCalendar, "Fleksibel", "Online, sesuai waktumu"],
+  [IconChart, "Terukur", "Progres jelas dan bertahap"],
+  [IconShield, "Terpercaya", "Materi dikurasi & ditinjau sebelum terbit"],
 ] as const;
 
-const ways = [
-  { icon: IconUsers, title: "Kelas kelompok", body: "5–10 teman seangkatan, satu pengajar, jadwal tetap.", facts: [["Durasi", "60–90 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
+const WAYS = [
+  { icon: IconUsers, title: "Kelas kelompok", body: "5–10 peserta, satu pengajar, jadwal tetap.", facts: [["Durasi", "60–90 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
   { icon: IconUser, title: "Privat 1-on-1", body: "Berdua dengan pengajar pilihanmu, di slot yang pas dengan jadwalmu.", facts: [["Paket", "4, 8, atau 12 sesi"], ["Jadwal", "Fleksibel / tetap"]], href: "/program?format=privat", cta: "Lihat paket privat", price: "privat" as const },
-  { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Huruf hijaiyah, doa harian, kisah nabi"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined },
+  { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Huruf hijaiyah, doa harian, kisah nabi"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined, family: true },
 ];
+const ways = WAYS.filter((w) => FAMILY_ENABLED || !("family" in w));
 
-/** Level tahsin berjenjang (0–4) untuk rekomendasi kuis — judul dari DB, bukan hardcode. */
+/** Tingkat tahsin dewasa (docs/SILABUS_Dewasa.md) untuk rekomendasi kuis — judul dari DB, bukan hardcode. */
 async function Quiz() {
   const sb = await createClient();
   const { data } = await sb.from("levels").select("number, title, focus, programs!inner(slug)")
-    .eq("programs.slug", "tahsin").eq("track", "special").eq("status", "published").lte("number", 4).order("number");
+    .eq("programs.slug", "tahsin").eq("track", "standard").eq("segment", "adult").eq("status", "published").neq("outcomes", "[]").order("number");
   return <HeroQuiz levels={(data ?? []).map(({ number, title, focus }) => ({ number, title, focus }))} />;
 }
 
@@ -61,10 +65,10 @@ async function PriceFrom({ kind }: { kind: "privat" | "kelompok" }) {
   const sb = await createClient();
   let min: number | null = null;
   if (kind === "privat") {
-    const { data } = await sb.from("products").select("price_idr").eq("kind", "private_credits").eq("active", true).order("price_idr").limit(1);
+    const { data } = await sb.from("products").select("price_idr").eq("kind", "private_credits").eq("active", true).or(`segment.is.null,segment.in.(${SEGMENTS.join(",")})`).order("price_idr").limit(1);
     min = data?.[0]?.price_idr ?? null;
   } else {
-    const { data } = await sb.from("classes").select("products:price_product_id(price_idr)").eq("format", "group").in("status", ["open", "confirmed"]);
+    const { data } = await sb.from("classes").select("products:price_product_id(price_idr)").eq("format", "group").in("segment", SEGMENTS).in("status", ["open", "confirmed"]);
     const prices = (data ?? []).map((c) => (c.products as unknown as { price_idr: number } | null)?.price_idr).filter((p): p is number => p != null && p > 0);
     min = prices.length ? Math.min(...prices) : null;
   }
@@ -140,16 +144,16 @@ export default function Home() {
   return (
     <>
       {/* Hero (§19): janji brand + 1 aksi utama + 1 sekunder; kuis 3 ketukan memberi titik mulai */}
-      <section className="relative overflow-hidden border-b border-line bg-surface">
+      <section className="bg-sky relative overflow-hidden border-b border-line">
         <div className="khatam pointer-events-none absolute inset-y-0 right-0 w-full opacity-80 [mask-image:linear-gradient(to_left,black,transparent_65%)]" aria-hidden />
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-14 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8 lg:pb-20 lg:pt-20">
           <div>
-            <Tag>Platform belajar Al-Qur&apos;an &amp; Islam</Tag>
+            <Tag>Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa 18+"}</Tag>
             <h1 className="mt-4 text-[2.25rem] font-extrabold leading-[1.1] text-ink sm:text-5xl lg:text-[3.25rem]">
-              Belajar Al-Qur&apos;an dan Islam, <span className="text-brand">lebih mudah &amp; terarah.</span>
+              Belajar ngaji dari nol, <span className="text-brand">tanpa malu.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Kelas tahsin, tajwid, akidah, fiqh ibadah, dan hafalan bersama pengajar yang lolos seleksi bacaan. Mulai dari huruf hijaiyah — tanpa malu, sesuai usia dan jadwalmu.
+              Dibimbing pengajar milenial &amp; Gen Z yang kompeten, relevan, dan dekat dengan gaya belajar generasi sekarang — lolos seleksi bacaan &amp; pelatihan mengajar. Tahsin, tajwid, hafalan, dan dasar agama Islam, kapan saja dan di mana saja.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/daftar" className={buttonClass("cta", "min-h-12 px-6")}>Mulai Belajar</Link>
@@ -158,7 +162,7 @@ export default function Home() {
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-ink-2">
               <li className="flex items-center gap-2"><IconUser size={18} className="text-brand" />Pengajar sesama jenis</li>
               <li className="flex items-center gap-2"><IconLock size={18} className="text-brand" />Rekamanmu privat</li>
-              <li className="flex items-center gap-2"><IconCalendar size={18} className="text-brand" />Tes penempatan 10 menit</li>
+              <li className="flex items-center gap-2"><IconCalendar size={18} className="text-brand" />Tes penempatan ±5 menit</li>
             </ul>
           </div>
           <div className="relative">
@@ -171,8 +175,9 @@ export default function Home() {
       {/* Strip bukti — padat, 4 kolom */}
       <section className="border-b border-line bg-bg">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {proof.map(([I, t]) => (
-            <li key={t} className="flex items-center gap-3 py-5 text-sm font-semibold text-ink-2 sm:text-base"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><I size={20} /></span>{t}</li>
+          {proof.map(([I, t, d]) => (
+            <li key={t} className="flex items-center gap-3 py-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><I size={20} /></span>
+              <span><span className="block text-sm font-bold text-ink sm:text-base">{t}</span><span className="block text-xs text-muted sm:text-sm">{d}</span></span></li>
           ))}
         </ul>
       </section>
@@ -194,7 +199,7 @@ export default function Home() {
       <section id="materi" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
           <h2 className="text-3xl font-bold sm:text-4xl">Yang kamu pelajari</h2>
-          <p className="text-lg text-muted">Dua jalur yang saling melengkapi: <Term k="tahsin">tahsin</Term> agar bacaan Al-Qur&apos;an benar, dan Agama Islam agar paham apa yang diyakini dan diamalkan. Kedalaman materi menyesuaikan usia — anak, remaja, atau dewasa.</p>
+          <p className="text-lg text-muted">Dua jalur yang saling melengkapi: <Term k="tahsin">tahsin</Term> agar bacaan Al-Qur&apos;an benar, dan Agama Islam agar paham apa yang diyakini dan diamalkan. {FAMILY_ENABLED ? "Kedalaman materi menyesuaikan usia — anak, remaja, atau dewasa." : "Keduanya disusun untuk dewasa, dari Pemula sampai Akhir."}</p>
         </div>
         <Suspense fallback={<MateriGrid pillars={SYLLABUS} />}><Materi /></Suspense>
       </section>
@@ -213,7 +218,7 @@ export default function Home() {
             <h2 className="text-3xl font-bold sm:text-4xl">Mulai siklus pertamamu</h2>
             <Link href="/program" className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline">Semua program →</Link>
           </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className={`mt-8 grid gap-4 ${ways.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             {ways.map((w, i) => (
               <div key={w.title} className={`flex flex-col rounded-3xl p-6 sm:p-7 ${i === 0 ? "bg-deep text-deep-ink" : "border border-line bg-surface shadow-sm"}`}>
                 <span className={`grid h-12 w-12 place-items-center rounded-2xl ${i === 0 ? "bg-white/10 text-accent" : "bg-brand-soft text-brand"}`}><w.icon size={26} /></span>
@@ -240,6 +245,7 @@ export default function Home() {
         <Suspense fallback={<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>}><Teachers /></Suspense>
       </section>
 
+      {FAMILY_ENABLED && (
       <section className="bg-deep text-deep-ink">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:px-8 sm:py-16 lg:grid-cols-2">
           <div>
@@ -265,6 +271,7 @@ export default function Home() {
           </ul>
         </div>
       </section>
+      )}
 
       <section id="faq" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid gap-8 lg:grid-cols-[320px_1fr]">

@@ -5,6 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Field, inputClass, PageHeader } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
 import { signOutEverywhere } from "@/app/(auth)/actions";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { ReportForm } from "../wali/report-form";
 import { createDataRequest, setConsent, updateNotifPrefs, updateProfile } from "./actions";
 
@@ -54,7 +55,7 @@ export default async function PrivasiPage() {
             <SubmitButton variant="secondary">{prefs?.marketing_opt_in ? "Berhenti" : "Izinkan"}</SubmitButton>
           </ActionForm>
         )}
-        {isMinor && (
+        {FAMILY_ENABLED && isMinor && (
           <ActionForm action={setConsent} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-soft p-3 text-sm">
             <input type="hidden" name="kind" value="teen_recording_share" /><input type="hidden" name="granted" value={latest("teen_recording_share")?.granted ? "0" : "1"} />
             <span>Wali boleh mendengar rekaman setoranku: <b>{latest("teen_recording_share")?.granted ? "Ya" : "Tidak"}</b></span>

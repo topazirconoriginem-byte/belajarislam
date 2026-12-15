@@ -2,7 +2,7 @@
 export const CRED_KIND: Record<string, { label: string; hint: string }> = {
   sanad: { label: "Sanad bacaan", hint: "Rantai guru bacaan Al-Qur'an yang bersambung" },
   ijazah: { label: "Ijazah Al-Qur'an", hint: "Izin mengajarkan bacaan dari guru bersanad" },
-  syahadah: { label: "Sertifikat (syahadah)", hint: "Sertifikat kelulusan program tahsin/tajwid" },
+  syahadah: { label: "Sertifikat kelulusan", hint: "Sertifikat kelulusan program tahsin/tajwid dari tempat belajar sebelumnya" },
   education: { label: "Pendidikan formal", hint: "Gelar atau ijazah sekolah/kampus" },
   training: { label: "Pelatihan", hint: "Pelatihan metode mengajar, safeguarding, dsb." },
   award: { label: "Penghargaan", hint: "Prestasi lomba atau penghargaan lain" },

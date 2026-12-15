@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card } from "@/components/ui";
+import { segmentOn } from "@/lib/features";
 import { fmtDate, fmtDateTime, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
 
 type Slot = { weekday: number; time: string; minutes?: number };
@@ -17,7 +18,7 @@ export default async function KelasDetail({ params, searchParams }: PageProps<"/
     .from("classes")
     .select("id, title, segment, learning_group, capacity, min_quota, schedule, starts_on, ends_on, session_count, status, levels(number, title, focus, duration_weeks, track, programs(title)), teacher_profiles(display_name, bio, method_sanad), products:price_product_id(id, price_idr)")
     .eq("id", id).eq("format", "group").maybeSingle();
-  if (!c) notFound();
+  if (!c || !segmentOn(c.segment)) notFound();
   const { data: left } = await sb.rpc("class_seats_left", { p_class: id });
   const lvl = c.levels as unknown as { number: number; title: string; focus: string; duration_weeks: number; track: string; programs: { title: string } | null };
   const t = c.teacher_profiles as unknown as { display_name: string; bio: string | null; method_sanad: string | null } | null;

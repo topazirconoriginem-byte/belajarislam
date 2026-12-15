@@ -68,8 +68,15 @@ export async function reviewSubmission(input: {
 export async function scorePlacement(_: ActionState, fd: FormData): Promise<ActionState> {
   const scores: Record<string, number> = {};
   for (const [k, val] of fd.entries()) if (k.startsWith("score:") && val) scores[k.slice(6)] = Number(val);
-  const r = await rpc("rpc_score_placement", { p_test: String(fd.get("test_id")), p_level: String(fd.get("level_id")), p_scores: scores, p_notes: String(fd.get("notes") ?? "") });
+  const testId = String(fd.get("test_id"));
+  const r = await rpc("rpc_score_placement", { p_test: testId, p_level: String(fd.get("level_id")), p_scores: scores, p_notes: String(fd.get("notes") ?? "") });
   if (r?.error) return r;
+  // Rekomendasi kelas (0027): kelas kelompok terbuka di level tsb., atau privat
+  const choice = String(fd.get("class_choice") ?? "");
+  if (choice) {
+    const rc = await rpc("rpc_recommend_placement_class", { p_test: testId, p_class: choice === "private" ? null : choice, p_format: choice === "private" ? "private" : "group" });
+    if (rc?.error) return { error: `Level tersimpan, tetapi rekomendasi kelas gagal: ${rc.error}` };
+  }
   redirect("/pengajar?ok=placement");
 }
 
@@ -84,6 +91,21 @@ export async function scoreLive(_: ActionState, fd: FormData): Promise<ActionSta
   const scores = Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith("c:") && String(v)).map(([k, v]) => [k.slice(2), Number(v)]));
   if (!Object.keys(scores).length) return { error: "Isi minimal satu skor" };
   return rpc("rpc_score_live", { p_session: String(fd.get("session_id")), p_learner: String(fd.get("learner_id")), p_scores: scores }, `/pengajar/kelas/${fd.get("class_id")}`);
+}
+
+/** Uji capaian langsung (mis. 8 dari 10 benar); hasil terbaru per bidang yang berlaku. */
+export async function recordOutcome(_: ActionState, fd: FormData): Promise<ActionState> {
+  const correct = String(fd.get("correct") ?? "");
+  const okVal = String(fd.get("ok") ?? "");
+  return rpc("rpc_record_outcome_check", {
+    p_class: String(fd.get("class_id")), p_learner: String(fd.get("learner_id")), p_key: String(fd.get("key")),
+    p_correct: correct === "" ? null : Number(correct), p_ok: okVal === "" ? null : okVal === "1", p_note: String(fd.get("note") ?? ""),
+  }, `/pengajar/kelas/${fd.get("class_id")}`);
+}
+
+/** Semua capaian lulus → antrean persetujuan pengawas mutu. */
+export async function submitCompletion(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_submit_level_completion", { p_class: String(fd.get("class_id")), p_learner: String(fd.get("learner_id")) }, `/pengajar/kelas/${fd.get("class_id")}`);
 }
 
 export async function addTeacherNote(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer, homeFor } from "@/lib/auth";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Field, inputClass } from "@/components/ui";
@@ -47,7 +48,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
             <option value="Asia/Kuala_Lumpur">Malaysia/Singapura</option><option value="Asia/Riyadh">Arab Saudi</option><option value="Europe/London">Eropa (London)</option>
           </select>
         </Field>
-        <label className="flex gap-2 text-sm"><input type="checkbox" name="as_guardian" defaultChecked={asGuardian} className="mt-1" /> Saya mendaftar sebagai orang tua/wali untuk remaja</label>
+        {FAMILY_ENABLED && <label className="flex gap-2 text-sm"><input type="checkbox" name="as_guardian" defaultChecked={asGuardian} className="mt-1" /> Saya mendaftar sebagai orang tua/wali untuk remaja</label>}
         <label className="flex gap-2 text-sm"><input type="checkbox" name="privacy" required className="mt-1" />
           <span>Saya telah membaca <Link href="/kebijakan/privasi" className="underline">Pemberitahuan Privasi</Link> dan menyetujui <Link href="/kebijakan/syarat" className="underline">S&K</Link>.</span>
         </label>

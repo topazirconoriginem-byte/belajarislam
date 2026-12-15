@@ -1,6 +1,7 @@
 # ilmuone — Design System (implementasi)
 
-Ringkasan cara board **"IlmuOne Design System — Master Asset Library"** diterapkan di kode. Sumber kebenaran token:
+Ringkasan cara board **"ilmuone Brand Identity System"** (palet, logo, app icon, favicon, elemen grafis, pola) dan
+**"Master Asset Library"** (komponen) diterapkan di kode. Sumber kebenaran token:
 `src/app/globals.css`. Galeri komponen tidak disimpan di repo; cek visual lewat halaman yang memakainya.
 
 ## Arsitektur
@@ -28,23 +29,31 @@ Halaman **tidak** memakai hex. Hex hanya boleh di token (`globals.css`), aset ve
 
 ## Warna (palet board)
 
+Palet board: **Deep Navy `#172B4D`** (primary), **Knowledge Blue `#1E5AA8`** (primary), **Gold `#D4AF5A`** (accent),
+**Warm Cream `#F8F4E8`** & **Soft Blue `#EAF2FF`** (support), **Stone Grey `#6B7280`** (neutral).
+
 | Token semantik | Terang | Peran |
 |---|---|---|
-| `ink` | navy `#0B2545` | teks utama, judul, tombol `primary` |
-| `ink-2` | `#1E3A5F` | teks sekunder kuat, nav |
-| `muted` | neutral-700 `#475569` | teks pendukung (AA di atas putih & blue-50) |
-| `brand` / `cta` | blue `#2563EB` (hover `#1D4ED8`) | tautan, ikon, progres; `cta` = **satu** aksi utama per layar |
-| `brand-soft` / `brand-soft-2` | blue-50 `#EFF6FF` / blue-100 `#DBEAFE` | permukaan informasi, hover, status aktif |
-| `accent` | gold `#C8A33B` | dekoratif saja (nuqta, bintang, cincin progres) — jangan untuk teks di latar terang |
-| `sand` / `accent-soft` | cream `#FAF7EE` | latar hangat |
-| `bg` / `surface` / `line` | `#F8FAFC` / `#FFFFFF` / `#E2E8F0` | latar halaman / kartu / garis |
+| `ink` | Deep Navy `#172B4D` | teks utama, judul, tombol `primary` (14.1:1 di putih) |
+| `ink-2` | `#2C4370` | teks sekunder kuat, nav |
+| `muted` | stone-700 `#4B5563` | teks pendukung (AA di atas putih, Soft Blue, krem). Stone Grey `#6B7280` = neutral-500 untuk ikon/garis |
+| `brand` / `cta` | Knowledge Blue `#1E5AA8` (hover `#17498A`) | tautan, ikon, progres; `cta` = **satu** aksi utama per layar (6.8:1) |
+| `brand-soft` / `brand-soft-2` | Soft Blue `#EAF2FF` / `#D6E5FB` | permukaan informasi, hover, status aktif |
+| `accent` | Gold `#D4AF5A` | dekoratif saja (nuqta, bintang, cincin progres) — jangan untuk teks di latar terang (2.1:1); boleh di navy (6.8:1) |
+| `sand` / `accent-soft` | Warm Cream `#F8F4E8` | latar hangat |
+| `bg` / `surface` / `line` | `#F7F9FC` / `#FFFFFF` / `#E3E8F0` | latar halaman / kartu / garis |
 | `ok` `warn` `danger` `info` | `#15803D` `#B45309` `#B91C1C` `#0369A1` | **teks** status (turunan gelap agar AA) |
 | `*-line` | `#16A344` `#F59E0B` `#EF4444` `#0EA5E9` | hex board untuk ikon/isian/garis status |
 | `*-soft` | tint 100 | latar `Notice`/`Badge` |
 | `--cat-{tahsin,tajwid,fikih,aqidah,sirah,adab,tadabbur}` (+ `-soft`) | — | badge kategori: tint lembut + warna ikon; label tetap `text-ink` |
 
 **Permukaan navy** (`bg-deep`): CSS men-scope ulang `--cta` menjadi putih + teks navy dan `--logo-*` ke versi reverse,
-sehingga tombol `cta` dan `<Logo>` otomatis benar di hero/footer/`PrimaryAction`. Mode gelap: `html[data-theme="dark"]`.
+sehingga tombol `cta` dan `<Logo>` otomatis benar di hero/footer/`PrimaryAction`; pola `.khatam` di dalamnya otomatis memakai
+kisi biru. Mode gelap: `html[data-theme="dark"]`.
+
+**Latar (board "Pattern & Background")**: krem + kisi emas (`bg-sand khatam`), navy + kisi biru (`bg-deep khatam`),
+langit Soft Blue → krem (`bg-sky`, hero beranda). Kartu aksi utama (`PrimaryAction`) memakai `bg-deep bg-brand-deep`
+(Knowledge Blue → navy, seperti kartu "Lanjutkan Belajar" di board).
 
 ## Tipografi
 
@@ -72,15 +81,20 @@ Bayangan: `shadow-sm` (kartu), `shadow-md/lg` (hover/dropdown), `shadow-xl` (mod
 
 ## Logo & ikon aplikasi
 
-`<Logo tone="default|light|mono|gold">` (wordmark vektor; otomatis reverse di `.bg-deep`/mode gelap), `LogoLockup`,
-`LogoSymbol` (i + nuqta), `LogoMonogram` ("io"), `LogoMark` (app icon: ubin navy, "i" putih, nuqta emas),
-`LogoFavicon`. Aset statis di `public/brand/` (logo, reverse, mono, gold, symbol, monogram, mark, mark-maskable,
-favicon, notification-icon); favicon `src/app/icon.svg`, `src/app/apple-icon.tsx`, `src/app/opengraph-image.tsx`.
+`<Logo tone="default|light|mono|gold">` (wordmark vektor: "ilmu" navy, "one" biru, nuqta belah ketupat & bintang di
+"o" emas; reverse = putih penuh + emas, otomatis di `.bg-deep`/mode gelap), `LogoLockup`, `LogoSymbol` (i + nuqta),
+`LogoMonogram` ("io"), `LogoMark variant="star|light|symbol"` (app icon board: ubin Knowledge Blue + "o" berbintang /
+ubin putih + cincin biru / ubin biru + "i"), `LogoFavicon` ("i" + nuqta emas tanpa ubin). Aset statis di
+`public/brand/` (logo, reverse, mono, gold, symbol, monogram, mark, mark-light, mark-symbol, mark-maskable, favicon,
+star, notification-icon); favicon `src/app/icon.svg` (batang putih di tema gelap browser), `src/app/apple-icon.tsx`,
+`src/app/opengraph-image.tsx`.
 Jangan diregangkan, diputar, diberi bayangan/gradien, atau diwarnai di luar varian di atas.
 
 ## Motif, ikon, ilustrasi
 
-- Motif: bintang delapan (`Star8`, pola `public/pattern-khatam.svg` via `.khatam`/`PatternBg`), nuqta emas, lengkung
+- Motif (board "Graphic Elements"): bintang delapan Islami berupa siluet garis (`STAR8` di `lib/brand.ts` → `Star8`,
+  `Khatam`), pola `public/pattern-khatam.svg` (emas) / `pattern-khatam-deep.svg` (biru, permukaan navy & mode gelap)
+  via `.khatam`/`PatternBg`, nuqta emas, lengkung
   arch. Arch/masjid hanya di hero, sampul kelas, panel auth, sertifikat — tidak di dashboard.
 - Ikon: outline, stroke 2px, ujung membulat, grid 24. Dari client component pakai `<Icon name="…">` (registry `ICONS`).
 - Ilustrasi: SVG flat, tanpa detail wajah, warna dari token (ikut mode gelap), geometri dibulatkan.

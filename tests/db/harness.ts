@@ -63,7 +63,11 @@ export type TxLike = {
   query: <R = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: R[] }>;
 };
 
-export async function createDb(): Promise<Db> {
+/**
+ * `family`: layanan anak/remaja/wali. Default aktif agar aturannya tetap teruji selama MVP dewasa
+ * (di produksi nonaktif lewat migrasi 0029; lihat adults-only.test.ts).
+ */
+export async function createDb({ family = true }: { family?: boolean } = {}): Promise<Db> {
   const pg = new PGlite({ extensions: { btree_gist, pgcrypto } });
   await pg.exec(SUPABASE_STUB);
   const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
@@ -75,6 +79,8 @@ export async function createDb(): Promise<Db> {
       throw new Error(`Migrasi ${f} gagal: ${(e as Error).message}`);
     }
   }
+
+  if (family) await pg.exec(`update public.policy_settings set value = 'true' where key = 'feature.family'`);
 
   const db = pg as Db;
   db.as = async (userId, fn) =>

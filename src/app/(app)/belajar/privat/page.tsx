@@ -5,6 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, cx, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { Stepper } from "@/components/tabs";
 import { AUDIENCE_LABEL, fmtDateTime, label, levelLabel, nowMs, WEEKDAYS } from "@/lib/format";
+import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
 import { settingNumbers } from "@/lib/settings";
 import { bookPrivate, cancelBooking } from "../actions";
 
@@ -24,17 +25,25 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
     ? await sb.from("guardian_links").select("minor_user_id, profiles:minor_user_id(full_name)").eq("guardian_user_id", v.userId).eq("status", "active")
     : { data: [] };
   const learnerId = one("peserta") || v.userId;
-  const { data: learner } = await sb.from("profiles").select("id, full_name, learning_group, timezone").eq("id", learnerId).single();
+  const { data: learner } = await sb.from("profiles").select("id, full_name, learning_group, timezone, account_type").eq("id", learnerId).single();
   const tz = learner?.timezone ?? v.profile.timezone;
 
   const [{ data: balance }, { data: teachers }, { data: levels }, { data: bookings }, { data: products }, durations] = await Promise.all([
     sb.rpc("credit_balance", { p_user: learnerId }),
     sb.from("teacher_profiles").select("user_id, display_name, bio, profiles!teacher_profiles_user_id_fkey!inner(learning_group)").eq("status", "active").eq("profiles.learning_group", learner?.learning_group ?? "ikhwan"),
-    sb.from("levels").select("id, number, title, track").eq("status", "published").order("track").order("number"),
+    sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").eq("status", "published").order("track", { ascending: false }).order("number"),
     sb.from("bookings").select("id, status, sessions(start_at, end_at), teacher_profiles(display_name)").eq("learner_id", learnerId).order("created_at", { ascending: false }).limit(20),
-    sb.from("products").select("id, name, credits, price_idr").eq("kind", "private_credits").eq("active", true).order("credits"),
+    sb.from("products").select("id, name, credits, price_idr").eq("kind", "private_credits").eq("active", true).or(`segment.is.null,segment.in.(${SEGMENTS.join(",")})`).order("credits"),
     settingNumbers(sb, "private.session_minutes", [60]),
   ]);
+  // Kurikulum sesuai usia peserta, dikelompokkan per program (remaja memakai kurikulum dewasa)
+  const segment = (learner?.account_type as string | undefined) === "child" ? "child" : "adult";
+  type LvlOpt = { id: string; number: number; title: string; track: string; segment: string | null; session_count: number; programs: { title: string; sort_order: number } | null };
+  const byProgram = new Map<string, LvlOpt[]>();
+  for (const l of ((levels ?? []) as unknown as LvlOpt[]).filter((x) => !x.segment || x.segment === segment).sort((a, b) => (a.programs?.sort_order ?? 0) - (b.programs?.sort_order ?? 0))) {
+    const k = l.programs?.title ?? "Lainnya";
+    byProgram.set(k, [...(byProgram.get(k) ?? []), l]);
+  }
   const { data: pkData } = await sb.rpc("rpc_my_private_packages", { p_learner: learnerId });
   const pkgs = (pkData ?? []) as Pkg[];
   const pkg = pkgs.find((p) => p.product_id === one("paket")) ?? (pkgs.length === 1 ? pkgs[0] : null);
@@ -93,7 +102,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
 
         {step === 0 && (
           <div>
-            <p className="mb-3 text-sm text-muted">Yang tampil hanya pengajar yang sesuai aturan penugasan (sesama jenis; untuk remaja, pengajar yang lulus pelatihan perlindungan anak).</p>
+            <p className="mb-3 text-sm text-muted">Yang tampil hanya pengajar yang sesuai aturan penugasan (sesama jenis{FAMILY_ENABLED && "; untuk remaja, pengajar yang lulus pelatihan perlindungan anak"}).</p>
             {!teachers?.length && <Empty>Belum ada pengajar tersedia.</Empty>}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {teachers?.map((t) => (
@@ -146,11 +155,11 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
               <p className="text-sm text-muted">{minutes} menit bersama {teacher.display_name} · memakai 1 kredit</p>
               <Link href={qs({ slot: null })} className="text-sm text-brand underline">ganti waktu</Link>
             </div>
-            <Field label="Kurikulum yang dipelajari"><select name="level_id" className={inputClass}>{levels?.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)}</option>)}</select></Field>
+            <Field label="Kurikulum yang dipelajari"><select name="level_id" className={inputClass}>{[...byProgram].map(([program, ls]) => <optgroup key={program} label={program}>{ls.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)} ({l.session_count} sesi)</option>)}</optgroup>)}</select></Field>
             {pkg && pkg.max_participants > 1 && (
               <fieldset className="rounded-2xl border border-line p-3">
                 <legend className="px-1 text-sm font-semibold">Peserta lain ({AUDIENCE_LABEL[pkg.audience] ?? pkg.audience}, maks {pkg.max_participants} orang termasuk {learner?.full_name})</legend>
-                {!extra.length && <p className="text-sm text-muted">Tambahkan profil anak di menu Anak & Wali, atau bagikan kode kelas (muncul setelah booking pertama) ke anggota keluarga dewasa.</p>}
+                {!extra.length && <p className="text-sm text-muted">{FAMILY_ENABLED ? "Tambahkan profil anak di menu Anak & Wali, atau bagikan kode kelas (muncul setelah booking pertama) ke anggota keluarga dewasa." : "Bagikan kode kelas (muncul setelah booking pertama) ke peserta lain."}</p>}
                 {extra.map((x) => <label key={x.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" name="participants" value={x.id} /> {x.name}</label>)}
               </fieldset>
             )}

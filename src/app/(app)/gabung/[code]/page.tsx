@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { fmtDate, groupLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { joinByCode } from "./actions";
 
 type Info = {
@@ -44,7 +45,7 @@ export default async function GabungPage({ params }: PageProps<"/gabung/[code]">
           ) : (
             <ActionForm action={joinByCode} className="space-y-3">
               <input type="hidden" name="code" value={code} />
-              {!!kids?.length && (
+              {FAMILY_ENABLED && !!kids?.length && (
                 <Field label="Daftarkan siapa?">
                   <select name="learner_id" className={inputClass}>
                     <option value="">Saya sendiri</option>

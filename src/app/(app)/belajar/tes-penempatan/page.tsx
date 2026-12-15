@@ -1,58 +1,54 @@
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Notice, PageHeader } from "@/components/ui";
-import { SubmitButton } from "@/components/forms";
-import { label } from "@/lib/format";
-import { startPlacement, submitPlacement } from "../actions";
-import { PlacementRecorder } from "./placement-recorder";
+import { levelLabel } from "@/lib/format";
+import { PageHeader } from "@/components/ui";
+import { PlacementChat, type PlacementResult } from "./placement-chat";
 
-/** §5.6 / FR-PLC-01: instruksi, cek mikrofon, rekam bacaan bertingkat. */
+/**
+ * §5.6 / FR-PLC-01 (diperbarui 0027): tes penempatan percakapan — intake singkat lalu rekaman Surat Al-Fatihah
+ * langsung di web. Hasilnya rekomendasi level & kelas dari pengajar.
+ */
 export default async function TesPenempatan({ searchParams }: PageProps<"/belajar/tes-penempatan">) {
   const v = await requireViewer();
   const sp = await searchParams;
   const sb = await createClient();
-  const { data: program } = await sb.from("programs").select("id, title").eq("status", "published").order("sort_order").limit(1).maybeSingle();
-  const { data: test } = await sb.from("placement_tests")
-    .select("id, status, submitted_at, placement_results(notes, levels:recommended_level_id(number, title)), placement_recordings(passage_id)")
-    .eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const { data: passages } = await sb.from("placement_passages").select("id, tier, title, text_ar, translit, translation_id, hint").order("tier").order("sort_order");
-  const recorded = new Set(((test?.placement_recordings ?? []) as { passage_id: string }[]).map((r) => r.passage_id));
+
+  const [{ data: programs }, { data: test }, { data: passage }, { data: src }, { data: retention }] = await Promise.all([
+    sb.from("programs").select("id, slug").eq("status", "published").order("sort_order"),
+    sb.from("placement_tests")
+      .select("id, status, intake, placement_recordings(id), placement_results(notes, recommended_format, levels:recommended_level_id(number, title, track), classes:recommended_class_id(id, title))")
+      .eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("placement_passages").select("id").eq("code", "fatihah").maybeSingle(),
+    sb.from("quran_sources").select("id, name, version, tashih_status").eq("is_default", true).maybeSingle(),
+    sb.from("policy_settings").select("value").eq("key", "placement.audio_retention_days").maybeSingle(),
+  ]);
+  const program = programs?.find((p) => p.slug === "tahsin") ?? programs?.[0] ?? null;
+  const { data: ayat } = src
+    ? await sb.from("quran_ayahs").select("ayah, text_ar").eq("source_id", src.id).eq("surah", 1).order("ayah")
+    : { data: null };
+
+  const r = (test?.placement_results as unknown as { notes: string | null; recommended_format: string | null; levels: { number: number; title: string; track: string } | null; classes: { id: string; title: string } | null }[] | undefined)?.[0];
+  const result: PlacementResult | null = r ? {
+    level: levelLabel(r.levels), notes: r.notes,
+    classId: r.classes?.id ?? null, classTitle: r.classes?.title ?? null, format: r.recommended_format,
+  } : null;
+  const firstName = v.profile.full_name.split(" ")[0];
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <PageHeader title="Tes Penempatan" subtitle="Bacalah potongan berikut sesuai kemampuanmu. Berhenti saja bila sudah terlalu sulit — tidak apa-apa." />
-      {typeof sp.err === "string" && <Notice tone="danger">{sp.err}</Notice>}
-      {!test || (test.status !== "in_progress" && !program) ? null : null}
-      {(!test || test.status === "scored") && program && (
-        <Card>
-          {test?.status === "scored" && (() => {
-            const r = (test.placement_results as unknown as { notes: string | null; levels: { number: number; title: string } }[])[0];
-            return <Notice tone="ok">Rekomendasi: <b>Level {r?.levels.number} — {r?.levels.title}</b>. {r?.notes} Kamu boleh memilih satu tingkat di bawahnya.</Notice>;
-          })()}
-          <ol className="my-4 list-decimal space-y-1 pl-5 text-sm">
-            <li>Siapkan tempat tenang dan izinkan mikrofon.</li>
-            <li>Rekam minimal 3 dari 5 potongan bacaan bertingkat.</li>
-            <li>Pengajar menilai dengan rubrik dalam 48 jam.</li>
-          </ol>
-          <form action={startPlacement}><input type="hidden" name="program_id" value={program.id} /><SubmitButton>{test ? "Ulangi tes" : "Mulai tes"}</SubmitButton></form>
-        </Card>
-      )}
-      {test?.status === "submitted" && <Notice>Tes terkirim — status: {label(test.status)}. Hasil dikirim lewat email/WhatsApp dalam 48 jam.</Notice>}
-      {test?.status === "in_progress" && (
-        <>
-          {passages?.map((p) => (
-            <Card key={p.id}>
-              <div className="flex items-center justify-between"><h2 className="font-semibold">{p.title}</h2>{recorded.has(p.id) ? <Badge tone="ok">Terekam</Badge> : <Badge>Tingkat {p.tier}</Badge>}</div>
-              <p className="quran my-3" lang="ar">{p.text_ar}</p>
-              {p.translit && <p className="text-sm italic text-ink/80" lang="ar-Latn">{p.translit}</p>}
-              {p.translation_id && <p className="mb-2 text-sm text-muted">Artinya: {p.translation_id}</p>}
-              {p.hint && <p className="mb-2 text-xs text-muted">{p.hint}</p>}
-              <PlacementRecorder testId={test.id} passageId={p.id} objectPath={`${v.userId}/placement/${test.id}-${p.id}`} />
-            </Card>
-          ))}
-          <form action={submitPlacement}><input type="hidden" name="test_id" value={test.id} /><SubmitButton className="w-full">Kirim tes ({recorded.size} rekaman)</SubmitButton></form>
-        </>
-      )}
+      <PageHeader title="Tes Penempatan" subtitle="Kenalan singkat, lalu bacakan Surat Al-Fatihah. Pengajar mendengarkan dan merekomendasikan kelas yang pas untukmu." />
+      <PlacementChat
+        firstName={firstName}
+        programId={program?.id ?? null}
+        userId={v.userId}
+        test={test ? { id: test.id, status: test.status, intake: (test.intake ?? null) as Record<string, string> | null, recorded: ((test.placement_recordings ?? []) as unknown[]).length > 0 } : null}
+        passageId={passage?.id ?? null}
+        ayat={(ayat ?? []).map((a) => ({ ayah: a.ayah, text: a.text_ar }))}
+        sourceLabel={src ? `${src.name} (${src.version})${src.tashih_status === "terkonfirmasi_lpmq" ? "" : " — teks belum terkonfirmasi tashih"}` : null}
+        result={result}
+        retentionDays={Number(retention?.value ?? 7)}
+        err={typeof sp.err === "string" ? sp.err : undefined}
+      />
     </div>
   );
 }

@@ -3,9 +3,11 @@
  * Set ilustrasi flat ilmuone (board §10). Warna lewat token (ikut mode gelap); hanya kulit & aksen
  * memakai hex tetap. Figur tanpa detail wajah. Semua koordinat bilangan bulat (aman hydration).
  */
+import { STAR8 } from "@/lib/brand";
+
 const SKIN = "#E9B98F";
 const SKIN_2 = "#D9A177";
-const GOLD = "#C8A33B";
+const GOLD = "#D4AF5A";
 
 type I = { className?: string; title?: string };
 const a11y = (title?: string) => (title ? { role: "img", "aria-label": title } : { "aria-hidden": true });
@@ -115,10 +117,9 @@ export function HeroMosqueArch({ className, title }: I) {
         <path d="M24 440V196C24 104 104 40 200 14c96 26 176 90 176 182v244Z" fill="url(#hero-arch-sky)" />
         <path d="M24 440V196C24 104 104 40 200 14c96 26 176 90 176 182v244" fill="none" stroke={GOLD} strokeWidth="3" />
         <path d="M44 440V200C44 118 116 62 200 38c84 24 156 80 156 162v240" fill="none" stroke={GOLD} strokeWidth="1.5" opacity=".45" />
-        <g transform="translate(200 96)" fill="none" stroke={GOLD} strokeWidth="2.5">
-          <rect x="-18" y="-18" width="36" height="36" />
-          <rect x="-18" y="-18" width="36" height="36" transform="rotate(45)" />
-          <circle r="7" fill={GOLD} stroke="none" />
+        <g transform="translate(163 59) scale(2.3)" fill="none" stroke={GOLD} strokeWidth="1.1" strokeLinejoin="round">
+          <path d={STAR8} />
+          <circle cx="16" cy="16" r="3" fill={GOLD} stroke="none" />
         </g>
       </svg>
       <MosqueSkyline className="absolute inset-x-[9%] bottom-0 w-[82%]" />

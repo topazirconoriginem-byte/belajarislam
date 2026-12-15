@@ -7,6 +7,7 @@ import { ProgressPanel, type Progress } from "@/components/progress";
 import { SessionTimeline, type OutlineRow } from "@/components/session-timeline";
 import { ageFromYm, fmtDate, label, levelLabel, nowMs, segmentLabel } from "@/lib/format";
 import { loadMemorization, MemoList, MemoSummary } from "@/components/memorization";
+import { OutcomeList, type OutcomeStatus } from "@/components/outcomes";
 import { MEMO_LABEL, type MemoStatus } from "@/lib/syllabus";
 
 type Weekly = {
@@ -36,11 +37,12 @@ export default async function AnakPage({ params }: PageProps<"/wali/anak/[id]">)
   const grades = new Map((att ?? []).map((a) => [a.session_id, { score: a.score, teacher_note: a.teacher_note }]));
   const now = nowMs();
   const classes = await Promise.all((members ?? []).map(async (m) => {
-    const [{ data: outline }, { data: prog }] = await Promise.all([
+    const [{ data: outline }, { data: prog }, { data: outcomes }] = await Promise.all([
       sb.rpc("rpc_class_session_outline", { p_class: m.class_id }),
       sb.rpc("fn_class_progress", { p_class: m.class_id, p_learner: id }),
+      sb.rpc("rpc_outcome_status", { p_class: m.class_id, p_learner: id }),
     ]);
-    return { m, rows: (outline ?? []) as OutlineRow[], prog: prog as Progress | null };
+    return { m, outcomes: (outcomes ?? []) as OutcomeStatus[], rows: (outline ?? []) as OutlineRow[], prog: prog as Progress | null };
   }));
   const [descriptions, { data: weekly }, memo] = await Promise.all([
     competencyDescriptions(sb),
@@ -79,7 +81,7 @@ export default async function AnakPage({ params }: PageProps<"/wali/anak/[id]">)
         </details>
       </Card>
       {!classes.length && <Empty>Belum terdaftar di kelas. <Link href={`/program?segmen=${kid.account_type === "child" ? "child" : "minor"}&peserta=${id}`} className="text-brand underline">Pilih kelas</Link></Empty>}
-      {classes.map(({ m, rows, prog }) => {
+      {classes.map(({ m, outcomes, rows, prog }) => {
         const c = m.classes as unknown as { id: string; title: string; format: string; segment: string; levels: { number: number; title: string; track: string }; teacher_profiles: { display_name: string } | null };
         return (
           <Card key={m.class_id} className="space-y-4">
@@ -92,6 +94,7 @@ export default async function AnakPage({ params }: PageProps<"/wali/anak/[id]">)
               ? <SessionTimeline rows={rows} tz={tz} now={now} classId={c.id} attendance={attBy} grades={grades} />
               : <Empty>Jadwal sesi tampil setelah kelas dibuka.</Empty>}
             {prog && <details className="rounded-2xl border border-line p-3"><summary className="cursor-pointer font-semibold">Progres</summary><div className="mt-3"><ProgressPanel p={prog} descriptions={descriptions} /></div></details>}
+            {outcomes.length > 0 && <details className="rounded-2xl border border-line p-3"><summary className="cursor-pointer font-semibold">Capaian tingkat ini</summary><div className="mt-3"><OutcomeList items={outcomes} /></div></details>}
           </Card>
         );
       })}

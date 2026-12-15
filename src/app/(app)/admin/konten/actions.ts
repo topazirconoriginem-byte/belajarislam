@@ -58,6 +58,37 @@ export async function saveLevel(_: ActionState, fd: FormData): Promise<ActionSta
   return done(id ? "LEVEL_UPDATED" : "LEVEL_CREATED", "levels", res.data.id, row, id ? "Level disimpan." : "Level dibuat sebagai draf.");
 }
 
+/** Capaian & kriteria lulus level. `key` dipertahankan agar hasil uji yang sudah tercatat tetap terhubung. */
+export async function saveLevelOutcomes(_: ActionState, fd: FormData): Promise<ActionState> {
+  await author();
+  const sb = await createClient();
+  const id = str(fd, "level_id");
+  const outcomes: Record<string, unknown>[] = [];
+  const used = new Set(Array.from({ length: Number(fd.get("rows")) || 0 }, (_, i) => str(fd, `key:${i}`)).filter(Boolean));
+  for (let i = 0; i < (Number(fd.get("rows")) || 0); i++) {
+    const title = str(fd, `title:${i}`);
+    if (!title) continue;
+    const outcome = str(fd, `outcome:${i}`);
+    if (!outcome) return { error: `Isi capaian untuk bidang ${title}` };
+    let key = str(fd, `key:${i}`);
+    if (!key) {
+      const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30) || "bidang";
+      key = base;
+      for (let n = 2; used.has(key); n++) key = `${base}_${n}`;
+      used.add(key);
+    }
+    const method = str(fd, `method:${i}`);
+    if (method === "target") { outcomes.push({ key, title, outcome, method, practice: false }); continue; }
+    const total = Number(fd.get(`total:${i}`)), min = Number(fd.get(`min:${i}`));
+    if (!Number.isInteger(total) || !Number.isInteger(min) || total < 1 || total > 100 || min < 1 || min > total) return { error: `Periksa jumlah butir uji untuk bidang ${title}` };
+    outcomes.push({ key, title, outcome, method: "count", total, min, practice: method === "practice" });
+  }
+  const { data, error } = await sb.from("levels").update({ outcomes }).eq("id", id).select("id");
+  if (error) return { error: friendlyError(error) };
+  if (!data?.length) return { error: "Level tidak ditemukan" };
+  return done("LEVEL_OUTCOMES_UPDATED", "levels", id, { outcomes: outcomes.length }, "Capaian disimpan.");
+}
+
 /** Template rencana sesi per level (sesi 1..N); disalin ke kelas baru dan bisa diubah per kelas. */
 export async function saveLevelSessionPlan(_: ActionState, fd: FormData): Promise<ActionState> {
   await author();

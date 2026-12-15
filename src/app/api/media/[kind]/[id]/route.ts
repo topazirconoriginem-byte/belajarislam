@@ -28,9 +28,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/media/[kind]/[i
     bucket = "review-audio";
     path = data?.audio_path ?? null;
   } else if (kind === "penempatan") {
-    const { data } = await sb.from("placement_recordings").select("audio_path").eq("id", id).single(); // RLS: pemilik/pengajar/musyrif
+    const { data } = await sb.from("placement_recordings").select("audio_path, purged_at").eq("id", id).single(); // RLS: pemilik/pengajar/musyrif
     bucket = "recitations";
-    path = data?.audio_path ?? null;
+    path = data && !data.purged_at ? data.audio_path : null; // sudah dihapus retensi 7 hari (0027)
   } else if (kind === "murattal") {
     // id = "<surah>-<ayah>"; hanya audio murattal berlisensi dari sumber default (§13.1)
     const [surah, ayah] = id.split("-").map(Number);

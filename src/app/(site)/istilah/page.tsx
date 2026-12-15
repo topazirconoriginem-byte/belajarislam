@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { GLOSSARY } from "@/lib/glossary";
 import { buttonClass } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Kamus istilah" };
 
 export default function IstilahPage() {
-  const entries = Object.entries(GLOSSARY).sort(([, a], [, b]) => a.term.localeCompare(b.term, "id"));
+  const entries = Object.entries(GLOSSARY).filter(([k]) => FAMILY_ENABLED || k !== "wali").sort(([, a], [, b]) => a.term.localeCompare(b.term, "id"));
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">

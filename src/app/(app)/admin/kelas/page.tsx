@@ -6,6 +6,7 @@ import { Badge, Card, Field, inputClass, PageHeader } from "@/components/ui";
 import { cell, DataTable } from "@/components/data-table";
 import { TableToolbar } from "@/components/table-toolbar";
 import { ScheduleFields } from "@/components/schedule-fields";
+import { FAMILY_ENABLED, segmentOn, SEGMENTS } from "@/lib/features";
 import { groupLabel, label, levelLabel, segmentLabel } from "@/lib/format";
 import { settingNumbers } from "@/lib/settings";
 import { parseTableParams, safeLike } from "@/lib/table-params";
@@ -18,7 +19,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   const sp = await searchParams;
   const p = parseTableParams(sp, {
     sortable: ["code", "title", "starts_on", "created_at"], defaultSort: "created_at",
-    filters: { status: STATUSES, format: ["group", "private"], segment: ["adult", "minor", "child"], group: ["ikhwan", "akhwat"] },
+    filters: { status: STATUSES, format: ["group", "private"], segment: [...SEGMENTS], group: ["ikhwan", "akhwat"] },
   });
   const sb = await createClient();
   let cq = sb.from("classes")
@@ -38,7 +39,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   ]);
   // Opsi kurikulum dikelompokkan per program; kurikulum standar didahulukan
   type LvlOpt = { id: string; number: number; title: string; track: string; segment: string | null; session_count: number; programs: { title: string; sort_order: number } | null };
-  const lvls = ((levels ?? []) as unknown as LvlOpt[]).sort((a, b) => (a.programs?.sort_order ?? 0) - (b.programs?.sort_order ?? 0) || (a.track === b.track ? a.number - b.number : a.track === "standard" ? -1 : 1));
+  const lvls = ((levels ?? []) as unknown as LvlOpt[]).filter((l) => segmentOn(l.segment)).sort((a, b) => (a.programs?.sort_order ?? 0) - (b.programs?.sort_order ?? 0) || (a.track === b.track ? a.number - b.number : a.track === "standard" ? -1 : 1));
   const progTitles = [...new Set(lvls.map((l) => l.programs?.title ?? "Lainnya"))];
   const levelOptions = progTitles.map((pt) => (
     <optgroup key={pt} label={pt}>
@@ -47,15 +48,15 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
       ))}
     </optgroup>
   ));
-  const segmentOptions = <><option value="adult">Dewasa 18+</option><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>;
-  const groupOptions = <><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option><option value="">Campuran (anak/privat)</option></>;
+  const segmentOptions = <><option value="adult">Dewasa 18+</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}</>;
+  const groupOptions = <><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option><option value="">Campuran ({FAMILY_ENABLED ? "anak/privat" : "privat"})</option></>;
   return (
     <div className="space-y-5">
       <PageHeader title="Kelas" subtitle={`${count ?? 0} kelas cocok`} action={<div className="flex flex-wrap gap-2"><Link href="/admin/kelas/pendaftaran" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold">Rekap pendaftaran</Link><a href="#buat" className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-ink">+ Buat kelas</a></div>} />
       <TableToolbar placeholder="Cari judul atau kode" filters={[
         { key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: label(s) })) },
         { key: "format", label: "Format", options: [{ value: "group", label: "Kelompok" }, { value: "private", label: "Privat" }] },
-        { key: "segment", label: "Segmen", options: [{ value: "adult", label: "Dewasa" }, { value: "minor", label: "Remaja" }, { value: "child", label: "Anak" }] },
+        ...(FAMILY_ENABLED ? [{ key: "segment", label: "Segmen", options: [{ value: "adult", label: "Dewasa" }, { value: "minor", label: "Remaja" }, { value: "child", label: "Anak" }] }] : []),
         { key: "group", label: "Kelompok", options: [{ value: "ikhwan", label: "Laki-laki" }, { value: "akhwat", label: "Perempuan" }] },
       ]} />
       <DataTable sp={sp} params={p} total={count ?? 0} columns={[
@@ -86,7 +87,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
           <Field label="Pengajar" hint="Aturan sesama jenis & safeguarding ditegakkan otomatis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Segmen"><select name="segment" className={inputClass}>{segmentOptions}</select></Field>
-            <Field label="Kelompok" hint="Campuran hanya untuk kelas anak"><select name="learning_group" className={inputClass}>{groupOptions}</select></Field>
+            <Field label="Kelompok" hint={FAMILY_ENABLED ? "Campuran hanya untuk kelas anak" : undefined}><select name="learning_group" className={inputClass}>{groupOptions}</select></Field>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <Field label="Kapasitas"><input name="capacity" type="number" min={1} max={10} defaultValue={8} className={inputClass} /></Field>

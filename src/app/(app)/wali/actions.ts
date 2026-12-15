@@ -107,7 +107,7 @@ export async function reportConcern(_: ActionState, fd: FormData): Promise<Actio
   if (error) return { error: friendlyError(error) };
   // Beri tahu petugas safeguarding (privacy admin) — tanpa isi laporan di notifikasi
   const admin = createAdminClient();
-  const { data: officers } = await admin.from("user_roles").select("user_id").eq("role", "privacy_admin");
+  const { data: officers } = await admin.from("user_roles").select("user_id").in("role", ["privacy_admin", "admin", "super_admin"]);
   if (officers?.length) await admin.from("notifications").insert(officers.map((o) => ({ user_id: o.user_id, channel: "email", template: "safeguarding_new", payload: {} })));
   return { ok: true, message: "Laporan diterima dan akan ditangani petugas dalam 48 jam. Terima kasih." };
 }

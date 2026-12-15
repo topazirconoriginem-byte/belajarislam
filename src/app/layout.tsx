@@ -12,7 +12,7 @@ const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh",
 export const metadata: Metadata = {
   title: { default: "ilmuone — Belajar Al-Qur'an dan Islam, lebih mudah & terarah", template: "%s · ilmuone" },
   description:
-    "Platform belajar Al-Qur'an dan Islam yang modern: tahsin & tajwid, akidah, fiqh ibadah, doa harian, dan hafalan juz 30 — untuk anak, remaja, dan dewasa, bersama pengajar yang lolos seleksi bacaan.",
+    "Platform belajar Al-Qur'an dan Islam yang modern: tahsin & tajwid, akidah, fiqh ibadah, doa harian, dan hafalan juz 30 untuk dewasa, bersama pengajar yang lolos seleksi bacaan.",
   manifest: "/manifest.webmanifest",
 };
 
@@ -20,8 +20,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0B2545" },
-    { media: "(prefers-color-scheme: dark)", color: "#071629" },
+    { media: "(prefers-color-scheme: light)", color: "#172B4D" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C1729" },
   ],
 };
 

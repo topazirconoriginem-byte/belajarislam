@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCalendar, IconChat, IconMushaf, IconUser, IconUsers } from "./icons";
+import { IconAward, IconCalendar, IconChat, IconMushaf, IconUser, IconUsers } from "./icons";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { cx } from "./ui";
 
 const BASE = [
@@ -9,13 +10,14 @@ const BASE = [
   { href: "/belajar/privat", label: "Jadwal privat", icon: IconCalendar },
 ];
 const REKAMAN = { href: "/belajar/setoran", label: "Rekaman", icon: IconChat };
+const HAFALAN = { href: "/belajar/hafalan", label: "Hafalan", icon: IconAward };
 const ANAK = { href: "/wali", label: "Anak", icon: IconUsers };
 const AKUN = { href: "/privasi", label: "Akun", icon: IconUser };
 
 /** Navigasi bawah untuk peserta di layar kecil (satu ketukan ke empat tujuan utama). */
 export function BottomNav({ recitation = false }: { recitation?: boolean }) {
   const path = usePathname();
-  const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : ANAK, AKUN];
+  const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : FAMILY_ENABLED ? ANAK : HAFALAN, AKUN];
   return (
     <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">

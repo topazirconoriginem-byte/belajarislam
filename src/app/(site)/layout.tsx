@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { env } from "@/lib/env";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { getViewer, homeFor } from "@/lib/auth";
 import { buttonClass, Skeleton } from "@/components/ui";
 
@@ -61,7 +62,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/program?program=tahsin" className="hover:underline">Tahsin Al-Qur&apos;an</Link></li>
               <li><Link href="/program?program=pai" className="hover:underline">Agama Islam</Link></li>
               <li><Link href="/program?format=privat" className="hover:underline">Paket privat</Link></li>
-              <li><Link href="/daftar?sebagai=wali" className="hover:underline">Daftar sebagai orang tua</Link></li>
+              {FAMILY_ENABLED && <li><Link href="/daftar?sebagai=wali" className="hover:underline">Daftar sebagai orang tua</Link></li>}
               <li><Link href="/istilah" className="hover:underline">Kamus istilah</Link></li>
             </ul>
           </div>
@@ -71,7 +72,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/kebijakan/privasi" className="hover:underline">Pemberitahuan Privasi</Link></li>
               <li><Link href="/kebijakan/syarat" className="hover:underline">Syarat & Ketentuan</Link></li>
               <li><Link href="/kebijakan/refund" className="hover:underline">Pembatalan & Refund</Link></li>
-              <li><Link href="/kebijakan/safeguarding" className="hover:underline">Kode Etik & Perlindungan Anak</Link></li>
+              <li><Link href="/kebijakan/safeguarding" className="hover:underline">{FAMILY_ENABLED ? "Kode Etik & Perlindungan Anak" : "Kode Etik"}</Link></li>
             </ul>
           </div>
           <div className="space-y-3">
@@ -82,7 +83,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
         <div className="relative border-t border-white/10">
-          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam online</p>
+          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">© ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa 18+"}</p>
         </div>
       </footer>
     </div>

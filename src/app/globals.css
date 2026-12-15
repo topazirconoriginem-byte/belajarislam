@@ -21,21 +21,22 @@
  * gelap agar lolos WCAG AA (≥4.5:1).
  */
 :root {
-  /* primitif — brand */
-  --navy: #0b2545;
-  --blue: #2563eb;
-  --gold: #c8a33b;
+  /* primitif — brand (board "ilmuone Brand Identity System": Color Palette) */
+  --navy: #172b4d;   /* Deep Navy — primary */
+  --blue: #1e5aa8;   /* Knowledge Blue — primary */
+  --gold: #d4af5a;   /* Gold — accent */
   /* primitif — permukaan */
   --white: #ffffff;
-  --cream: #faf7ee;
-  --blue-50: #eff6ff;
-  --blue-100: #dbeafe;
-  /* primitif — netral (teks & UI) */
-  --neutral-900: #0f1e36;
-  --neutral-700: #475569;
-  --neutral-500: #64748b;
-  --neutral-300: #cbd5e1;
-  --neutral-100: #f1f5f9;
+  --cream: #f8f4e8;  /* Warm Cream — support */
+  --blue-50: #eaf2ff; /* Soft Blue — support */
+  --blue-100: #d6e5fb;
+  --blue-700: #17498a;
+  /* primitif — netral (Stone Grey #6B7280 = neutral-500) */
+  --neutral-900: #111827;
+  --neutral-700: #4b5563;
+  --neutral-500: #6b7280;
+  --neutral-300: #d1d5db;
+  --neutral-100: #f3f4f6;
   /* primitif — semantik (isian/ikon/garis) */
   --success: #16a344;
   --warning: #f59e0b;
@@ -43,12 +44,12 @@
   --info-500: #0ea5e9;
 
   /* semantik */
-  --bg: #f8fafc;
+  --bg: #f7f9fc;
   --surface: var(--white);
   --ink: var(--navy);
-  --ink-2: #1e3a5f;
+  --ink-2: #2c4370;
   --muted: var(--neutral-700);
-  --line: #e2e8f0;
+  --line: #e3e8f0;
   --brand: var(--blue);
   --brand-ink: #ffffff;
   --brand-soft: var(--blue-50);
@@ -57,7 +58,7 @@
   --accent-soft: var(--cream);
   --cta: var(--blue);
   --cta-ink: #ffffff;
-  --cta-hover: #1d4ed8;
+  --cta-hover: var(--blue-700);
   --deep: var(--navy);
   --deep-ink: #ffffff;
   --sand: var(--cream);
@@ -76,8 +77,8 @@
   --info-line: var(--info-500);
   --info-soft: #e0f2fe;
   /* kategori program (tint lembut + tinta) — dipakai CategoryBadge, cover kelas */
-  --cat-tahsin: #c8a33b;   --cat-tahsin-soft: #faf3dc;
-  --cat-tajwid: #2563eb;   --cat-tajwid-soft: #eff6ff;
+  --cat-tahsin: #9a7628;   --cat-tahsin-soft: #faf3dc;
+  --cat-tajwid: #1e5aa8;   --cat-tajwid-soft: #eaf2ff;
   --cat-fikih: #b45309;    --cat-fikih-soft: #fef3e2;
   --cat-aqidah: #a16207;   --cat-aqidah-soft: #fdf6e3;
   --cat-sirah: #15803d;    --cat-sirah-soft: #ecfdf3;
@@ -86,31 +87,33 @@
   --logo-ilmu: var(--navy);
   --logo-one: var(--blue);
   --logo-gold: var(--gold);
-  --shadow-1: 0 1px 2px rgb(11 37 69 / 0.06), 0 1px 3px rgb(11 37 69 / 0.04);
-  --shadow-2: 0 8px 20px rgb(11 37 69 / 0.10), 0 2px 4px rgb(11 37 69 / 0.05);
-  --shadow-3: 0 24px 48px rgb(11 37 69 / 0.18);
+  --shadow-1: 0 1px 2px rgb(23 43 77 / 0.06), 0 1px 3px rgb(23 43 77 / 0.04);
+  --shadow-2: 0 8px 20px rgb(23 43 77 / 0.10), 0 2px 4px rgb(23 43 77 / 0.05);
+  --shadow-3: 0 24px 48px rgb(23 43 77 / 0.18);
+  /* pola latar (board: Pattern & Background) */
+  --pattern: url("/pattern-khatam.svg");
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #071629;
-  --surface: #0d2140;
-  --ink: #e6edf7;
-  --ink-2: #c3d2e6;
-  --muted: #9fb2cb;
-  --line: #1f3a60;
-  --brand: #7fa8f7;
-  --brand-ink: #071629;
-  --brand-soft: #142d52;
-  --brand-soft-2: #1b3a66;
+  --bg: #0c1729;
+  --surface: #13233f;
+  --ink: #e8eef8;
+  --ink-2: #c6d3e8;
+  --muted: #a3b2c9;
+  --line: #243a5e;
+  --brand: #8db4ee;
+  --brand-ink: #0c1729;
+  --brand-soft: #1a3159;
+  --brand-soft-2: #213d6c;
   --accent: var(--gold);
-  --accent-soft: #2a2414;
-  --cta: #6f9cf6;
-  --cta-ink: #071629;
-  --cta-hover: #93b4f8;
-  --deep: #051020;
-  --deep-ink: #e6edf7;
-  --sand: #13253f;
+  --accent-soft: #2b2617;
+  --cta: #7ea9ec;
+  --cta-ink: #0c1729;
+  --cta-hover: #a3c2f2;
+  --deep: #08111f;
+  --deep-ink: #e8eef8;
+  --sand: #18263d;
   --tajwid-red: #f28b8b;
   --tajwid-green: #6ad39a;
   --danger: #f28b8b;
@@ -121,22 +124,23 @@
   --warn-soft: #33270e;
   --info: #7cc8f0;
   --info-soft: #0e2a3d;
-  --cat-tahsin-soft: #2a2414;
-  --cat-tajwid-soft: #142d52;
+  --cat-tahsin-soft: #2b2617;
+  --cat-tajwid-soft: #1a3159;
   --cat-fikih-soft: #2f2210;
   --cat-aqidah-soft: #2b2412;
   --cat-sirah-soft: #10301e;
   --cat-adab-soft: #36141f;
   --cat-tadabbur-soft: #0f2f26;
-  --cat-tahsin: #e2c56b;
-  --cat-tajwid: #7fa8f7;
+  --cat-tahsin: #e3c47c;
+  --cat-tajwid: #8db4ee;
   --cat-fikih: #f2b46a;
   --cat-aqidah: #e9c46a;
   --cat-sirah: #6ad39a;
   --cat-adab: #f38ba6;
   --cat-tadabbur: #5fd3ab;
   --logo-ilmu: #ffffff;
-  --logo-one: #7fa8f7;
+  --logo-one: #ffffff;
+  --pattern: url("/pattern-khatam-deep.svg");
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-2: 0 8px 20px rgb(0 0 0 / 0.35);
   --shadow-3: 0 24px 48px rgb(0 0 0 / 0.5);
@@ -145,14 +149,16 @@
 
 /*
  * Permukaan navy (hero, footer, panel brand): aksi utama berubah jadi "reverse" (putih + teks navy)
- * agar tetap kontras, dan logo memakai versi reverse.
+ * agar tetap kontras, logo memakai versi reverse (putih penuh + emas, board "Logo Variations"),
+ * dan pola memakai kisi biru (board "Pattern & Background").
  */
 .bg-deep {
   --cta: #ffffff;
   --cta-ink: var(--navy);
   --cta-hover: var(--blue-50);
   --logo-ilmu: #ffffff;
-  --logo-one: #93b4f5;
+  --logo-one: #ffffff;
+  --pattern: url("/pattern-khatam-deep.svg");
 }
 
 @theme inline {
@@ -262,8 +268,16 @@
   }
   /* Pola geometri bintang delapan sebagai latar — opasitas rendah, dipakai hemat (§12) */
   .khatam {
-    background-image: url("/pattern-khatam.svg");
+    background-image: var(--pattern);
     background-size: 72px 72px;
+  }
+  /* Kartu aksi utama (board: kartu "Lanjutkan Belajar") — Knowledge Blue → navy; pakai bersama .bg-deep */
+  .bg-brand-deep {
+    background-image: linear-gradient(135deg, var(--blue) 0%, var(--blue-700) 55%, var(--navy) 100%);
+  }
+  /* Latar langit (board "Pattern & Background" ke-3 + hero): Soft Blue → krem, untuk hero & panel auth */
+  .bg-sky {
+    background-image: linear-gradient(160deg, var(--surface) 0%, var(--brand-soft) 48%, var(--accent-soft) 100%);
   }
 
 }

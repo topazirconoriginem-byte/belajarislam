@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
       {step === 1 && <>
       <Card>
         <h2 className="mb-1 font-semibold">Presensi & nilai sesi</h2>
-        <p className="mb-3 text-xs text-muted">Semua sudah ditandai &quot;Hadir&quot;. Beri nilai 1–5 (1 perlu banyak bimbingan · 5 sangat baik) dan catatan singkat — tampil untuk peserta/orang tua.</p>
+        <p className="mb-3 text-xs text-muted">Semua sudah ditandai &quot;Hadir&quot;. Beri nilai 1–5 (1 perlu banyak bimbingan · 5 sangat baik) dan catatan singkat — tampil untuk peserta{FAMILY_ENABLED && "/orang tua"}.</p>
         <ActionForm action={markAttendance}>
           <input type="hidden" name="session_id" value={id} />
           <ul className="divide-y divide-line">
@@ -88,7 +89,7 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
                   <select name={`score:${m.user_id}`} defaultValue={gradeBy.get(m.user_id)?.score ?? ""} aria-label="Nilai sesi" className={inputClass}>
                     <option value="">Nilai —</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
-                  <input name={`note:${m.user_id}`} defaultValue={gradeBy.get(m.user_id)?.teacher_note ?? ""} maxLength={1000} placeholder="Catatan untuk peserta/orang tua (opsional)" aria-label="Catatan" className={inputClass} />
+                  <input name={`note:${m.user_id}`} defaultValue={gradeBy.get(m.user_id)?.teacher_note ?? ""} maxLength={1000} placeholder={FAMILY_ENABLED ? "Catatan untuk peserta/orang tua (opsional)" : "Catatan untuk peserta (opsional)"} aria-label="Catatan" className={inputClass} />
                 </div>
               </li>
             ))}

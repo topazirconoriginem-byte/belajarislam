@@ -8,6 +8,7 @@ import { ProgressPanel, type Progress } from "@/components/progress";
 import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, label, levelLabel, nowMs } from "@/lib/format";
 import { SessionTimeline, sessionPhases, type OutlineRow } from "@/components/session-timeline";
+import { OutcomeList, type OutcomeStatus } from "@/components/outcomes";
 import { competencyDescriptions } from "@/lib/settings";
 
 const TABS = ["sesi", "materi", "setoran", "progres"] as const;
@@ -20,7 +21,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
   const { data: c } = await sb.from("classes").select("id, title, format, status, capacity, min_quota, level_id, teacher_id, levels(number, title, track), teacher_profiles(display_name)").eq("id", id).maybeSingle();
   if (!c) notFound();
   const tz = v.profile.timezone;
-  const [{ data: sessions }, { data: att }, { data: modules }, { data: lp }, { data: asg }, { data: subs }, { data: mates }, { data: ann }, { data: prog }, { data: outline }, { data: left }] = await Promise.all([
+  const [{ data: sessions }, { data: att }, { data: modules }, { data: lp }, { data: asg }, { data: subs }, { data: mates }, { data: ann }, { data: prog }, { data: outline }, { data: left }, { data: outcomes }] = await Promise.all([
     sb.from("sessions").select("id, start_at, status, topic, notes, assignment_note").eq("class_id", id).order("start_at"),
     sb.from("attendance").select("session_id, status, score, teacher_note").eq("user_id", v.userId),
     sb.from("modules").select("id, title, sort_order, lessons(id, title, kind, est_minutes, sort_order, is_required)").eq("level_id", c.level_id).eq("status", "published").order("sort_order"),
@@ -32,6 +33,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
     sb.rpc("fn_class_progress", { p_class: id, p_learner: v.userId }),
     sb.rpc("rpc_class_session_outline", { p_class: id }),
     sb.rpc("class_seats_left", { p_class: id }),
+    sb.rpc("rpc_outcome_status", { p_class: id, p_learner: v.userId }),
   ]);
   const rows = (outline ?? []) as OutlineRow[];
   const now = nowMs();
@@ -66,6 +68,13 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
       ]} />
 
       {tab === "progres" && prog && <Card><ProgressPanel p={prog as Progress} descriptions={await competencyDescriptions(sb)} /></Card>}
+
+      {tab === "progres" && !!outcomes?.length && (
+        <Card className="space-y-3">
+          <div><h2 className="font-semibold">Capaian tingkat ini</h2><p className="text-sm text-muted">Diuji langsung oleh pengajar. Semua bidang perlu lulus untuk menyelesaikan tingkat ini.</p></div>
+          <OutcomeList items={outcomes as OutcomeStatus[]} />
+        </Card>
+      )}
 
       {tab === "materi" && <Card>
           <h2 className="mb-3 font-semibold">Materi mandiri</h2>

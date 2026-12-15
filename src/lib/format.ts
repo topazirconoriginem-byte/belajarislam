@@ -1,3 +1,5 @@
+import { FAMILY_ENABLED } from "./features";
+
 export const DEFAULT_TZ = "Asia/Jakarta";
 
 /** FR-BKG-06: simpan UTC, tampilkan sesuai zona pengguna. */
@@ -42,10 +44,10 @@ export const label = (s: string | null | undefined) => (s ? STATUS_LABEL[s] ?? s
 
 /** Segmen usia peserta (enum `segment`). */
 export const SEGMENT_LABEL: Record<string, string> = { child: "Anak 3–6 th", minor: "Remaja 13–17", adult: "Dewasa 18+" };
-export const segmentLabel = (s: string | null | undefined) => (s ? SEGMENT_LABEL[s] ?? s : "Semua usia");
+export const segmentLabel = (s: string | null | undefined) => (s ? SEGMENT_LABEL[s] ?? s : FAMILY_ENABLED ? "Semua usia" : SEGMENT_LABEL.adult);
 /** Kelompok belajar kelas; null = campuran (kelas anak/privat). */
 export const groupLabel = (g: string | null | undefined) => (g === "ikhwan" ? "Laki-laki" : g === "akhwat" ? "Perempuan" : "Campuran");
-export const AUDIENCE_LABEL: Record<string, string> = { individual: "Privat 1-1", family: "Keluarga / grup kecil", corporate: "Instansi / perusahaan" };
+export const AUDIENCE_LABEL: Record<string, string> = { individual: "Privat 1-1", family: FAMILY_ENABLED ? "Keluarga / grup kecil" : "Grup kecil", corporate: "Instansi / perusahaan" };
 
 /** Nama kurikulum: kurikulum standar memakai judul; kelas khusus berjenjang "Level N — judul". */
 export function levelLabel(l: { number?: number | null; title?: string | null; track?: string | null } | null | undefined) {

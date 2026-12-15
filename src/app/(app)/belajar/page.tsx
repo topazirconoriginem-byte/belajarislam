@@ -6,6 +6,7 @@ import { type Progress } from "@/components/progress";
 import { categoryFor } from "@/components/category";
 import { CourseCard } from "@/components/learning";
 import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { fmtDateTime, levelLabel, nowMs } from "@/lib/format";
 import { settingBool } from "@/lib/settings";
 import { redirect } from "next/navigation";
@@ -34,7 +35,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
       .eq("status", "scheduled").gte("end_at", new Date().toISOString()).order("start_at").limit(5),
     sb.from("assignments").select("id, class_id, title, due_at, is_exam").in("class_id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"]).order("due_at"),
     sb.from("recitation_submissions").select("id, assignment_id, status, created_at").eq("user_id", v.userId).neq("status", "draft"),
-    sb.from("placement_tests").select("id, status, placement_results(recommended_level_id, levels:recommended_level_id(number, title))").eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1),
+    sb.from("placement_tests").select("id, status, placement_results(recommended_level_id, recommended_format, levels:recommended_level_id(number, title, track), classes:recommended_class_id(id, title))").eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1),
     sb.from("certificates").select("number, level_title, issued_at").eq("learner_id", v.userId).is("revoked_at", null),
     sb.from("level_exams").select("id, status, remedial_plan, retake_at").eq("learner_id", v.userId).eq("status", "rejected"),
   ]);
@@ -52,17 +53,22 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   const firstName = v.profile.full_name.split(" ")[0];
   const classTitle = (id: string) => (memberships?.find((m) => m.class_id === id)?.classes as unknown as { title: string })?.title ?? "";
   const redo = pending.find((a) => subByAsg.get(a.id) === "needs_redo");
-  const plLevel = (pl?.placement_results as unknown as { levels: { number: number; title: string } }[] | undefined)?.[0]?.levels;
+  const plRes = (pl?.placement_results as unknown as { recommended_format: string | null; levels: { number: number; title: string; track: string }; classes: { id: string; title: string } | null }[] | undefined)?.[0];
+  const plLevel = plRes?.levels;
+  const plHref = plRes?.classes ? `/kelas/${plRes.classes.id}` : plRes?.recommended_format === "private" ? "/program?format=privat" : "/program";
+  const plBody = plRes?.classes ? `Pengajar merekomendasikan kelas ${plRes.classes.title}.` : plRes?.recommended_format === "private" ? "Pengajar menyarankan mulai dari kelas privat 1-on-1." : "Pilih kelas kelompok atau privat sesuai jadwalmu.";
   // Satu aksi prioritas: sesi segera → setoran perlu ulang → setoran tertunda → tes penempatan → sesi berikutnya
   const soon = next && new Date(next.start_at).getTime() - nowMs() < 15 * 60_000;
   const primary: Primary =
     soon && next ? { kind: "live", title: "Sesi dimulai sebentar lagi", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}`, href: `/api/sesi/${next.id}/masuk`, cta: "Masuk kelas sekarang", external: true }
     : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title} — dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
     : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
-    : !pl && placementOn ? { kind: "placement", title: "Mulai dari tes penempatan", body: "Baca beberapa potongan ayat (±10 menit). Pengajar menilai dan merekomendasikan level yang pas.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
-    : pl && pl.status === "scored" && !progresses.length ? { kind: "placement", title: `Rekomendasi: Level ${plLevel?.number ?? ""} — ${plLevel?.title ?? ""}`, body: "Pilih kelas kelompok atau privat sesuai jadwalmu.", href: "/program", cta: "Pilih kelas" }
+    : !pl && placementOn ? { kind: "placement", title: "Kenalan dulu, yuk — tes penempatan", body: "Ngobrol singkat lalu bacakan Surat Al-Fatihah (±5 menit). Pengajar mendengarkan dan merekomendasikan kelas yang pas — tanpa malu.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
+    : pl && pl.status === "in_progress" && !progresses.length ? { kind: "placement", title: "Lanjutkan tes penempatanmu", body: "Tinggal sedikit lagi — bacakan Surat Al-Fatihah agar pengajar bisa merekomendasikan kelas.", href: "/belajar/tes-penempatan", cta: "Lanjutkan" }
+    : pl && pl.status === "submitted" && !progresses.length ? { kind: "placement", eyebrow: "Menunggu pengajar", title: "Bacaanmu sedang didengarkan pengajar", body: "Rekomendasi kelas dikirim dalam 48 jam lewat email/WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat kelas" }
+    : pl && pl.status === "scored" && !progresses.length ? { kind: "placement", title: `Rekomendasi: ${levelLabel(plLevel)}`, body: plBody, href: plHref, cta: plRes?.classes ? "Lihat kelas rekomendasi" : "Pilih kelas" }
     : next ? { kind: "next", title: "Sesi berikutnya", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: `/belajar/kelas/${next.class_id}?tab=sesi`, cta: "Lihat sesi" }
-    : !progresses.length ? { kind: "placement", title: "Pilih kelas untuk mulai belajar", body: "Kelas Tahsin Al-Qur'an & Pendidikan Agama Islam untuk anak dan dewasa — jadwal & materi sudah disiapkan.", href: "/program", cta: "Lihat kelas" }
+    : !progresses.length ? { kind: "placement", title: "Pilih kelas untuk mulai belajar", body: "Kelas Tahsin Al-Qur'an & Agama Islam — jadwal & materi sudah disiapkan.", href: "/program", cta: "Lihat kelas" }
     : recitationOn ? { kind: "idle", title: "Semua tugas beres. Alhamdulillah!", body: "Ulangi materi atau dengarkan kemajuan rekamanmu.", href: "/belajar/setoran", cta: "Riwayat rekaman" }
     : { kind: "idle", title: "Semua beres. Alhamdulillah!", body: "Ulangi materi sesi yang sudah terbuka sambil menunggu sesi berikutnya.", href: `/belajar/kelas/${progresses[0].m.class_id}?tab=sesi`, cta: "Lihat sesi" };
 
@@ -148,7 +154,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
               <p className="text-sm text-muted">Dengar kemajuanmu — bandingkan rekaman pertama dan terbaru.</p>
               <Link href="/belajar/setoran" className={buttonClass("secondary", "mt-3 w-full")}>Buka riwayat</Link>
             </RailCard>
-          ) : (
+          ) : FAMILY_ENABLED && (
             <RailCard title="Kelas untuk anak">
               <p className="text-sm text-muted">Daftarkan putra-putri usia 3–6 tahun ke kelas Tahsin atau Pendidikan Agama Islam anak.</p>
               <Link href="/wali" className={buttonClass("secondary", "mt-3 w-full")}>Kelola profil anak</Link>

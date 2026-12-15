@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, cx, Empty, Field, inputClass, Notice, Table, td } from "@/components/ui";
+import { FAMILY_ENABLED, segmentOn } from "@/lib/features";
 import { label, segmentLabel } from "@/lib/format";
 import { deleteTopic, reviewMemoText, saveTopic } from "./actions";
 
@@ -27,7 +28,7 @@ const dot = { ok: "bg-ok", warn: "bg-warn", danger: "bg-danger" } as const;
 /** Tab Silabus (PLAN Silabus Fase 1 & 6): pohon topik, heatmap cakupan, dan topik terlaksana per kelas berjalan. */
 export async function Syllabus({ sb, sp, isOps, isReviewer }: { sb: SB; sp: Record<string, string | string[] | undefined>; isOps: boolean; isReviewer: boolean }) {
   const program = typeof sp.program === "string" ? sp.program : "";
-  const segmen = typeof sp.segmen === "string" && ["child", "minor", "adult"].includes(sp.segmen) ? sp.segmen : "";
+  const segmen = typeof sp.segmen === "string" && ["child", "minor", "adult"].includes(sp.segmen) && segmentOn(sp.segmen) ? sp.segmen : FAMILY_ENABLED ? "" : "adult";
   const [{ data: programs }, { data: cov, error }, classes, { data: pendingDoa }] = await Promise.all([
     sb.from("programs").select("id, title").order("sort_order"),
     sb.rpc("rpc_syllabus_coverage", { p_program: program || null, p_segment: segmen || null }),
@@ -54,12 +55,12 @@ export async function Syllabus({ sb, sp, isOps, isReviewer }: { sb: SB; sp: Reco
               <span className={cx("font-medium", !n.active && "text-muted line-through")}>{n.title}</span>
               <span className="text-xs text-muted">{n.plans} sesi · {n.lessons_published}/{n.lessons_total} materi terbit{n.quizzes ? ` · ${n.quizzes} kuis` : ""}{n.memorization ? ` · ${n.memorization} hafalan` : ""}</span>
               <span className="sr-only">Status: {h.text}</span>
-              {n.segments.length > 0 && <Badge>{n.segments.map(segmentLabel).join(", ")}</Badge>}
+              {FAMILY_ENABLED && n.segments.length > 0 && <Badge>{n.segments.map(segmentLabel).join(", ")}</Badge>}
             </summary>
             <div className="mt-2 space-y-2 text-sm">
               {n.levels_planned.length > 0 && <p className="text-muted">Direncanakan di: {n.levels_planned.join(" · ")}</p>}
               {Object.entries(n.depth_note).length > 0 && (
-                <ul className="text-xs text-muted">{Object.entries(n.depth_note).map(([k, v]) => <li key={k}><b>{segmentLabel(k)}:</b> {v}</li>)}</ul>
+                <ul className="text-xs text-muted">{Object.entries(n.depth_note).filter(([k]) => segmentOn(k)).map(([k, v]) => <li key={k}><b>{segmentLabel(k)}:</b> {v}</li>)}</ul>
               )}
               <TopicForm t={n} parents={parents} />
               <ActionForm action={deleteTopic} className="inline">
@@ -92,7 +93,7 @@ export async function Syllabus({ sb, sp, isOps, isReviewer }: { sb: SB; sp: Reco
       <form className="flex flex-wrap items-end gap-2" action="/admin/konten">
         <input type="hidden" name="tab" value="silabus" />
         <Field label="Program"><select name="program" defaultValue={program} className={inputClass}><option value="">Semua program</option>{programs?.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
-        <Field label="Segmen"><select name="segmen" defaultValue={segmen} className={inputClass}>{SEGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        {FAMILY_ENABLED && <Field label="Segmen"><select name="segmen" defaultValue={segmen} className={inputClass}>{SEGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>}
         <button className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold hover:bg-brand-soft">Terapkan</button>
       </form>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -164,16 +165,16 @@ function TopicForm({ t, parents }: { t?: Cov; parents: Cov[] }) {
       )}
       <div className={t ? "sm:col-span-3" : ""}><Field label="Judul"><input name="title" required defaultValue={t?.title} className={inputClass} /></Field></div>
       <Field label="Urutan"><input name="sort_order" type="number" defaultValue={t?.sort_order ?? 10} className={inputClass} /></Field>
-      <fieldset className="sm:col-span-3">
+      <fieldset className={FAMILY_ENABLED ? "sm:col-span-3" : "hidden"}>
         <legend className="mb-1 text-sm font-medium">Segmen (kosong = semua)</legend>
         <div className="flex flex-wrap gap-3 text-sm">
           {SEGS.slice(1).map(([v, l]) => <label key={v} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="segments" value={v} defaultChecked={t?.segments.includes(v)} /> {l}</label>)}
         </div>
       </fieldset>
       {t && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={t.active} /> Aktif</label>}
-      {(!t || t.node_type === "topic") && (["child", "minor", "adult"] as const).map((k) => (
+      {(!t || t.node_type === "topic") && (["child", "minor", "adult"] as const).map((k) => segmentOn(k) ? (
         <Field key={k} label={`Kedalaman · ${segmentLabel(k)}`}><input name={`depth:${k}`} defaultValue={notes[k] ?? ""} className={inputClass} /></Field>
-      ))}
+      ) : <input key={k} type="hidden" name={`depth:${k}`} value={notes[k] ?? ""} />)}
       <div className="self-end"><SubmitButton variant="secondary">{t ? "Simpan" : "Tambah"}</SubmitButton></div>
     </ActionForm>
   );

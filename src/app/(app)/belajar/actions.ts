@@ -7,6 +7,7 @@ import { friendlyError, type ActionState } from "@/lib/errors";
 import { createInvoice, paymentsSimulated } from "@/lib/integrations/xendit";
 import { sendEmail, sendWhatsApp } from "@/lib/integrations/notify";
 import { env } from "@/lib/env";
+import { settingBool } from "@/lib/settings";
 
 // ---------------------------------------------------------------------------
 // Checkout (FR-PAY-01/02/05/06)
@@ -29,11 +30,13 @@ export async function checkout(_: ActionState, fd: FormData): Promise<ActionStat
   if (!order) return { error: "Order tidak ditemukan" };
 
   const admin = createAdminClient();
-  if (order.total_idr === 0) {
-    // Beasiswa/promo 100% — konfirmasi langsung tanpa gateway
-    await admin.from("orders").update({ gateway_ref: `free-${order.id}` }).eq("id", order.id);
-    await admin.rpc("svc_apply_payment", { p_event_key: `free-${order.id}`, p_payload: {}, p_gateway_ref: `free-${order.id}`, p_status: "PAID", p_method: "FREE", p_channel: null, p_amount: 0 });
-    redirect(`/belajar/transaksi/${order.id}`);
+  // Gratis (beasiswa/promo 100%) atau mode simulasi `payment.bypass` (0027): order langsung lunas tanpa gateway.
+  const bypass = order.total_idr > 0 && await settingBool(admin, "payment.bypass", false);
+  if (order.total_idr === 0 || bypass) {
+    const ref = `${bypass ? "bypass" : "free"}-${order.id}`;
+    await admin.from("orders").update({ gateway_ref: ref }).eq("id", order.id);
+    await admin.rpc("svc_apply_payment", { p_event_key: ref, p_payload: { bypass }, p_gateway_ref: ref, p_status: "PAID", p_method: bypass ? "BYPASS" : "FREE", p_channel: null, p_amount: order.total_idr });
+    redirect(`/belajar/transaksi/${order.id}${bypass ? "?simulasi=1" : ""}`);
   }
   let invoice: { id: string; invoiceUrl: string };
   try {
@@ -108,23 +111,32 @@ export async function submitQuiz(quizId: string, answers: Record<string, unknown
   return { result: (data as { score_pct: number; passed: boolean; results: Record<string, { correct: boolean; explanation: string | null }> }[])[0] };
 }
 
-export async function startPlacement(fd: FormData) {
-  const sb = await createClient();
-  const { error } = await sb.rpc("rpc_start_placement", { p_program: String(fd.get("program_id")) });
-  if (error) redirect(`/belajar/tes-penempatan?err=${encodeURIComponent(friendlyError(error))}`);
-  revalidatePath("/belajar/tes-penempatan");
-}
-
 export async function savePlacementRecording(testId: string, passageId: string, path: string, duration: number) {
   const sb = await createClient();
   const { error } = await sb.rpc("rpc_save_placement_recording", { p_test: testId, p_passage: passageId, p_audio_path: path, p_duration: duration });
   return error ? friendlyError(error) : undefined;
 }
 
-export async function submitPlacement(fd: FormData) {
+// —— Tes penempatan percakapan (0027): dipanggil dari komponen chat, mengembalikan galat sebagai teks ——
+export async function beginPlacement(programId: string): Promise<{ id?: string; error?: string }> {
   const sb = await createClient();
-  const { error } = await sb.rpc("rpc_submit_placement", { p_test: String(fd.get("test_id")) });
-  if (error) redirect(`/belajar/tes-penempatan?err=${encodeURIComponent(friendlyError(error))}`);
+  const { data, error } = await sb.rpc("rpc_start_placement", { p_program: programId });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/belajar");
+  return { id: data as string };
+}
+
+export async function savePlacementIntake(testId: string, intake: Record<string, string>) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("rpc_save_placement_intake", { p_test: testId, p_intake: intake });
+  return error ? friendlyError(error) : undefined;
+}
+
+export async function finishPlacement(testId: string) {
+  const sb = await createClient();
+  const { error } = await sb.rpc("rpc_submit_placement", { p_test: testId });
+  if (error) return friendlyError(error);
+  revalidatePath("/belajar");
   revalidatePath("/belajar/tes-penempatan");
 }
 

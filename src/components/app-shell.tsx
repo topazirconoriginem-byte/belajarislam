@@ -3,6 +3,7 @@ import { getViewer, hasRole, type Viewer } from "@/lib/auth";
 import { signOut } from "@/app/(auth)/actions";
 import { ThemeToggle } from "./theme-toggle";
 import { BottomNav } from "./bottom-nav";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { Logo, LogoMark } from "./icons";
 import { NavLinks, type NavItem } from "./nav-links";
@@ -43,7 +44,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </header>
-      {v?.profile.status === "pending_guardian" && (
+      {FAMILY_ENABLED && v?.profile.status === "pending_guardian" && (
         <div className="bg-warn-soft px-4 py-2 text-center text-sm">
           Akun menunggu persetujuan wali. Kamu belum dapat bertransaksi, bergabung kelas, atau mengunggah rekaman.{" "}
           <Link href="/belajar/persetujuan-wali" className="font-semibold underline">Kirim permintaan ke wali</Link>

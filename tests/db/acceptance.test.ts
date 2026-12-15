@@ -234,8 +234,9 @@ describe("Pembayaran, Honor, Privasi", () => {
   it("audit log tidak dapat diubah atau dihapus", async () => {
     await expectErr(db.query(`update audit_events set action='X'`), "append-only");
     await expectErr(db.query(`delete from audit_events`), "append-only");
-    const rows = await db.as(ids.admin, (tx) => tx.query(`select * from audit_events`));
-    expect(rows.rows).toHaveLength(0); // admin ops tidak dapat membaca audit (hanya privacy admin)
+    // 0027: tugas privacy admin digabung ke admin — admin membaca audit, peran lain tidak
+    expect((await db.as(ids.admin, (tx) => tx.query(`select * from audit_events`))).rows.length).toBeGreaterThan(0);
+    expect((await db.as(ids.teacher, (tx) => tx.query(`select * from audit_events`))).rows).toHaveLength(0);
   });
 
   it("peserta tidak dapat mengirim pesan ke peserta lain", async () => {
@@ -243,9 +244,10 @@ describe("Pembayaran, Honor, Privasi", () => {
     await db.as(ids.adult, (tx) => tx.query(`select rpc_send_message($1, $2, 'Assalamualaikum ustadz')`, [ids.adult, ids.teacher]));
   });
 
-  it("laporan safeguarding hanya terlihat pelapor & petugas yang ditugaskan", async () => {
+  it("laporan safeguarding hanya terlihat pelapor & petugas privasi (admin)", async () => {
     await db.as(ids.guardian, (tx) => tx.query(`insert into safeguarding_reports (reporter_id, category, description) values ($1, 'lainnya', 'uji')`, [ids.guardian]));
-    expect((await db.as(ids.admin, (tx) => tx.query(`select * from safeguarding_reports`))).rows).toHaveLength(0);
+    expect((await db.as(ids.teacher, (tx) => tx.query(`select * from safeguarding_reports`))).rows).toHaveLength(0);
+    expect((await db.as(ids.admin, (tx) => tx.query(`select * from safeguarding_reports`))).rows).toHaveLength(1); // 0027: admin = petugas privasi
     expect((await db.as(ids.guardian, (tx) => tx.query(`select * from safeguarding_reports`))).rows).toHaveLength(1);
   });
 });
@@ -529,5 +531,44 @@ describe("Segmen anak, nilai per sesi & privat dinamis", () => {
     await db.as(ids.finance1, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code]));
     await expectErr(db.as(ids.finance2, (tx) => tx.query(`select rpc_join_private_by_code($1)`, [c.join_code])), "NHW_CLASS_FULL");
     await expectErr(db.as(ids.finance2, (tx) => tx.query(`select rpc_join_private_by_code('SALAH123')`)), "NHW_NOT_FOUND");
+  });
+});
+
+describe("Tes penempatan percakapan, retensi rekaman & peran admin (0027)", () => {
+  it("intake + satu rekaman Al-Fatihah cukup; pengajar merekomendasikan kelas; rekaman lewat retensi masuk antrean hapus", async () => {
+    const learner = await db.signUp("plc@x.id", { full_name: "Peserta Penempatan", birth_ym: ym(28), learning_group: "ikhwan" });
+    const fatihah = await one<{ id: string }>(`select id from placement_passages where code = 'fatihah'`);
+    expect(fatihah?.id).toBeTruthy();
+    const t = await db.as(learner, (tx) => tx.query<{ id: string }>(`select rpc_start_placement($1) id`, [ids.program]));
+    const testId = t.rows[0].id;
+    await db.as(learner, (tx) => tx.query(`select rpc_save_placement_intake($1, $2)`, [testId, { pengalaman: "Pernah, masih terbata-bata", tujuan: "Bisa membaca Al-Qur'an" }]));
+    await expectErr(db.as(learner, (tx) => tx.query(`select rpc_submit_placement($1)`, [testId])), "NHW_INCOMPLETE");
+    await db.as(learner, (tx) => tx.query(`select rpc_save_placement_recording($1, $2, $3, 95)`, [testId, fatihah.id, `${learner}/placement/${testId}-${fatihah.id}.webm`]));
+    await db.as(learner, (tx) => tx.query(`select rpc_submit_placement($1)`, [testId]));
+    // Orang lain tidak bisa mengubah intake
+    await expectErr(db.as(ids.other, (tx) => tx.query(`select rpc_save_placement_intake($1, '{}'::jsonb)`, [testId])), "NHW_FORBIDDEN");
+
+    await db.as(ids.teacher, (tx) => tx.query(`select rpc_score_placement($1, $2, '{}'::jsonb, 'Makhraj perlu dilatih')`, [testId, ids.level]));
+    // Kelas yang tidak terbuka / tidak sesuai level ditolak; privat diterima
+    await expectErr(db.as(ids.teacher, (tx) => tx.query(`select rpc_recommend_placement_class($1, gen_random_uuid(), 'group')`, [testId])), "NHW_INVALID");
+    await db.as(ids.teacher, (tx) => tx.query(`select rpc_recommend_placement_class($1, null, 'private')`, [testId]));
+    expect(await one(`select recommended_format from placement_results where test_id = $1`, [testId])).toEqual({ recommended_format: "private" });
+    await expectErr(db.as(learner, (tx) => tx.query(`select rpc_recommend_placement_class($1, null, 'private')`, [testId])), "NHW_FORBIDDEN");
+
+    // Retensi: rekaman berumur > 7 hari jadi kandidat hapus; setelah ditandai tidak muncul lagi
+    await db.query(`update placement_recordings set created_at = now() - interval '8 days' where test_id = $1`, [testId]);
+    const cand = (await db.query<{ recording_id: string }>(`select * from svc_placement_purge_candidates(100)`)).rows.map((r) => r.recording_id);
+    expect(cand.length).toBe(1);
+    await expectErr(db.as(learner, (tx) => tx.query(`select svc_placement_purge_candidates(100)`)), "permission denied");
+    expect(await one(`select svc_mark_placement_purged($1::uuid[]) n`, [cand])).toEqual({ n: 1 });
+    expect((await db.query(`select * from svc_placement_purge_candidates(100)`)).rows.length).toBe(0);
+  });
+
+  it("admin memegang tugas keuangan & privasi; peserta tidak", async () => {
+    const r = await one<{ fin: boolean; priv: boolean; any: boolean; learner: boolean }>(
+      `select has_role('finance', $1) fin, has_role('privacy_admin', $1) priv,
+              has_any_role(array['privacy_admin']::app_role[], $1) any, has_role('finance', $2) learner`, [ids.admin, ids.adult]);
+    expect(r).toEqual({ fin: true, priv: true, any: true, learner: false });
+    expect(await one(`select value from policy_settings where key = 'payment.bypass'`)).toEqual({ value: true });
   });
 });

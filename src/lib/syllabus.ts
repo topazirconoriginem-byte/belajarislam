@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { segmentOn } from "./features";
 
 /**
  * Peta silabus (docs/PLAN_Silabus_Mengajar.md §1). Sumber kebenaran: tabel `syllabus_topics`
@@ -27,14 +28,14 @@ export const SYLLABUS: SyllabusPillar[] = [
   {
     slug: "pai",
     title: "Agama Islam",
-    tagline: "Dasar-dasar iman, ibadah, dan adab — disesuaikan dengan usia.",
+    tagline: "Dasar-dasar iman, ibadah, muamalah, dan adab.",
     components: [
-      { title: "Akidah & akhlak", summary: "Mengenal Allah, rukun Islam & iman, serta adab sehari-hari.", topics: ["Rukun Islam", "Rukun iman", "Mengenal nabi & malaikat", "Asmaul husna", "Adab harian", "Kalimat thayyibah"] },
-      { title: "Fiqh ibadah", summary: "Tata cara ibadah wajib dan sunnah.", topics: ["Thaharah (bersuci)", "Shalat & niat shalat fardhu", "Puasa", "Zakat", "Haji & umrah", "Qurban & aqiqah"] },
-      { title: "Fiqh muamalah", summary: "Aturan Islam dalam urusan harta sehari-hari (kelas dewasa).", topics: ["Jual beli", "Sewa-menyewa", "Utang piutang", "Kerja sama usaha", "Infak, sedekah, wakaf"] },
+      { title: "Akidah & akhlak", summary: "Mengenal Allah, rukun Islam & iman, serta adab sehari-hari.", topics: ["Rukun Islam", "Rukun iman", "Mengenal nabi & malaikat", "Sifat wajib, mustahil & jaiz bagi Allah", "Asmaul husna", "Adab harian", "Kalimat thayyibah"] },
+      { title: "Fiqh ibadah", summary: "Tata cara ibadah wajib dan sunnah.", topics: ["Thaharah (bersuci)", "Shalat & niat shalat fardhu", "Puasa", "Zakat"] },
+      { title: "Fiqh muamalah", summary: "Aturan Islam dalam urusan harta sehari-hari.", topics: ["Prinsip halal-haram", "Jual beli", "Sewa-menyewa", "Utang piutang", "Kerja sama usaha", "Infak, sedekah, wakaf"] },
       { title: "Hafalan surat", summary: "Juz 30 dan surat pilihan, dihafal bertahap.", topics: ["Juz 30", "Surat pilihan"] },
-      { title: "Doa harian", summary: "Doa untuk aktivitas sehari-hari.", topics: ["Doa tidur & bangun tidur", "Doa sebelum & sesudah makan", "Doa masuk & keluar kamar mandi", "Doa masuk & keluar masjid", "Doa keluar & masuk rumah", "Doa naik kendaraan", "Doa untuk kedua orang tua"] },
-      { title: "Qur'an & hadits tematik", summary: "Memahami makna ayat dan hadits pilihan beserta kisah turunnya.", topics: ["Turunnya Al-Qur'an", "Makna surat & asbabun nuzul (mis. Al-Fil)", "Berbakti pada orang tua", "Isra Mi'raj"] },
+      { title: "Doa harian", summary: "Doa untuk aktivitas sehari-hari.", topics: ["Doa tidur & bangun tidur", "Doa sebelum & sesudah makan", "Doa masuk & keluar kamar mandi", "Doa masuk & keluar masjid", "Doa keluar & masuk rumah", "Doa naik kendaraan", "Doa untuk kedua orang tua", "Doa sesudah shalat", "Doa perlindungan & keselamatan", "Dzikir pagi & petang"] },
+      { title: "Qur'an & hadits tematik", summary: "Memahami makna ayat dan hadits pilihan beserta kisah turunnya.", topics: ["Turunnya Al-Qur'an", "Makna surat & asbabun nuzul (mis. Al-Fil)", "Berbakti pada orang tua", "Isra Mi'raj", "Sejarah pembukuan Al-Qur'an"] },
       { title: "Kisah nabi & sejarah Islam", summary: "Kisah teladan para nabi dan perjalanan umat Islam.", topics: ["Kisah para nabi", "Nabi ulul azmi", "Sirah Nabi Muhammad ﷺ", "Bulan hijriyah"] },
     ],
   },
@@ -62,12 +63,15 @@ export function buildPillars(rows: TopicRow[]): SyllabusPillar[] {
   }));
 }
 
+/** Topik untuk segmen yang sedang dilayani (kosong = semua segmen). */
+const taught = (r: TopicRow) => !r.segments.length || r.segments.some(segmentOn);
+
 /** Silabus publik dari database (cadangan statis bila gagal). */
 export async function getPublicSyllabus(sb: SupabaseClient): Promise<SyllabusPillar[]> {
   try {
     const { data, error } = await sb.from("syllabus_topics").select("id, parent_id, code, title, summary, node_type, segments, depth_note, sort_order, active").eq("active", true);
     if (error || !data?.length) return SYLLABUS;
-    const built = buildPillars(data as TopicRow[]);
+    const built = buildPillars((data as TopicRow[]).filter(taught));
     return built.length ? built : SYLLABUS;
   } catch {
     return SYLLABUS;
@@ -79,7 +83,7 @@ export type TopicOption = { id: string; title: string; group: string };
 /** Topik daun untuk pemilih (rencana sesi, materi), dikelompokkan per komponen/subkomponen. */
 export async function topicOptions(sb: SupabaseClient): Promise<TopicOption[]> {
   const { data } = await sb.from("syllabus_topics").select("id, parent_id, code, title, summary, node_type, segments, depth_note, sort_order, active").eq("active", true);
-  const rows = (data ?? []) as TopicRow[];
+  const rows = ((data ?? []) as TopicRow[]).filter(taught);
   const by = new Map(rows.map((r) => [r.id, r]));
   return rows.filter((r) => r.node_type === "topic").sort((a, b) => a.code.localeCompare(b.code)).map((t) => {
     const parent = t.parent_id ? by.get(t.parent_id) : undefined;

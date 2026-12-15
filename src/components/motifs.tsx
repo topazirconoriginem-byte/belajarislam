@@ -1,3 +1,4 @@
+import { STAR8 } from "@/lib/brand";
 import { cx } from "./ui";
 
 /*
@@ -6,14 +7,11 @@ import { cx } from "./ui";
  * Warna lewat token (accent/brand) sehingga ikut mode gelap.
  */
 
-/** Bintang delapan (garis) — penanda bagian, loading, aksen. */
+/** Bintang delapan Islami (board "Graphic Elements": siluet garis) — penanda bagian, loading, aksen. */
 export function Star8({ size = 32, className, filled = false }: { size?: number; className?: string; filled?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden>
-      <g transform="translate(0 3)" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round">
-        <rect x="8" y="5" width="16" height="16" />
-        <rect x="8" y="5" width="16" height="16" transform="rotate(45 16 13)" />
-      </g>
+      <path d={STAR8} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
     </svg>
   );
 }

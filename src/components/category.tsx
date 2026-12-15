@@ -9,12 +9,12 @@ import { cx } from "./ui";
 export type Category = "tahsin" | "tajwid" | "fikih" | "aqidah" | "sirah" | "adab" | "tadabbur" | "pai";
 
 export const CATEGORIES: Record<Category, { label: string; icon: IconName; tone: string }> = {
-  tahsin: { label: "Tahsin", icon: "quran", tone: "tahsin" },
+  tahsin: { label: "Tahsin & Tilawah", icon: "quran", tone: "tahsin" },
   tajwid: { label: "Tajwid", icon: "tajwid", tone: "tajwid" },
   fikih: { label: "Fikih", icon: "fikih", tone: "fikih" },
   aqidah: { label: "Aqidah", icon: "aqidah", tone: "aqidah" },
   sirah: { label: "Sirah", icon: "sirah", tone: "sirah" },
-  adab: { label: "Adab", icon: "adab", tone: "adab" },
+  adab: { label: "Adab & Akhlak", icon: "adab", tone: "adab" },
   tadabbur: { label: "Tadabbur", icon: "tadabbur", tone: "tadabbur" },
   pai: { label: "Agama Islam", icon: "masjid", tone: "tajwid" },
 };

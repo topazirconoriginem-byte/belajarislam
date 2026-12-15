@@ -16,6 +16,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
   const pay = (o.payments as { method: string; channel: string; created_at: string }[])[0];
   return (
     <div className="mx-auto max-w-lg space-y-4 print:max-w-none">
+      {sp.simulasi && o.status === "paid" && <Notice tone="info">Mode simulasi: pembayaran dilewati dan order dicatat lunas.</Notice>}
       {sp.gagal && o.status === "pending" && <Notice tone="warn">Pembayaran belum selesai. Anda dapat mencoba lagi.</Notice>}
       {o.status === "pending" && <Notice>Menunggu konfirmasi pembayaran… Halaman ini diperbarui setelah gateway mengonfirmasi.</Notice>}
       <Card>

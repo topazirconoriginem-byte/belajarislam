@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { buttonClass, cx } from "./ui";
 
 export type QuizLevel = { number: number; title: string; focus: string | null };
@@ -13,11 +14,12 @@ const WHO: { v: Who; label: string; hint: string }[] = [
   { v: "minor", label: "Remaja saya", hint: "13–17 tahun, akun bersama wali" },
   { v: "child", label: "Anak saya", hint: "3–6 tahun, didampingi orang tua" },
 ];
+/** `lvl` = urutan tingkat Tahsin dewasa: 0 Pemula, 1 Menengah, 2 Akhir. */
 const READ: { lvl: number; label: string }[] = [
   { lvl: 0, label: "Belum kenal huruf hijaiyah" },
-  { lvl: 1, label: "Kenal huruf, masih terbata-bata" },
-  { lvl: 2, label: "Sudah lancar, tajwid belum rapi" },
-  { lvl: 3, label: "Ingin makhraj & bacaan lebih indah" },
+  { lvl: 0, label: "Kenal huruf, masih terbata-bata" },
+  { lvl: 1, label: "Sudah lancar, tajwid belum rapi" },
+  { lvl: 2, label: "Tajwid dasar sudah rapi, ingin mendalami" },
 ];
 const WHEN: { v: When; label: string }[] = [
   { v: "pagi", label: "Pagi" },
@@ -26,18 +28,21 @@ const WHEN: { v: When; label: string }[] = [
   { v: "fleksibel", label: "Tidak tentu" },
 ];
 
+/** Tanpa layanan keluarga, pertanyaan "untuk siapa?" dilewati. */
+const FIRST: Who | null = FAMILY_ENABLED ? null : "adult";
+
 /**
- * Hook beranda: kuis 3 ketukan → perkiraan level + saran format. Hanya state lokal
+ * Hook beranda: kuis 2–3 ketukan → perkiraan level + saran format. Hanya state lokal
  * (tidak menyimpan/mengirim data). Tes penempatan tetap yang memastikan level.
  */
 export function HeroQuiz({ levels }: { levels: QuizLevel[] }) {
-  const [who, setWho] = useState<Who | null>(null);
+  const [who, setWho] = useState<Who | null>(FIRST);
   const [lvl, setLvl] = useState<number | null>(null);
   const [when, setWhen] = useState<When | null>(null);
 
   const step = who == null ? 0 : who !== "child" && lvl == null ? 1 : when == null ? 2 : 3;
-  const total = who === "child" ? 2 : 3;
-  const answered = (who ? 1 : 0) + (lvl != null ? 1 : 0) + (when ? 1 : 0);
+  const total = who === "child" || !FAMILY_ENABLED ? 2 : 3;
+  const answered = (who && FAMILY_ENABLED ? 1 : 0) + (lvl != null ? 1 : 0) + (when ? 1 : 0);
   const shown = Math.min(answered + 1, total);
   const back = () => {
     if (step === 3) setWhen(null);
@@ -52,7 +57,7 @@ export function HeroQuiz({ levels }: { levels: QuizLevel[] }) {
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
           {step < 3 ? <>Cari titik mulaimu · {shown}/{total}</> : "Rekomendasi untukmu"}
         </p>
-        {step > 0 && <button type="button" onClick={back} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-brand hover:bg-brand-soft">← Kembali</button>}
+        {step > (FAMILY_ENABLED ? 0 : 1) && <button type="button" onClick={back} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-brand hover:bg-brand-soft">← Kembali</button>}
       </div>
       <div className="mb-5 flex gap-1.5" aria-hidden>
         {Array.from({ length: total }).map((_, i) => (
@@ -68,7 +73,7 @@ export function HeroQuiz({ levels }: { levels: QuizLevel[] }) {
         )}
         {step === 1 && (
           <Question legend={who === "minor" ? "Bacaan Al-Qur'an remaja Anda sekarang?" : "Bacaan Al-Qur'anmu sekarang?"}>
-            {READ.map((o) => <Option key={o.lvl} onClick={() => setLvl(o.lvl)} label={o.label} />)}
+            {READ.map((o) => <Option key={o.label} onClick={() => setLvl(o.lvl)} label={o.label} />)}
           </Question>
         )}
         {step === 2 && (
@@ -119,13 +124,13 @@ function Result({ who, lvl, when, levels }: { who: Who; lvl: number; when: When;
       </div>
     );
   }
-  const L = levels.find((l) => l.number === lvl);
+  const L = levels[lvl];
   const seg = who === "minor" ? "minor" : "adult";
   return (
     <div className="space-y-4">
       <div>
         <p className="text-sm text-muted">{who === "minor" ? "Remaja Anda" : "Kamu"} cocok mulai di</p>
-        <p className="font-display text-2xl font-bold leading-tight">Level {lvl}{L ? ` — ${L.title}` : ""}</p>
+        <p className="font-display text-2xl font-bold leading-tight">{L?.title ?? "Tahsin Dewasa"}</p>
         {L?.focus && <p className="mt-1 text-sm text-muted">Fokus: {L.focus}.</p>}
         <p className="mt-3 inline-flex rounded-lg bg-sand px-3 py-1.5 text-sm font-semibold text-ink">
           Saran: {privat ? "Privat 1-on-1 — jadwal fleksibel" : `Kelas kelompok ${WHEN.find((w) => w.v === when)?.label.toLowerCase()}`}

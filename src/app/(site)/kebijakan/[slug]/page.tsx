@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -7,11 +8,11 @@ import { createClient } from "@/lib/supabase/server";
  * (diisi tim legal — checklist L3). Teks bawaan di bawah adalah ringkasan sementara.
  */
 const MAP: Record<string, { kind: string; title: string; fallback: string }> = {
-  privasi: { kind: "privacy_notice", title: "Pemberitahuan Privasi", fallback: "Kami mengumpulkan nama, email, WhatsApp (opsional untuk dewasa, wajib untuk wali), tahun & bulan lahir, kelompok belajar (hanya untuk penugasan pengajar & kelas), rekaman setoran, skor, catatan, dan data transaksi. Kami tidak mengumpulkan NIK, alamat lengkap, foto, lokasi presisi, atau data kesehatan. Data remaja diproses dengan persetujuan orang tua/wali (UU PDP Pasal 25). Anda dapat meminta akses, koreksi, penghapusan, atau mencabut persetujuan melalui Pusat Privasi." },
-  syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: "ilmuone adalah platform belajar ngaji online. Akun mandiri untuk usia 13 tahun ke atas; peserta 13–17 tahun wajib dengan persetujuan wali; anak di bawah 13 tahun didaftarkan dan didampingi orang tua. Kontak dengan pengajar hanya melalui platform." },
+  privasi: { kind: "privacy_notice", title: "Pemberitahuan Privasi", fallback: `Kami mengumpulkan nama, email, WhatsApp (opsional${FAMILY_ENABLED ? " untuk dewasa, wajib untuk wali" : ""}), tahun & bulan lahir, kelompok belajar (hanya untuk penugasan pengajar & kelas), rekaman setoran, skor, catatan, dan data transaksi. Kami tidak mengumpulkan NIK, alamat lengkap, foto, lokasi presisi, atau data kesehatan. ${FAMILY_ENABLED ? "Data remaja diproses dengan persetujuan orang tua/wali (UU PDP Pasal 25). " : ""}Anda dapat meminta akses, koreksi, penghapusan, atau mencabut persetujuan melalui Pusat Privasi.` },
+  syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: `ilmuone adalah platform belajar Al-Qur'an & Islam online. ${FAMILY_ENABLED ? "Akun mandiri untuk usia 13 tahun ke atas; peserta 13–17 tahun wajib dengan persetujuan wali; anak di bawah 13 tahun didaftarkan dan didampingi orang tua." : "Layanan saat ini untuk peserta usia 18 tahun ke atas."} Kontak dengan pengajar hanya melalui platform.` },
   refund: { kind: "terms", title: "Kebijakan Pembatalan & Refund", fallback: "Privat: pembatalan ≥12 jam sebelum sesi mengembalikan kredit; <12 jam atau tidak hadir, kredit hangus. Pengajar membatalkan: kredit kembali. Kelas kelompok yang tidak memenuhi kuota: penggabungan, jadwal ulang, atau refund penuh." },
-  safeguarding: { kind: "terms", title: "Kode Etik & Safeguarding", fallback: "Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta remaja. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran melalui menu Laporan Safeguarding — ditangani tim perlindungan ilmuone dalam 48 jam." },
-  kontak: { kind: "terms", title: "Kontak", fallback: "Layanan pelanggan: gunakan tombol Konsultasi via WhatsApp atau email ke admin. Laporan safeguarding: menu khusus di akun Anda." },
+  safeguarding: { kind: "terms", title: FAMILY_ENABLED ? "Kode Etik & Safeguarding" : "Kode Etik", fallback: `Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta${FAMILY_ENABLED ? " remaja" : ""}. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran lewat menu Akun — ditangani tim perlindungan ilmuone dalam 48 jam.` },
+  kontak: { kind: "terms", title: "Kontak", fallback: "Layanan pelanggan: gunakan tombol Konsultasi via WhatsApp atau email ke admin. Laporan kekhawatiran: menu Akun." },
 };
 
 export default async function KebijakanPage({ params }: PageProps<"/kebijakan/[slug]">) {
