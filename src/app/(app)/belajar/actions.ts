@@ -7,7 +7,7 @@ import { friendlyError, type ActionState } from "@/lib/errors";
 import { createInvoice, paymentsSimulated } from "@/lib/integrations/xendit";
 import { sendEmail, sendWhatsApp } from "@/lib/integrations/notify";
 import { env } from "@/lib/env";
-import { settingBool } from "@/lib/settings";
+import { isManualPayment, settingBool } from "@/lib/settings";
 
 // ---------------------------------------------------------------------------
 // Checkout (FR-PAY-01/02/05/06)
@@ -38,6 +38,11 @@ export async function checkout(_: ActionState, fd: FormData): Promise<ActionStat
     await admin.rpc("svc_apply_payment", { p_event_key: ref, p_payload: { bypass }, p_gateway_ref: ref, p_status: "PAID", p_method: bypass ? "BYPASS" : "FREE", p_channel: null, p_amount: order.total_idr });
     redirect(`/belajar/transaksi/${order.id}${bypass ? "?simulasi=1" : ""}`);
   }
+  // Pembayaran manual: tagihan menunggu konfirmasi admin (rpc_confirm_manual_payment)
+  if (await isManualPayment(admin)) {
+    await admin.from("orders").update({ gateway: "manual" }).eq("id", order.id);
+    redirect(`/belajar/transaksi/${order.id}`);
+  }
   let invoice: { id: string; invoiceUrl: string };
   try {
     invoice = await createInvoice({
@@ -57,9 +62,9 @@ export async function checkout(_: ActionState, fd: FormData): Promise<ActionStat
   redirect(invoice.invoiceUrl);
 }
 
-/** Mode simulasi pembayaran (lokal/preview tanpa kunci Xendit). Dinonaktifkan otomatis di produksi berkunci. */
+/** Mode simulasi pembayaran (lokal/preview tanpa kunci Xendit). Tertutup di produksi berkunci dan saat pembayaran manual. */
 export async function simulatePayment(fd: FormData) {
-  if (!paymentsSimulated()) redirect("/belajar");
+  if (!paymentsSimulated() || await isManualPayment(createAdminClient())) redirect("/belajar");
   const v = await requireViewer();
   const sb = await createClient();
   const orderId = String(fd.get("order_id"));

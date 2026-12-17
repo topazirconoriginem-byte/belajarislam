@@ -6,11 +6,11 @@ import { Badge, Card, Field, inputClass, PageHeader } from "@/components/ui";
 import { cell, DataTable } from "@/components/data-table";
 import { TableToolbar } from "@/components/table-toolbar";
 import { ScheduleFields } from "@/components/schedule-fields";
-import { FAMILY_ENABLED, segmentOn, SEGMENTS } from "@/lib/features";
-import { groupLabel, label, levelLabel, segmentLabel } from "@/lib/format";
-import { settingNumbers } from "@/lib/settings";
+import { FAMILY_ENABLED, PRIVATE_CREDITS_ENABLED, PRIVATE_GROUP_ENABLED, segmentOn, SEGMENTS } from "@/lib/features";
+import { groupLabel, idr, label, levelLabel, segmentLabel } from "@/lib/format";
+import { settingNumber, settingNumbers } from "@/lib/settings";
 import { parseTableParams, safeLike } from "@/lib/table-params";
-import { addHoliday, createClass, createPrivateClass } from "../actions";
+import { addHoliday, createClass, createPrivateClass, openPrivateClass } from "../actions";
 
 const STATUSES = ["draft", "open", "confirmed", "running", "completed", "not_met", "cancelled"];
 
@@ -31,12 +31,20 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   if (p.filters.format) cq = cq.eq("format", p.filters.format);
   if (p.filters.segment) cq = cq.eq("segment", p.filters.segment);
   if (p.filters.group) cq = cq.eq("learning_group", p.filters.group);
-  const [{ data: classes, count }, { data: levels }, { data: teachers }, minutes] = await Promise.all([
+  const [{ data: classes, count }, { data: levels }, { data: teachers }, minutes, perSession, { data: paidPrivate }, { data: opened }] = await Promise.all([
     cq,
-    sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").order("number"),
+    sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").eq("status", "published").order("number"),
     sb.from("teacher_profiles").select("user_id, display_name").eq("status", "active"),
     settingNumbers(sb, "group_class.session_minutes", [60, 75, 90]),
+    settingNumber(sb, "pricing.group_per_session", 50000),
+    sb.from("orders").select("id, beneficiary:beneficiary_id(full_name, learning_group), order_items!inner(products!inner(name, kind, level_id, credits))").eq("status", "paid")
+      .eq("order_items.products.kind", "private_credits").not("order_items.products.level_id", "is", null).order("paid_at"),
+    sb.from("classes").select("source_order_id").not("source_order_id", "is", null),
   ]);
+  // Privat lunas yang belum punya kelas (tanpa kredit: admin yang menjadwalkan)
+  type PrivateOrder = { id: string; beneficiary: { full_name: string; learning_group: string | null } | null; order_items: { products: { name: string; credits: number } }[] };
+  const openedIds = new Set((opened ?? []).map((c) => c.source_order_id));
+  const privateOrders = ((paidPrivate ?? []) as unknown as PrivateOrder[]).filter((o) => !openedIds.has(o.id));
   // Opsi kurikulum dikelompokkan per program; kurikulum standar didahulukan
   type LvlOpt = { id: string; number: number; title: string; track: string; segment: string | null; session_count: number; programs: { title: string; sort_order: number } | null };
   const lvls = ((levels ?? []) as unknown as LvlOpt[]).filter((l) => segmentOn(l.segment)).sort((a, b) => (a.programs?.sort_order ?? 0) - (b.programs?.sort_order ?? 0) || (a.track === b.track ? a.number - b.number : a.track === "standard" ? -1 : 1));
@@ -82,7 +90,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
       <details id="buat" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold">Buat kelas kelompok baru</summary>
         <ActionForm action={createClass} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin L1 — Malam Laki-laki A" /></Field>
+          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin Pemula 1 — Malam Ikhwan" /></Field>
           <Field label="Kurikulum" hint="Materi sesi disalin dari kurikulum ini"><select name="level_id" required className={inputClass}>{levelOptions}</select></Field>
           <Field label="Pengajar" hint="Aturan sesama jenis & safeguarding ditegakkan otomatis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2">
@@ -91,8 +99,8 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
           </div>
           <div className="grid grid-cols-3 gap-2">
             <Field label="Kapasitas"><input name="capacity" type="number" min={1} max={10} defaultValue={8} className={inputClass} /></Field>
-            <Field label="Kuota min"><input name="min_quota" type="number" min={1} max={10} defaultValue={5} className={inputClass} /></Field>
-            <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} required className={inputClass} /></Field>
+            <Field label="Kuota min"><input name="min_quota" type="number" min={1} max={10} defaultValue={4} className={inputClass} /></Field>
+            <Field label="Harga (Rp)" hint={`Kosong = ${idr(perSession)} × sesi`}><input name="price_idr" type="number" min={0} step={1000} className={inputClass} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Tanggal mulai"><input name="starts_on" type="date" required className={inputClass} /></Field>
@@ -104,7 +112,26 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
         </ActionForm>
       </details>
 
-      <details id="instansi" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+      {!PRIVATE_CREDITS_ENABLED && privateOrders.length > 0 && (
+        <section id="privat" className="scroll-mt-20 space-y-3 rounded-3xl border border-line bg-surface p-4 sm:p-6">
+          <h2 className="font-semibold">Privat menunggu jadwal ({privateOrders.length})</h2>
+          <p className="text-sm text-muted">Sudah lunas. Sepakati jadwal dengan peserta, lalu tetapkan pengajar. Pertemuan dibuat otomatis sesuai kelasnya.</p>
+          {privateOrders.map((o) => (
+            <details key={o.id} className="rounded-2xl border border-line p-3">
+              <summary className="cursor-pointer text-sm"><b>{o.beneficiary?.full_name}</b> ({groupLabel(o.beneficiary?.learning_group ?? null)}) · {o.order_items[0]?.products.name} · {o.order_items[0]?.products.credits} pertemuan</summary>
+              <ActionForm action={openPrivateClass} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="order_id" value={o.id} />
+                <Field label="Pengajar" hint="Harus sesama jenis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
+                <Field label="Tanggal mulai"><input name="starts_on" type="date" required className={inputClass} /></Field>
+                <div className="sm:col-span-2"><ScheduleFields minutes={[60]} /></div>
+                <div><SubmitButton>Jadwalkan</SubmitButton></div>
+              </ActionForm>
+            </details>
+          ))}
+        </section>
+      )}
+
+      {PRIVATE_GROUP_ENABLED && <details id="instansi" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold">Buat kelas privat instansi / perusahaan</summary>
         <p className="mt-2 text-sm text-muted">Kelas khusus satu klien: jadwal tetap, kuota peserta, tagihan di luar sistem. Setelah dibuat, bagikan kode/tautan gabung ke peserta (karyawan) — mereka mendaftar akun lalu bergabung tanpa pembayaran.</p>
         <ActionForm action={createPrivateClass} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -125,7 +152,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
           <div className="sm:col-span-2"><Field label="Catatan kontrak/tagihan (internal)"><input name="contract_note" className={inputClass} placeholder="Mis. Invoice per termin, PIC Bu Rina (HRD)" /></Field></div>
           <div><SubmitButton>Buat kelas instansi</SubmitButton></div>
         </ActionForm>
-      </details>
+      </details>}
 
       <Card>
         <h2 className="mb-3 font-semibold">Libur nasional</h2>

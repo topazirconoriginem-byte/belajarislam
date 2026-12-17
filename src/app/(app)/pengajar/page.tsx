@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { PRIVATE_CREDITS_ENABLED } from "@/lib/features";
+import { settingBool } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, Notice, PageHeader } from "@/components/ui";
 import { DashboardGrid, PrimaryAction, RailCard, type Primary } from "@/components/primary-action";
@@ -11,6 +13,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
   const sp = await searchParams;
   const sb = await createClient();
   const tz = v.profile.timezone;
+  const recitationOn = await settingBool(sb, "feature.recitation", false);
   const now = new Date();
   const dayEnd = new Date(now.getTime() + 36 * 3600e3);
   const [{ data: sessions }, { data: queue }, { data: bookings }, { data: placements }, { data: classes }] = await Promise.all([
@@ -37,7 +40,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
     : placements?.[0] ? { kind: "review", title: `Nilai tes penempatan ${name(placements[0].profiles)}`, body: `Tenggat ${placements[0].due_at ? fmtDateTime(placements[0].due_at, tz) : "-"}${placements.length > 1 ? ` · +${placements.length - 1} lainnya` : ""}.`, href: `/pengajar/penempatan/${placements[0].id}`, cta: "Mulai menilai" }
     : q0 ? { kind: "review", title: `Koreksi setoran ${name(q0.profiles)}`, body: `${(q0.assignments as unknown as { title: string } | null)?.title ?? "Setoran bebas"} · ${(queue?.length ?? 0) > 1 ? `${queue!.length - 1} lainnya menunggu` : "satu-satunya di antrian"}.`, href: `/pengajar/koreksi/${q0.id}`, cta: "Koreksi" }
     : next ? { kind: "next", title: "Sesi berikutnya", body: `${title(next.classes)} · ${fmtDateTime(next.start_at, tz)}. Siapkan materi & presensi.`, href: `/pengajar/sesi/${next.id}`, cta: "Siapkan sesi" }
-    : { kind: "idle", title: "Tidak ada yang mendesak. Alhamdulillah!", body: "Perbarui slot ketersediaan agar peserta privat bisa booking.", href: "/pengajar/ketersediaan", cta: "Atur ketersediaan" };
+    : { kind: "idle", title: "Tidak ada yang mendesak. Alhamdulillah!", body: PRIVATE_CREDITS_ENABLED ? "Perbarui slot ketersediaan agar peserta privat bisa booking." : "Perbarui slot ketersediaan agar admin mudah menjadwalkan kelas.", href: "/pengajar/ketersediaan", cta: "Atur ketersediaan" };
 
   return (
     <div className="space-y-5">
@@ -47,7 +50,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
       <PrimaryAction action={primary} />
       <DashboardGrid
         main={
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className={recitationOn || queue?.length ? "grid gap-5 xl:grid-cols-2" : ""}>
             <Card>
               <h2 className="mb-3 flex items-center justify-between font-bold">Sesi 36 jam ke depan <Badge>{sessions?.length ?? 0}</Badge></h2>
               {!sessions?.length ? <Empty>Tidak ada sesi dalam 36 jam.</Empty> : (
@@ -59,7 +62,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
                 ))}</ul>
               )}
             </Card>
-            <Card>
+            {(recitationOn || !!queue?.length) && <Card>
               <h2 className="mb-3 flex items-center justify-between font-bold">Antrian koreksi {overdue > 0 ? <Badge tone="danger">{overdue} lewat SLA</Badge> : <Badge>{queue?.length ?? 0}</Badge>}</h2>
               {!queue?.length ? <Empty>Tidak ada setoran menunggu.</Empty> : (
                 <ul className="divide-y divide-line">{queue.map((q) => {
@@ -73,7 +76,7 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
                   );
                 })}</ul>
               )}
-            </Card>
+            </Card>}
           </div>
         }
         rail={<>
@@ -82,9 +85,9 @@ export default async function PengajarDashboard({ searchParams }: PageProps<"/pe
               <li key={p.id}><Link href={`/pengajar/penempatan/${p.id}`} className="inline-block py-2 font-semibold text-brand hover:underline">{name(p.profiles)}</Link> <span className="text-muted">· {p.due_at && fmtDateTime(p.due_at, tz)}</span></li>
             ))}</ul>}
           </RailCard>
-          <RailCard title="Booking privat baru">
+          {PRIVATE_CREDITS_ENABLED && <RailCard title="Booking privat baru">
             {!bookings?.length ? <p className="text-sm text-muted">Belum ada booking dalam 3 hari.</p> : <ul className="space-y-1.5 text-sm">{bookings.map((b) => <li key={b.id}><b>{name(b.learner)}</b> <span className="text-muted">· {fmtDateTime((b.sessions as unknown as { start_at: string }).start_at, tz)}</span></li>)}</ul>}
-          </RailCard>
+          </RailCard>}
           <RailCard title="Kelas saya">
             {!classes?.length ? <p className="text-sm text-muted">Belum ada kelas aktif.</p> : <ul className="text-sm">{classes.map((c) => <li key={c.id}><Link href={`/pengajar/kelas/${c.id}`} className="inline-block py-2 font-semibold text-brand hover:underline">{c.title}</Link> <span className="text-muted">({c.format === "group" ? "kelompok" : "privat"})</span></li>)}</ul>}
           </RailCard>

@@ -6,7 +6,8 @@ import { CourseCard } from "@/components/learning";
 import { categoryFor } from "@/components/category";
 import { AUDIENCE_LABEL, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
 import { criteriaText, type Outcome } from "@/components/outcomes";
-import { FAMILY_ENABLED, segmentOn, SEGMENTS } from "@/lib/features";
+import { FAMILY_ENABLED, PRIVATE_GROUP_ENABLED, segmentOn, SEGMENTS } from "@/lib/features";
+import { settingNumber } from "@/lib/settings";
 import { getPublicSyllabus, syllabusFor } from "@/lib/syllabus";
 
 export const metadata: Metadata = { title: "Program & Kelas" };
@@ -32,7 +33,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
     sb.from("levels").select("id, number, title, focus, track, segment, program_id, session_count, outcomes").eq("status", "published").order("number"),
     sb.from("classes").select("id, title, level_id, segment, learning_group, capacity, schedule, starts_on, session_count, status, teacher_profiles(display_name), products:price_product_id(price_idr)")
       .eq("format", "group").in("segment", SEGMENTS).in("status", ["open", "confirmed"]).order("starts_on"),
-    sb.from("products").select("id, name, description, credits, price_idr, max_participants, session_minutes, audience, segment, program_id").eq("kind", "private_credits").eq("active", true).order("price_idr"),
+    sb.from("products").select("id, name, description, credits, price_idr, max_participants, session_minutes, audience, segment, program_id, level_id").eq("kind", "private_credits").eq("active", true).order("price_idr"),
   ]);
   const lvlBy = new Map(((levels ?? []) as Lvl[]).map((l) => [l.id, l]));
   const progBy = new Map((programs ?? []).map((p) => [p.id, p]));
@@ -55,7 +56,10 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   });
   const standard = filtered.filter((c) => lvlBy.get(c.level_id)?.track === "standard");
   const special = filtered.filter((c) => lvlBy.get(c.level_id)?.track !== "standard");
-  const pkgs = (privat ?? []).filter((p) => segmentOn(p.segment) && (!prog || !p.program_id || p.program_id === prog.id) && (!f("segmen") || !p.segment || p.segment === f("segmen")));
+  const order = (p: { level_id: string | null }) => { const l = p.level_id ? lvlBy.get(p.level_id) : undefined; return l ? (progBy.get(l.program_id)?.slug === "tahsin" ? 0 : 100) + l.number : 999; };
+  const pkgs = (privat ?? []).filter((p) => segmentOn(p.segment) && (PRIVATE_GROUP_ENABLED || p.max_participants === 1) && (!prog || !p.program_id || p.program_id === prog.id) && (!f("segmen") || !p.segment || p.segment === f("segmen"))).sort((a, b) => order(a) - order(b));
+  const privateBy = new Map(pkgs.filter((p) => p.level_id).map((p) => [p.level_id, p]));
+  const groupPrice = await settingNumber(sb, "pricing.group_per_session", 50000);
   const showGroup = f("format") !== "privat";
   const showPrivate = f("format") !== "kelompok";
   const peserta = f("peserta");
@@ -96,7 +100,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold">Program & Kelas</h1>
-      <p className="mt-2 max-w-2xl text-muted">Dua program yang saling melengkapi: Tahsin untuk bacaan Al-Qur&apos;an, Agama Islam untuk akidah, ibadah, hafalan, dan adab. {FAMILY_ENABLED ? "Pilih program dan usia, lalu daftar. Anak usia 3–6 tahun didaftarkan oleh orang tua." : "Untuk dewasa 18 tahun ke atas, dari Pemula sampai Akhir."}</p>
+      <p className="mt-2 max-w-2xl text-muted">Dua program yang saling melengkapi: Tahsin untuk bacaan Al-Qur&apos;an, Agama Islam untuk akidah, fiqh, akhlak, dan doa harian. {FAMILY_ENABLED ? "Pilih program dan usia, lalu daftar. Anak usia 3–6 tahun didaftarkan oleh orang tua." : "Untuk dewasa 18 tahun ke atas: enam kelas berurutan di tiap program, dari Pemula sampai Akhir."}</p>
 
       <section className="mt-6 grid gap-4 md:grid-cols-2">
         {programs?.map((p) => (
@@ -118,7 +122,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
             )}
             {tiers(p.id).length > 0 && (
               <div className="mt-3">
-                <h3 className="text-sm font-semibold">{FAMILY_ENABLED ? "Tingkat untuk dewasa" : "Tingkat belajar"}</h3>
+                <h3 className="text-sm font-semibold">{FAMILY_ENABLED ? "Tingkat untuk dewasa" : "Enam kelas berurutan"}</h3>
                 <ol className="mt-1 divide-y divide-line">
                   {tiers(p.id).map((l) => (
                     <li key={l.id} className="py-2 text-sm">
@@ -129,6 +133,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
                         </summary>
                         <ul className="mt-2 space-y-2 rounded-xl bg-bg px-3 py-2">
                           {l.outcomes.map((o) => <li key={o.key}><span className="font-semibold">{o.title}.</span> {o.outcome} <span className="text-muted">Syarat lulus: {criteriaText(o).toLowerCase()}.</span></li>)}
+                          <li className="text-muted">Kelompok {idr(groupPrice * l.session_count)}{privateBy.has(l.id) && <> · Privat 1-1 {idr(privateBy.get(l.id)!.price_idr)} <Link href={`/belajar/beli/${privateBy.get(l.id)!.id}${peserta ? `?peserta=${peserta}` : ""}`} className="inline-block py-1 font-semibold text-brand hover:underline">Ambil privat →</Link></>}</li>
                         </ul>
                       </details>
                     </li>
@@ -160,10 +165,10 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
 
       {showGroup && (
         <section className="mt-10">
-          <h2 className="text-xl font-bold">Kelas standar</h2>
-          <p className="text-sm text-muted">Kurikulum baku per program{FAMILY_ENABLED && " & usia"}. Tidak perlu tes penempatan.</p>
+          <h2 className="text-xl font-bold">{FAMILY_ENABLED ? "Kelas standar" : "Kelas kelompok"}</h2>
+          <p className="text-sm text-muted">{FAMILY_ENABLED ? "Kurikulum baku per program & usia. Tidak perlu tes penempatan." : "4–10 peserta, 60 menit lewat Zoom. Belum yakin mulai dari mana? Ikuti tes penempatan setelah mendaftar."}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{standard.map(classCard)}</div>
-          {!standard.length && <Empty>Belum ada kelas standar yang cocok. Coba ubah filter, pilih privat, atau konsultasi via WhatsApp.</Empty>}
+          {!standard.length && <Empty>Belum ada kelas yang cocok. Coba ubah filter, pilih privat, atau konsultasi via WhatsApp.</Empty>}
         </section>
       )}
 
@@ -178,19 +183,19 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
       {showPrivate && (
         <section className="mt-10">
           <h2 className="text-xl font-bold">Kelas privat</h2>
-          <p className="text-sm text-muted">Jadwal fleksibel bersama pengajar pilihan — untuk sendiri, grup kecil, atau instansi.</p>
+          <p className="text-sm text-muted">Materi sama dengan kelas kelompok, berdua dengan pengajar. Setelah pembayaran dikonfirmasi, admin menyepakati jadwalnya denganmu.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {pkgs.map((p) => (
               <Card key={p.id} className="flex flex-col">
                 <div className="flex flex-wrap gap-1.5"><Badge>{AUDIENCE_LABEL[p.audience] ?? p.audience}</Badge>{p.segment && <Badge tone="warn">{segmentLabel(p.segment)}</Badge>}</div>
-                <h3 className="mt-2 font-semibold">{p.name}</h3>
-                <p className="text-sm text-muted">{p.credits} sesi{p.session_minutes ? ` × ${p.session_minutes} mnt` : ""} · {p.max_participants > 1 ? `hingga ${p.max_participants} peserta` : "1 peserta"}</p>
-                {p.description && <p className="mt-1 text-xs text-muted">{p.description}</p>}
+                <h3 className="mt-2 font-semibold">{p.level_id && lvlBy.has(p.level_id) ? levelLabel(lvlBy.get(p.level_id)) : p.name}</h3>
+                <p className="text-sm text-muted">{p.credits} pertemuan{p.session_minutes ? ` × ${p.session_minutes} mnt` : ""} · {p.max_participants > 1 ? `hingga ${p.max_participants} peserta` : "1 peserta"}</p>
+                {p.description && !p.level_id && <p className="mt-1 text-xs text-muted">{p.description}</p>}
                 <div className="mt-auto pt-3">
                   <div className="text-xl font-bold">{idr(p.price_idr)}</div>
                   {p.audience === "corporate"
                     ? <p className="mt-3 text-xs text-muted">Kelas instansi disiapkan admin (jadwal, kuota, tagihan). Hubungi admin ilmuone; karyawan bergabung dengan kode kelas.</p>
-                    : <Link href={`/belajar/beli/${p.id}${peserta ? `?peserta=${peserta}` : ""}`} className={buttonClass("primary", "mt-3 w-full")}>Beli paket</Link>}
+                    : <Link href={`/belajar/beli/${p.id}${peserta ? `?peserta=${peserta}` : ""}`} className={buttonClass("primary", "mt-3 w-full")}>Ambil privat</Link>}
                 </div>
               </Card>
             ))}

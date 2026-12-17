@@ -3,15 +3,15 @@ import { getViewer, hasRole, type Viewer } from "@/lib/auth";
 import { signOut } from "@/app/(auth)/actions";
 import { ThemeToggle } from "./theme-toggle";
 import { BottomNav } from "./bottom-nav";
-import { FAMILY_ENABLED } from "@/lib/features";
+import { FAMILY_ENABLED, MEMORIZATION_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { Logo, LogoMark } from "./icons";
 import { NavLinks, type NavItem } from "./nav-links";
 
 function navFor(v: Viewer): NavItem[] {
   const items: NavItem[] = [];
-  if (hasRole(v, "learner")) items.push({ href: "/belajar", label: "Belajar", icon: "mushaf" }, { href: "/belajar/hafalan", label: "Hafalan", icon: "award" }, { href: "/belajar/privat", label: "Privat", icon: "calendar" }, { href: "/pesan", label: "Pesan", icon: "chat" });
-  if (hasRole(v, "guardian")) items.push({ href: "/wali", label: "Anak & Wali", icon: "users" });
+  if (hasRole(v, "learner")) items.push({ href: "/belajar", label: "Belajar", icon: "mushaf" }, ...(MEMORIZATION_ENABLED ? [{ href: "/belajar/hafalan", label: "Hafalan", icon: "award" } as const] : []), PRIVATE_CREDITS_ENABLED ? { href: "/belajar/privat", label: "Privat", icon: "calendar" } : { href: "/program", label: "Kelas", icon: "calendar" }, { href: "/pesan", label: "Pesan", icon: "chat" });
+  if (FAMILY_ENABLED && hasRole(v, "guardian")) items.push({ href: "/wali", label: "Anak & Wali", icon: "users" });
   if (hasRole(v, "teacher")) items.push({ href: "/pengajar", label: "Pengajar", icon: "award" });
   if (hasRole(v, "musyrif")) items.push({ href: "/musyrif", label: "Mutu", icon: "chart" });
   if (hasRole(v, "admin", "content_reviewer")) items.push({ href: "/admin", label: "Admin", icon: "shield" });

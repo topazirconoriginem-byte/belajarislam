@@ -1,5 +1,7 @@
 import { nowMs } from "@/lib/format";
 import { requireRole } from "@/lib/auth";
+import { PRIVATE_CREDITS_ENABLED } from "@/lib/features";
+import { settingBool } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Card, PageHeader, Stat, Table, td } from "@/components/ui";
@@ -14,7 +16,7 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin">
   const sb = await createClient();
   const from = new Date(nowMs() - days * 864e5).toISOString();
   const count = { count: "exact" as const, head: true };
-  const [{ data: funnel }, { data: ops }, { data: learning }, { data: revenue }, creds, toPublish, inReview, refunds, notMet] = await Promise.all([
+  const [{ data: funnel }, { data: ops }, { data: learning }, { data: revenue }, creds, toPublish, inReview, refunds, notMet, unpaid, privateOrders, privateClasses] = await Promise.all([
     sb.rpc("rpc_report_funnel", { p_from: from, p_to: new Date().toISOString() }),
     sb.rpc("rpc_report_operations"),
     sb.rpc("rpc_report_learning"),
@@ -25,7 +27,11 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin">
     sb.from("lessons").select("id", count).eq("status", "in_review"),
     sb.from("refunds").select("id", count).eq("status", "requested"),
     sb.from("classes").select("id", count).eq("status", "not_met"),
+    sb.from("orders").select("id", count).eq("status", "pending"),
+    sb.from("orders").select("id, order_items!inner(products!inner(kind, level_id))").eq("status", "paid").eq("order_items.products.kind", "private_credits").not("order_items.products.level_id", "is", null),
+    sb.from("classes").select("source_order_id").not("source_order_id", "is", null),
   ]);
+  const recitationOn = await settingBool(sb, "feature.recitation", false);
   const f = (funnel ?? []) as { step: string; users: number }[];
   const o = ops as { fill_rate: number | null; not_met_pct: number | null; review_sla_pct: number | null; overdue_reviews: number } | null;
   const l = learning as { level_pass_first_try_pct: number | null; week4_retention_pct: number | null; certificates: number } | null;
@@ -33,7 +39,11 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin">
   const base = f[0]?.users || 0;
 
   const n = (r: { count: number | null }) => r.count ?? 0;
+  const scheduled = new Set((privateClasses.data ?? []).map((c) => c.source_order_id));
+  const toSchedule = PRIVATE_CREDITS_ENABLED ? 0 : (privateOrders.data ?? []).filter((x) => !scheduled.has(x.id)).length;
   const todo = ([
+    n(unpaid) > 0 && { key: "pay", title: `${n(unpaid)} pembayaran menunggu konfirmasi`, meta: "Cocokkan dengan mutasi rekening", href: "/admin/keuangan?status=pending", cta: "Konfirmasi", tone: "urgent" },
+    toSchedule > 0 && { key: "privat", title: `${toSchedule} privat perlu dijadwalkan`, meta: "Sudah lunas, tentukan pengajar & jadwal", href: "/admin/kelas#privat", cta: "Jadwalkan", tone: "urgent" },
     n(refunds) > 0 && { key: "refund", title: `${n(refunds)} permintaan refund`, meta: "Butuh persetujuan (maker-checker)", href: "/admin/keuangan", cta: "Tinjau", tone: "urgent" },
     n(notMet) > 0 && { key: "notmet", title: `${n(notMet)} kelas tidak memenuhi kuota`, meta: "Tawarkan pindah kelas, jadwal ulang, atau refund", href: "/admin/kelas", cta: "Tindak", tone: "urgent" },
     n(creds) > 0 && { key: "creds", title: `${n(creds)} kredensial pengajar menunggu verifikasi`, meta: "Periksa dokumen bukti", href: "/admin/pengajar", cta: "Verifikasi" },
@@ -67,12 +77,12 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Fill rate kelas" value={o?.fill_rate != null ? `${o.fill_rate}%` : "–"} hint="Target ≥70%" />
             <Stat label="Kelas NOT_MET" value={o?.not_met_pct != null ? `${o.not_met_pct}%` : "–"} hint="Target ≤20%" />
-            <Stat label="Koreksi dalam SLA" value={o?.review_sla_pct != null ? `${o.review_sla_pct}%` : "–"} hint="Target ≥90%" />
+            {recitationOn && <Stat label="Koreksi dalam SLA" value={o?.review_sla_pct != null ? `${o.review_sla_pct}%` : "–"} hint="Target ≥90%" />}
             <Stat label="Pendapatan" value={new Intl.NumberFormat("id-ID", { notation: "compact", style: "currency", currency: "IDR" }).format(rev)} />
             <Stat label="Retensi minggu ke-4" value={l?.week4_retention_pct != null ? `${l.week4_retention_pct}%` : "–"} hint="Target ≥60%" />
             <Stat label="Lulus percobaan pertama" value={l?.level_pass_first_try_pct != null ? `${l.level_pass_first_try_pct}%` : "–"} hint="Target ≥60%" />
             <Stat label="Sertifikat terbit" value={l?.certificates ?? 0} />
-            <Stat label="Setoran lewat SLA" value={o?.overdue_reviews ?? 0} />
+            {recitationOn && <Stat label="Setoran lewat SLA" value={o?.overdue_reviews ?? 0} />}
           </div>
           <Card>
             <h2 className="mb-3 font-bold">Funnel</h2>

@@ -5,6 +5,7 @@ import { paymentsSimulated } from "@/lib/integrations/xendit";
 import { Card, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/forms";
 import { idr } from "@/lib/format";
+import { isManualPayment } from "@/lib/settings";
 import { simulatePayment } from "../../belajar/actions";
 
 /** Halaman pembayaran simulasi — hanya aktif bila XENDIT_SECRET_KEY tidak diatur. */
@@ -13,6 +14,7 @@ export default async function Simulasi({ searchParams }: PageProps<"/checkout/si
   await requireViewer();
   const sp = await searchParams;
   const sb = await createClient();
+  if (await isManualPayment(sb)) redirect("/belajar");
   const { data: o } = await sb.from("orders").select("id, number, total_idr").eq("id", String(sp.order)).maybeSingle();
   if (!o) redirect("/belajar");
   return (

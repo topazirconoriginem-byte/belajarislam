@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { settingBool } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, PageHeader, Stat, Table, td } from "@/components/ui";
@@ -25,6 +26,7 @@ export default async function MusyrifPage() {
     sb.from("recitation_reviews").select("id, submission_id, reviewer_id, outcome, summary, reviewed_at, recitation_submissions(classes(title))").order("reviewed_at", { ascending: false }).limit(40),
     sb.from("lessons").select("id, title, musyrif_reviewed_by, modules(title, levels(number))").eq("status", "in_review"),
   ]);
+  const recitationOn = await settingBool(sb, "feature.recitation", false);
   const o = ops as Ops | null;
   const outcomes = new Map(await Promise.all((exams ?? []).map(async (e) =>
     [e.id, ((await sb.rpc("rpc_outcome_status", { p_class: e.class_id, p_learner: e.learner_id })).data ?? []) as OutcomeStatus[]] as const)));
@@ -36,26 +38,26 @@ export default async function MusyrifPage() {
   const first = overdue?.[0];
   const primary: Primary =
     first ? { kind: "redo", title: `${overdue?.length} setoran lewat SLA koreksi`, body: `Tertua: ${(first.profiles as unknown as { full_name: string }).full_name} · ${(first.classes as unknown as { title: string }).title}. Hubungi pengajar atau ambil alih koreksi.`, href: `/pengajar/koreksi/${first.id}`, cta: "Tangani eskalasi" }
-    : mine.length ? { kind: "approve", title: `${mine.length} ujian level menunggu persetujuan`, body: "Periksa hasil ujian atau uji capaian, lalu putuskan lulus/belum.", href: "#ujian", cta: "Tinjau ujian" }
+    : mine.length ? { kind: "approve", title: `${mine.length} kelulusan menunggu persetujuan`, body: "Periksa hasil uji capaian, lalu putuskan lulus/belum.", href: "#ujian", cta: "Tinjau" }
     : needMusyrif.length ? { kind: "review", title: `${needMusyrif.length} materi menunggu review musyrif`, body: "Periksa kesesuaian materi sebelum diteruskan ke peninjau akhir.", href: "#materi", cta: "Review materi" }
-    : { kind: "idle", title: "Antrian mutu kosong. Alhamdulillah!", body: "Gunakan waktu untuk meninjau sampel acak koreksi pengajar.", href: "#qa", cta: "Sampel QA" };
+    : { kind: "idle", title: "Antrian mutu kosong. Alhamdulillah!", body: recitationOn ? "Gunakan waktu untuk meninjau sampel acak koreksi pengajar." : "Kelulusan dan materi baru akan muncul di sini.", href: recitationOn ? "#qa" : "/admin/konten?tab=silabus", cta: recitationOn ? "Sampel QA" : "Lihat silabus" };
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Dashboard Mutu" subtitle="Pastikan koreksi tepat waktu & sesuai rubrik." />
+      <PageHeader title="Dashboard Mutu" subtitle={recitationOn ? "Pastikan koreksi tepat waktu & sesuai rubrik." : "Persetujuan kelulusan dan tinjauan materi."} />
       <PrimaryAction action={primary} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Koreksi dalam SLA (30h)" value={o?.review_sla_pct != null ? `${o.review_sla_pct}%` : "–"} hint="Target ≥90%" />
-        <Stat label="Lewat SLA saat ini" value={o?.overdue_reviews ?? 0} />
+        {recitationOn && <Stat label="Koreksi dalam SLA (30h)" value={o?.review_sla_pct != null ? `${o.review_sla_pct}%` : "–"} hint="Target ≥90%" />}
+        {recitationOn && <Stat label="Lewat SLA saat ini" value={o?.overdue_reviews ?? 0} />}
         <Stat label="Fill rate kelas" value={o?.fill_rate != null ? `${o.fill_rate}%` : "–"} />
-        <Stat label="Ujian menunggu" value={exams?.length ?? 0} />
+        <Stat label="Kelulusan menunggu" value={exams?.length ?? 0} />
       </div>
       <DashboardGrid
         main={<>
           <div id="ujian" className="scroll-mt-20">
           <Card>
-            <h2 className="mb-3 font-semibold">Persetujuan ujian level</h2>
-            {!exams?.length ? <Empty>Tidak ada ujian menunggu persetujuan.</Empty> : exams.map((e) => (
+            <h2 className="mb-3 font-semibold">Persetujuan kelulusan</h2>
+            {!exams?.length ? <Empty>Tidak ada kelulusan yang menunggu persetujuan.</Empty> : exams.map((e) => (
               <div key={e.id} className="mb-3 rounded-xl border border-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span><b>{(e.profiles as unknown as { full_name: string }).full_name}</b> · {(e.classes as unknown as { title: string }).title} · percobaan {e.attempt}</span>
@@ -75,10 +77,10 @@ export default async function MusyrifPage() {
                 )}
               </div>
             ))}
-            <p className="text-xs text-muted">Lulus bila: kehadiran ≥75%, setoran wajib ≥80%, hasil uji memenuhi syarat (semua capaian tingkat lulus, atau semua kompetensi wajib di ujian rekaman ≥3), dan disetujui musyrif.</p>
+            <p className="text-xs text-muted">Lulus bila: kehadiran ≥75%, semua capaian kelas lulus{recitationOn && ", setoran wajib ≥80%"}, dan disetujui musyrif.</p>
           </Card>
           </div>
-          <Card>
+          {recitationOn && <><Card>
             <h2 className="mb-3 font-semibold">SLA per pengajar</h2>
             <Table head={["Pengajar", "Dikoreksi 30h", "Dalam SLA", "Terlambat", "Kepuasan"]}>
               {o?.teacher_sla.map((t) => (
@@ -103,14 +105,14 @@ export default async function MusyrifPage() {
             ))}
             {!picks.length && <Empty>Belum ada koreksi untuk disampel.</Empty>}
           </Card>
-          </div>
+          </div></>}
         </>}
         rail={<>
-          <RailCard title="Eskalasi: setoran lewat SLA">
+          {recitationOn && <RailCard title="Eskalasi: setoran lewat SLA">
             {!overdue?.length ? <Empty>Tidak ada.</Empty> : <ul className="divide-y divide-line text-sm">{overdue.map((s) => (
               <li key={s.id} className="flex justify-between py-2"><Link href={`/pengajar/koreksi/${s.id}`} className="text-brand underline">{(s.profiles as unknown as { full_name: string }).full_name} · {(s.classes as unknown as { title: string }).title}</Link><span className="text-danger">{fmtDateTime(s.due_review_at!, tz)}</span></li>
             ))}</ul>}
-          </RailCard>
+          </RailCard>}
           <div id="materi" className="scroll-mt-20">
           <RailCard title="Review materi">
             {!lessons?.length ? <Empty>Tidak ada materi menunggu review.</Empty> : lessons.map((l) => (

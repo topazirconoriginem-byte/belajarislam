@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { FAMILY_ENABLED } from "@/lib/features";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
@@ -12,6 +14,7 @@ import { ReportForm } from "./report-form";
 
 /** §7.13 Portal Orang Tua/Wali: profil anak (3–12, tanpa login) & remaja, jadwal, kehadiran, nilai sesi, catatan, pembayaran, safeguarding. */
 export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
+  if (!FAMILY_ENABLED) redirect("/belajar");
   const v = await requireViewer();
   const sp = await searchParams;
   const sb = await createClient();

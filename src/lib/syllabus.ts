@@ -21,7 +21,7 @@ export const SYLLABUS: SyllabusPillar[] = [
       {
         title: "Tajwid",
         summary: "Aturan membaca, dipelajari bab demi bab.",
-        topics: ["Nun sukun & tanwin", "Mim sukun", "Ghunnah", "Lam ta'rif", "Mad", "Qalqalah", "Ra & lam jalalah", "Waqaf & ibtida'"],
+        topics: ["Nun sukun & tanwin", "Mim sukun", "Ghunnah", "Lam ta'rif", "Mad", "Qalqalah", "Ra & lam jalalah", "Waqaf & ibtida'", "Bacaan gharib", "Musykilat (lafal rawan keliru)"],
       },
     ],
   },
@@ -34,9 +34,9 @@ export const SYLLABUS: SyllabusPillar[] = [
       { title: "Fiqh ibadah", summary: "Tata cara ibadah wajib dan sunnah.", topics: ["Thaharah (bersuci)", "Shalat & niat shalat fardhu", "Puasa", "Zakat"] },
       { title: "Fiqh muamalah", summary: "Aturan Islam dalam urusan harta sehari-hari.", topics: ["Prinsip halal-haram", "Jual beli", "Sewa-menyewa", "Utang piutang", "Kerja sama usaha", "Infak, sedekah, wakaf"] },
       { title: "Hafalan surat", summary: "Juz 30 dan surat pilihan, dihafal bertahap.", topics: ["Juz 30", "Surat pilihan"] },
-      { title: "Doa harian", summary: "Doa untuk aktivitas sehari-hari.", topics: ["Doa tidur & bangun tidur", "Doa sebelum & sesudah makan", "Doa masuk & keluar kamar mandi", "Doa masuk & keluar masjid", "Doa keluar & masuk rumah", "Doa naik kendaraan", "Doa untuk kedua orang tua", "Doa sesudah shalat", "Doa perlindungan & keselamatan", "Dzikir pagi & petang"] },
-      { title: "Qur'an & hadits tematik", summary: "Memahami makna ayat dan hadits pilihan beserta kisah turunnya.", topics: ["Turunnya Al-Qur'an", "Makna surat & asbabun nuzul (mis. Al-Fil)", "Berbakti pada orang tua", "Isra Mi'raj", "Sejarah pembukuan Al-Qur'an"] },
-      { title: "Kisah nabi & sejarah Islam", summary: "Kisah teladan para nabi dan perjalanan umat Islam.", topics: ["Kisah para nabi", "Nabi ulul azmi", "Sirah Nabi Muhammad ﷺ", "Bulan hijriyah"] },
+      { title: "Doa harian", summary: "Doa untuk aktivitas sehari-hari.", topics: ["Doa tidur & bangun tidur", "Doa masuk & keluar masjid", "Doa keluar & masuk rumah", "Doa sesudah shalat", "Doa perlindungan & keselamatan", "Dzikir pagi & petang"] },
+      { title: "Qur'an & hadits tematik", summary: "Memahami makna ayat dan hadits pilihan beserta kisah turunnya.", topics: ["Turunnya Al-Qur'an", "Makna surat & asbabun nuzul (mis. Al-Fil)", "Berbakti pada orang tua", "Isra Mi'raj", "Ayat kewajiban puasa Ramadhan", "Ayat kewajiban zakat", "Sejarah pembukuan Al-Qur'an"] },
+      { title: "Kisah nabi & sejarah Islam", summary: "Kisah teladan para nabi dan perjalanan umat Islam.", topics: ["Nabi ulul azmi", "Bulan hijriyah"] },
     ],
   },
 ];
@@ -69,9 +69,13 @@ const taught = (r: TopicRow) => !r.segments.length || r.segments.some(segmentOn)
 /** Silabus publik dari database (cadangan statis bila gagal). */
 export async function getPublicSyllabus(sb: SupabaseClient): Promise<SyllabusPillar[]> {
   try {
-    const { data, error } = await sb.from("syllabus_topics").select("id, parent_id, code, title, summary, node_type, segments, depth_note, sort_order, active").eq("active", true);
-    if (error || !data?.length) return SYLLABUS;
-    const built = buildPillars((data as TopicRow[]).filter(taught));
+    const [{ data, error }, { data: ids }] = await Promise.all([
+      sb.from("syllabus_topics").select("id, parent_id, code, title, summary, node_type, segments, depth_note, sort_order, active").eq("active", true),
+      sb.rpc("rpc_taught_topics"),
+    ]);
+    if (error || !data?.length || !ids?.length) return SYLLABUS;
+    const inLevels = new Set(ids as string[]); // topik yang diajarkan di level terbit
+    const built = buildPillars((data as TopicRow[]).filter((r) => taught(r) && (r.node_type !== "topic" || inLevels.has(r.id))));
     return built.length ? built : SYLLABUS;
   } catch {
     return SYLLABUS;

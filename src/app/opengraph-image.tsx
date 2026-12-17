@@ -19,7 +19,7 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1.5 }}>Belajar Al-Qur&apos;an dan Islam,</div>
           <div style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1.5, color: BRAND.gold }}>lebih mudah &amp; terarah.</div>
-          <div style={{ marginTop: 28, fontSize: 30, opacity: 0.8 }}>Tahsin, tajwid, akidah, fiqh ibadah, dan hafalan bersama pengajar pilihan.</div>
+          <div style={{ marginTop: 28, fontSize: 30, opacity: 0.8 }}>Tahsin, tajwid, akidah, fiqh, dan akhlak bersama pengajar pilihan.</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 24, color: BRAND.gold }}>
           <div style={{ width: 14, height: 14, background: BRAND.gold, transform: "rotate(45deg)" }} />

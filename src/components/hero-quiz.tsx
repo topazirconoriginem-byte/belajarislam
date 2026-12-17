@@ -14,12 +14,12 @@ const WHO: { v: Who; label: string; hint: string }[] = [
   { v: "minor", label: "Remaja saya", hint: "13–17 tahun, akun bersama wali" },
   { v: "child", label: "Anak saya", hint: "3–6 tahun, didampingi orang tua" },
 ];
-/** `lvl` = urutan tingkat Tahsin dewasa: 0 Pemula, 1 Menengah, 2 Akhir. */
+/** `lvl` = urutan kelas Tahsin dewasa: 0–1 Pemula 1–2, 2–3 Menengah 1–2, 4–5 Akhir 1–2. */
 const READ: { lvl: number; label: string }[] = [
   { lvl: 0, label: "Belum kenal huruf hijaiyah" },
-  { lvl: 0, label: "Kenal huruf, masih terbata-bata" },
-  { lvl: 1, label: "Sudah lancar, tajwid belum rapi" },
-  { lvl: 2, label: "Tajwid dasar sudah rapi, ingin mendalami" },
+  { lvl: 1, label: "Kenal huruf, masih terbata-bata" },
+  { lvl: 2, label: "Sudah lancar, tajwid belum rapi" },
+  { lvl: 4, label: "Tajwid dasar sudah rapi, ingin mendalami" },
 ];
 const WHEN: { v: When; label: string }[] = [
   { v: "pagi", label: "Pagi" },

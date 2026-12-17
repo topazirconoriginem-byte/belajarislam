@@ -53,7 +53,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
           <div className="space-y-4">
             <Logo size={36} tone="light" />
-            <p className="max-w-xs leading-relaxed opacity-80">Belajar Al-Qur&apos;an dan Islam, lebih mudah dan terarah. Tahsin, tajwid, akidah, fiqh, hafalan, dan doa harian bersama pengajar pilihan.</p>
+            <p className="max-w-xs leading-relaxed opacity-80">Belajar Al-Qur&apos;an dan Islam, lebih mudah dan terarah. Tahsin, tajwid, akidah, fiqh, akhlak, dan doa harian bersama pengajar pilihan.</p>
           </div>
           <div>
             <p className="mb-3 font-display font-bold">Belajar</p>
@@ -61,7 +61,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/program" className="hover:underline">Program & kelas</Link></li>
               <li><Link href="/program?program=tahsin" className="hover:underline">Tahsin Al-Qur&apos;an</Link></li>
               <li><Link href="/program?program=pai" className="hover:underline">Agama Islam</Link></li>
-              <li><Link href="/program?format=privat" className="hover:underline">Paket privat</Link></li>
+              <li><Link href="/program?format=privat" className="hover:underline">Kelas privat</Link></li>
               {FAMILY_ENABLED && <li><Link href="/daftar?sebagai=wali" className="hover:underline">Daftar sebagai orang tua</Link></li>}
               <li><Link href="/istilah" className="hover:underline">Kamus istilah</Link></li>
             </ul>

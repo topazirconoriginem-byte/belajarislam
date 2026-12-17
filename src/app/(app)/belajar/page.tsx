@@ -6,8 +6,8 @@ import { type Progress } from "@/components/progress";
 import { categoryFor } from "@/components/category";
 import { CourseCard } from "@/components/learning";
 import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
-import { FAMILY_ENABLED } from "@/lib/features";
-import { fmtDateTime, levelLabel, nowMs } from "@/lib/format";
+import { FAMILY_ENABLED, MEMORIZATION_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
+import { fmtDateTime, idr, levelLabel, nowMs } from "@/lib/format";
 import { settingBool } from "@/lib/settings";
 import { redirect } from "next/navigation";
 
@@ -30,14 +30,15 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     sb.from("memorization_progress").select("item_id", { count: "exact", head: true }).eq("user_id", v.userId).in("status", ["lancar", "mutqin"]),
   ]);
   const recitationOn = !!recAvail;
-  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: placement }, { data: certs }, { data: exams }] = await Promise.all([
+  const [{ data: sessions }, { data: assignments }, { data: subs }, { data: placement }, { data: certs }, { data: exams }, { data: unpaid }] = await Promise.all([
     sb.from("sessions").select("id, class_id, start_at, end_at, status").in("class_id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"])
       .eq("status", "scheduled").gte("end_at", new Date().toISOString()).order("start_at").limit(5),
     sb.from("assignments").select("id, class_id, title, due_at, is_exam").in("class_id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"]).order("due_at"),
     sb.from("recitation_submissions").select("id, assignment_id, status, created_at").eq("user_id", v.userId).neq("status", "draft"),
     sb.from("placement_tests").select("id, status, placement_results(recommended_level_id, recommended_format, levels:recommended_level_id(number, title, track), classes:recommended_class_id(id, title))").eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1),
     sb.from("certificates").select("number, level_title, issued_at").eq("learner_id", v.userId).is("revoked_at", null),
-    sb.from("level_exams").select("id, status, remedial_plan, retake_at").eq("learner_id", v.userId).eq("status", "rejected"),
+    sb.from("level_exams").select("id, class_id, status, remedial_plan, retake_at").eq("learner_id", v.userId).eq("status", "rejected"),
+    sb.from("orders").select("id, number, total_idr, expires_at").eq("buyer_id", v.userId).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
   ]);
 
   const subByAsg = new Map<string, string>();
@@ -63,6 +64,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     soon && next ? { kind: "live", title: "Sesi dimulai sebentar lagi", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}`, href: `/api/sesi/${next.id}/masuk`, cta: "Masuk kelas sekarang", external: true }
     : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title} — dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
     : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
+    : unpaid?.[0] ? { kind: "pay", title: "Selesaikan pembayaranmu", body: `Pesanan ${unpaid[0].number} sebesar ${idr(unpaid[0].total_idr)}${unpaid[0].expires_at ? `, sebelum ${fmtDateTime(unpaid[0].expires_at, tz)}` : ""}.`, href: `/belajar/transaksi/${unpaid[0].id}`, cta: "Lihat cara bayar" }
     : !pl && placementOn ? { kind: "placement", title: "Kenalan dulu, yuk — tes penempatan", body: "Ngobrol singkat lalu bacakan Surat Al-Fatihah (±5 menit). Pengajar mendengarkan dan merekomendasikan kelas yang pas — tanpa malu.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
     : pl && pl.status === "in_progress" && !progresses.length ? { kind: "placement", title: "Lanjutkan tes penempatanmu", body: "Tinggal sedikit lagi — bacakan Surat Al-Fatihah agar pengajar bisa merekomendasikan kelas.", href: "/belajar/tes-penempatan", cta: "Lanjutkan" }
     : pl && pl.status === "submitted" && !progresses.length ? { kind: "placement", eyebrow: "Menunggu pengajar", title: "Bacaanmu sedang didengarkan pengajar", body: "Rekomendasi kelas dikirim dalam 48 jam lewat email/WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat kelas" }
@@ -75,11 +77,12 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   // Sisa tugas setelah aksi utama (tidak menduplikasi yang sudah jadi kartu utama)
   const primaryTask = primary.kind === "redo" ? redo?.id : primary.kind === "submit" ? pending[0]?.id : undefined;
   const todo: ActionItem[] = [
+    ...(unpaid ?? []).slice(primary.kind === "pay" ? 1 : 0).map((o) => ({ key: o.id, title: `Pembayaran ${o.number}`, meta: idr(o.total_idr), href: `/belajar/transaksi/${o.id}`, cta: "Bayar", tone: "normal" as const })),
     ...pending.filter((a) => a.id !== primaryTask).map((a) => {
       const isRedo = subByAsg.get(a.id) === "needs_redo";
       return { key: a.id, title: a.title, meta: <>{classTitle(a.class_id)}{a.due_at && <> · tenggat {fmtDateTime(a.due_at, tz)}</>}</>, href: `/belajar/setoran/baru?kelas=${a.class_id}&tugas=${a.id}`, cta: isRedo ? "Rekam ulang" : "Rekam", tone: isRedo ? "urgent" as const : "normal" as const };
     }),
-    ...(exams ?? []).map((e) => ({ key: e.id, title: "Rencana perbaikan ujian level", meta: <>{e.remedial_plan}{e.retake_at && <> · ujian ulang {fmtDateTime(e.retake_at, tz)}</>}</>, href: "/belajar/setoran", cta: "Latihan", tone: "urgent" as const })),
+    ...(exams ?? []).map((e) => ({ key: e.id, title: "Rencana perbaikan uji capaian", meta: <>{e.remedial_plan}{e.retake_at && <> · ujian ulang {fmtDateTime(e.retake_at, tz)}</>}</>, href: recitationOn ? "/belajar/setoran" : `/belajar/kelas/${e.class_id}?tab=progres`, cta: "Lihat", tone: "urgent" as const })),
   ];
 
   return (
@@ -94,7 +97,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
       <section aria-label="Ringkasan belajar" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Kelas aktif" value={progresses.length} />
         <Stat label="Tugas tertunda" value={pending.length} />
-        <Stat label="Hafalan lancar" value={memoDone ?? 0} />
+        {MEMORIZATION_ENABLED ? <Stat label="Hafalan lancar" value={memoDone ?? 0} /> : <Stat label="Kelas selesai" value={(memberships ?? []).filter((m) => m.status === "completed").length} />}
         <Stat label="Sertifikat" value={certs?.length ?? 0} />
       </section>
 
@@ -109,7 +112,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
             {!progresses.length && (
               <Empty title="Belum ada kelas yang kamu ikuti."
                 action={<Link href="/program" className={buttonClass("secondary")}>Jelajahi Kelas</Link>}>
-                Temukan kelas yang sesuai dengan tujuan belajarmu, atau <Link href="/belajar/privat" className="font-semibold text-brand underline-offset-4 hover:underline">pesan sesi privat</Link>.
+                Temukan kelas yang sesuai dengan tujuan belajarmu, atau <Link href="/program?format=privat" className="font-semibold text-brand underline-offset-4 hover:underline">ambil kelasnya secara privat</Link>.
               </Empty>
             )}
             <div className="grid gap-4 md:grid-cols-2">
@@ -139,15 +142,15 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
                 <li key={s.id}><Link href={`/belajar/kelas/${s.class_id}?tab=sesi`} className="block rounded-xl px-2 py-1.5 hover:bg-brand-soft"><span className="block font-semibold">{fmtDateTime(s.start_at, tz)}</span><span className="block truncate text-muted">{classTitle(s.class_id)}</span></Link></li>
               ))}</ul>
             ) : <p className="text-sm text-muted">Belum ada sesi terjadwal.</p>}
-            <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>
+            {PRIVATE_CREDITS_ENABLED && <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>}
           </RailCard>
-          <RailCard title="Hafalan">
+          {MEMORIZATION_ENABLED && <RailCard title="Hafalan">
             <p className="text-sm text-muted">{memoDone ? `${memoDone} hafalan sudah lancar.` : "Doa harian, juz 30, dan surat pilihan — pantau hafalanmu."}</p>
             <Link href="/belajar/hafalan" className={buttonClass("secondary", "mt-3 w-full")}>Buka hafalan</Link>
-          </RailCard>
+          </RailCard>}
           <RailCard title="Sertifikat level">
             {certs?.length ? <ul className="space-y-1 text-sm">{certs.map((c) => <li key={c.number}><Link className="text-brand underline" href={`/sertifikat/${encodeURIComponent(c.number)}`}>{c.level_title}</Link></li>)}</ul>
-              : <p className="text-sm text-muted">Sertifikat penyelesaian terbit setelah lulus ujian level.</p>}
+              : <p className="text-sm text-muted">Sertifikat penyelesaian terbit setelah semua capaian kelas lulus.</p>}
           </RailCard>
           {recitationOn ? (
             <RailCard title="Riwayat setoran">
@@ -156,7 +159,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
             </RailCard>
           ) : FAMILY_ENABLED && (
             <RailCard title="Kelas untuk anak">
-              <p className="text-sm text-muted">Daftarkan putra-putri usia 3–6 tahun ke kelas Tahsin atau Pendidikan Agama Islam anak.</p>
+              <p className="text-sm text-muted">Daftarkan putra-putri usia 3–6 tahun ke kelas Tahsin atau Agama Islam anak.</p>
               <Link href="/wali" className={buttonClass("secondary", "mt-3 w-full")}>Kelola profil anak</Link>
             </RailCard>
           )}

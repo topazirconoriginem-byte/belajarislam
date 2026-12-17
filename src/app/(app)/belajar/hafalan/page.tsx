@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { MEMORIZATION_ENABLED } from "@/lib/features";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buttonClass, Card, Notice, PageHeader } from "@/components/ui";
@@ -8,6 +10,7 @@ import { COLLECTION_LABEL } from "@/lib/syllabus";
 
 /** Hafalan saya (PLAN Silabus Fase 3): doa harian, juz 30, surat pilihan — status dari pengajar. */
 export default async function HafalanPage({ searchParams }: PageProps<"/belajar/hafalan">) {
+  if (!MEMORIZATION_ENABLED) redirect("/belajar");
   const v = await requireViewer();
   const sp = await searchParams;
   const tab = pickTab(sp.tab, COLLECTIONS, "doa");

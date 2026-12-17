@@ -22,7 +22,7 @@ export default async function PenempatanPage({ params }: PageProps<"/pengajar/pe
     .eq("id", id).maybeSingle();
   if (!t) notFound();
   const [{ data: levels }, { data: comps }, { data: classes }, { data: retention }] = await Promise.all([
-    sb.from("levels").select("id, number, title, track, segment").eq("program_id", t.program_id).eq("status", "published").order("track", { ascending: false }).order("number"),
+    sb.from("levels").select("id, number, title, track, segment").eq("program_id", t.program_id).eq("status", "published").neq("outcomes", "[]").order("number"),
     sb.from("competencies").select("id, name").is("parent_id", null).order("sort_order"),
     sb.from("classes").select("id, title, level_id, levels(number, title, track, program_id)").eq("format", "group").in("status", ["open", "confirmed"]).order("starts_on"),
     sb.from("policy_settings").select("value").eq("key", "placement.audio_retention_days").maybeSingle(),
