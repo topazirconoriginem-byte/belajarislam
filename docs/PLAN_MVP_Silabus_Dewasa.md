@@ -31,7 +31,8 @@ Platform hanya menampilkan apa yang benar-benar diajarkan: dua program, masing-m
 |---|---|---|
 | Kelas kelompok, jadwal, link Zoom, presensi, catatan sesi | **Tetap** | Inti silabus |
 | Uji capaian, persetujuan musyrif, sertifikat | **Tetap, diperkuat** | Satu-satunya jalur kelulusan |
-| Tes penempatan | **Tetap, disesuaikan** | Hanya Tahsin; hasilnya salah satu dari 6 kelas |
+| Tes penempatan rekaman | **Disembunyikan** (17 Des 2026) | Diganti trial 1-on-1; saklar `feature.placement_test` |
+| Trial kelas | **Baru** | 30 menit, Rp35.000, dipesan dan dibayar di platform; hasilnya saran kelas tanpa skor rubrik |
 | Pendaftaran, pembayaran, daftar tunggu, honor | **Tetap** | — |
 | Pelacak hafalan (menu, kartu, tab pengajar, tinjauan teks doa) | **Sembunyikan** | Saklar baru `feature.memorization = false` |
 | Setoran rekaman & ujian rekaman | **Sembunyikan** | `feature.recitation` sudah `false`; sisa tautan, teks, dan form ujian ikut disembunyikan |
@@ -67,7 +68,7 @@ Dua akun non-demo di produksi tidak disentuh. Satu-satunya pesanannya adalah pem
 ### Fase 3: Halaman publik
 1. **Halaman program:** tiap program tampil sebagai jalur enam kelas. Tiap kelas memuat jumlah pertemuan, durasi, materi, capaian, syarat lulus, dan jadwal yang sedang dibuka.
 2. **Detail kelas:** tambah capaian, syarat lulus, dan prasyarat. Rencana per pertemuan sudah ada.
-3. **Beranda:** siklus belajar menjadi tes penempatan → kelas Zoom → talaqqi & takrar → uji capaian → kelas berikutnya. Contoh kartu memakai nama kelas baru.
+3. **Beranda:** siklus belajar menjadi trial → kelas Zoom → talaqqi & takrar → uji capaian → kelas berikutnya. Contoh kartu memakai nama kelas baru.
 4. Bersihkan FAQ, footer, halaman masuk, metadata, gambar OG, dan istilah dari setoran, privat, dan "hafalan juz 30".
 
 **Selesai bila:** semua klaim di halaman publik dapat ditelusuri ke silabus.

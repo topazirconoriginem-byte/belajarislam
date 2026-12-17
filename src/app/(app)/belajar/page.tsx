@@ -8,7 +8,9 @@ import { CourseCard } from "@/components/learning";
 import { ActionList, DashboardGrid, PrimaryAction, RailCard, type ActionItem, type Primary } from "@/components/primary-action";
 import { FAMILY_ENABLED, MEMORIZATION_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
 import { fmtDateTime, idr, levelLabel, nowMs } from "@/lib/format";
+import { levelHref } from "@/lib/curriculum";
 import { settingBool } from "@/lib/settings";
+import { getTrialOffer } from "@/lib/trial";
 import { redirect } from "next/navigation";
 
 /** FR-LRN-01 / FR-PRG-02: level saya, apa berikutnya, kapan sesi berikutnya, kompetensi yang perlu diperbaiki. */
@@ -19,16 +21,23 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   const sb = await createClient();
   const tz = v.profile.timezone;
 
+  // Kelas trial punya jalurnya sendiri (tabel trials), tidak dihitung sebagai kelas
   const { data: memberships } = await sb
     .from("class_members")
-    .select("class_id, status, classes(id, title, format, teacher_id, level_id, levels(number, title, track, programs(slug)), teacher_profiles(display_name))")
-    .eq("user_id", v.userId).in("status", ["active", "completed"]);
+    .select("class_id, status, classes!inner(id, title, format, teacher_id, level_id, levels(number, title, track, programs(slug)), teacher_profiles(display_name))")
+    .eq("classes.purpose", "regular").eq("user_id", v.userId).in("status", ["active", "completed"]);
   const classIds = (memberships ?? []).map((m) => m.class_id);
 
-  const [{ data: recAvail }, placementOn, { count: memoDone }] = await Promise.all([
+  const [{ data: recAvail }, placementOn, { count: memoDone }, { data: trials }, offer] = await Promise.all([
     sb.rpc("recitation_available_for", { p_user: v.userId }), settingBool(sb, "feature.placement_test", false),
     sb.from("memorization_progress").select("item_id", { count: "exact", head: true }).eq("user_id", v.userId).in("status", ["lancar", "mutqin"]),
+    sb.from("trials").select("id, status, order_id, recommended_format, sessions(id, start_at, end_at), levels:recommended_level_id(title, programs(slug)), classes:recommended_class_id(id, title)")
+      .eq("user_id", v.userId).order("created_at", { ascending: false }).limit(1),
+    getTrialOffer(sb),
   ]);
+  type Trial = { status: string; order_id: string; recommended_format: string | null; sessions: { id: string; start_at: string; end_at: string } | null; levels: { title: string; programs: { slug: string } | null } | null; classes: { id: string; title: string } | null };
+  const trial = trials?.[0] as unknown as Trial | undefined;
+  const trialSes = trial?.status === "scheduled" ? trial.sessions : null;
   const recitationOn = !!recAvail;
   const [{ data: sessions }, { data: assignments }, { data: subs }, { data: placement }, { data: certs }, { data: exams }, { data: unpaid }] = await Promise.all([
     sb.from("sessions").select("id, class_id, start_at, end_at, status").in("class_id", classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"])
@@ -50,7 +59,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
     return { m, p: data as Progress };
   }));
   const next = sessions?.[0];
-  const pl = placement?.[0];
+  const pl = placementOn ? placement?.[0] : undefined;
   const firstName = v.profile.full_name.split(" ")[0];
   const classTitle = (id: string) => (memberships?.find((m) => m.class_id === id)?.classes as unknown as { title: string })?.title ?? "";
   const redo = pending.find((a) => subByAsg.get(a.id) === "needs_redo");
@@ -62,9 +71,14 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   const soon = next && new Date(next.start_at).getTime() - nowMs() < 15 * 60_000;
   const primary: Primary =
     soon && next ? { kind: "live", title: "Sesi dimulai sebentar lagi", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}`, href: `/api/sesi/${next.id}/masuk`, cta: "Masuk kelas sekarang", external: true }
+    : trialSes && new Date(trialSes.start_at).getTime() - nowMs() < 15 * 60_000 && new Date(trialSes.end_at).getTime() > nowMs() ? { kind: "live", title: "Trial kelasmu dimulai sebentar lagi", body: `${fmtDateTime(trialSes.start_at, tz)} lewat Zoom.`, href: `/api/sesi/${trialSes.id}/masuk`, cta: "Masuk trial", external: true }
     : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title} — dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
     : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
-    : unpaid?.[0] ? { kind: "pay", title: "Selesaikan pembayaranmu", body: `Pesanan ${unpaid[0].number} sebesar ${idr(unpaid[0].total_idr)}${unpaid[0].expires_at ? `, sebelum ${fmtDateTime(unpaid[0].expires_at, tz)}` : ""}.`, href: `/belajar/transaksi/${unpaid[0].id}`, cta: "Lihat cara bayar" }
+    : unpaid?.[0] ? { kind: "pay", title: trial?.order_id === unpaid[0].id ? "Bayar trial agar jadwalmu aman" : "Selesaikan pembayaranmu", body: `Pesanan ${unpaid[0].number} sebesar ${idr(unpaid[0].total_idr)}${unpaid[0].expires_at ? `, sebelum ${fmtDateTime(unpaid[0].expires_at, tz)}` : ""}.`, href: `/belajar/transaksi/${unpaid[0].id}`, cta: "Lihat cara bayar" }
+    : trialSes && new Date(trialSes.end_at).getTime() > nowMs() ? { kind: "next", title: "Trial kelasmu sudah terjadwal", body: `${fmtDateTime(trialSes.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: "/belajar/trial", cta: "Lihat trial" }
+    : trialSes && !progresses.length ? { kind: "next", eyebrow: "Menunggu pengajar", title: "Pengajar sedang menulis saran kelasmu", body: "Kami kabari lewat email dan WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat daftar kelas" }
+    : trial?.status === "completed" && trial.levels && !progresses.length ? { kind: "placement", title: `Saran pengajar: ${levelLabel({ title: trial.levels.title, track: "standard" })}`, body: trial.classes ? `Jadwal yang disarankan: ${trial.classes.title}.` : trial.recommended_format === "private" ? "Pengajar menyarankan kelas privat 1-on-1." : "Pilih jadwal kelas kelompok yang cocok denganmu.", href: trial.classes ? `/kelas/${trial.classes.id}` : trial.levels.programs ? levelHref(trial.levels.programs.slug, trial.levels.title) : "/program", cta: "Lihat kelasnya", secondary: { href: "/belajar/trial", label: "Baca catatan pengajar" } }
+    : offer && !progresses.length && !memberships?.length ? { kind: "placement", title: "Mulai dengan trial kelas", body: `${offer.minutes} menit berdua dengan pengajar, ${idr(offer.price_idr)}. Kamu mencoba belajar, pengajar menyarankan kelas yang pas.`, href: "/belajar/trial", cta: "Pilih jadwal trial", secondary: { href: "/program", label: "Langsung pilih kelas" } }
     : !pl && placementOn ? { kind: "placement", title: "Kenalan dulu, yuk — tes penempatan", body: "Ngobrol singkat lalu bacakan Surat Al-Fatihah (±5 menit). Pengajar mendengarkan dan merekomendasikan kelas yang pas — tanpa malu.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
     : pl && pl.status === "in_progress" && !progresses.length ? { kind: "placement", title: "Lanjutkan tes penempatanmu", body: "Tinggal sedikit lagi — bacakan Surat Al-Fatihah agar pengajar bisa merekomendasikan kelas.", href: "/belajar/tes-penempatan", cta: "Lanjutkan" }
     : pl && pl.status === "submitted" && !progresses.length ? { kind: "placement", eyebrow: "Menunggu pengajar", title: "Bacaanmu sedang didengarkan pengajar", body: "Rekomendasi kelas dikirim dalam 48 jam lewat email/WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat kelas" }

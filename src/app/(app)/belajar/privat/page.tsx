@@ -4,8 +4,9 @@ import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, cx, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { groupSlots, SlotPicker } from "@/components/slot-picker";
 import { Stepper } from "@/components/tabs";
-import { AUDIENCE_LABEL, fmtDateTime, label, levelLabel, nowMs, WEEKDAYS } from "@/lib/format";
+import { AUDIENCE_LABEL, fmtDateTime, label, levelLabel, nowMs } from "@/lib/format";
 import { FAMILY_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
 import { settingNumbers } from "@/lib/settings";
 import { bookPrivate, cancelBooking } from "../actions";
@@ -60,12 +61,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   const slots = (slotData ?? []) as { start_at: string }[];
 
   // Kelompokkan slot per hari menurut zona waktu peserta
-  const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
-  const byDay = new Map<string, string[]>();
-  for (const s of slots) {
-    const k = dayFmt.format(new Date(s.start_at));
-    byDay.set(k, [...(byDay.get(k) ?? []), s.start_at]);
-  }
+  const byDay = groupSlots(slots.map((x) => x.start_at), tz);
   const days = [...byDay.keys()];
   const day = byDay.has(one("hari")) ? one("hari") : days[0];
   const slot = slots.some((s) => s.start_at === one("slot")) ? one("slot") : "";
@@ -76,7 +72,6 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
     for (const [k, val] of Object.entries({ ...base, ...patch })) if (val) u.set(k, val);
     return `/belajar/privat?${u}`;
   };
-  const time = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const credits = pkg ? pkg.remaining : (balance as number) ?? 0;
   const buyHref = `/program?format=privat${learnerId !== v.userId ? `&peserta=${learnerId}` : ""}`;
   // Paket terikat satu kelas silabus → kelas tidak perlu dipilih lagi (ditegakkan di rpc_book_private)
@@ -127,21 +122,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
               </div>
             )}
             {!days.length || !day ? <Empty>Tidak ada waktu kosong dalam 14 hari ke depan. Coba pengajar lain.</Empty> : <>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Pilih hari">
-                {days.map((d) => {
-                  const [y, mo, dd] = d.split("-").map(Number);
-                  const wd = new Date(Date.UTC(y, mo - 1, dd)).getUTCDay();
-                  return (
-                    <Link key={d} href={qs({ hari: d, slot: null })} aria-current={d === day ? "date" : undefined}
-                          className={cx("flex min-w-16 flex-col items-center rounded-2xl border px-3 py-2 text-sm", d === day ? "border-brand bg-brand text-brand-ink" : "border-line")}>
-                      <span className="text-xs">{WEEKDAYS[wd].slice(0, 3)}</span><b className="text-lg">{dd}</b><span className="text-[0.7rem] opacity-80">{byDay.get(d)!.length} slot</span>
-                    </Link>
-                  );
-                })}
-              </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {byDay.get(day)!.map((iso) => <Link key={iso} href={qs({ slot: iso })} className="flex min-h-11 items-center justify-center rounded-xl border border-line font-semibold tabular-nums hover:border-brand hover:bg-brand-soft">{time(iso)}</Link>)}
-              </div>
+              <SlotPicker byDay={byDay} day={day} tz={tz} dayHref={(d) => qs({ hari: d, slot: null })} slotHref={(iso) => qs({ slot: iso })} />
             </>}
           </div>
         )}

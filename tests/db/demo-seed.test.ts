@@ -56,7 +56,10 @@ describe("demo seed", () => {
       expect(await one(`select (select count(*)::int from certificates) sertifikat, (select count(*)::int from level_exams where status = 'scored') antre,
           (select count(*)::int from orders where status = 'pending') pending, (select count(*)::int from orders where status = 'paid') lunas,
           (select count(*)::int from credit_ledger) kredit, (select count(*)::int from notifications where sent_at is null) notif`))
-        .toEqual({ sertifikat: 3, antre: 4, pending: 1, lunas: 1, kredit: 0, notif: 0 });
+        .toEqual({ sertifikat: 3, antre: 4, pending: 2, lunas: 5, kredit: 0, notif: 0 });
+      // Satu trial per status; 4 di antaranya sudah dibayar, 1 menunggu
+      expect((await db.query<{ status: string }>(`select status from trials order by status`)).rows.map((r) => r.status))
+        .toEqual(["cancelled", "completed", "expired", "no_show", "pending_payment", "scheduled"]);
     };
     await db.exec(seed);
     await db.exec(seed);
@@ -66,7 +69,7 @@ describe("demo seed", () => {
     await db.exec(reset);
     expect(await one(`select (select count(*)::int from classes) kelas, (select count(*)::int from orders) pesanan,
         (select count(*)::int from demo_backup.classes) cadangan, (select count(*)::int from levels where status = 'published') terbit`))
-      .toEqual({ kelas: 0, pesanan: 0, cadangan: 12, terbit: 12 });
+      .toEqual({ kelas: 0, pesanan: 0, cadangan: 18, terbit: 12 });
     const taught = await db.as(null, (tx) => tx.query<{ code: string }>(`select code from syllabus_topics where id in (select rpc_taught_topics())`));
     const codes = taught.rows.map((x) => x.code);
     expect(codes).toContain("tahsin.tajwid.gharib");

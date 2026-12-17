@@ -189,7 +189,7 @@ function LevelForm({ l, programId, nextNumber, tpls }: { l?: Lvl; programId?: st
     <ActionForm action={saveLevel} className="grid gap-2 sm:grid-cols-4">
       {l ? <input type="hidden" name="id" value={l.id} /> : <input type="hidden" name="program_id" value={programId} />}
       <Field label="Jenis"><select name="track" defaultValue={l?.track ?? "standard"} className={inputClass}><option value="standard">Kurikulum standar</option><option value="special">Kelas khusus berjenjang</option></select></Field>
-      <Field label="Segmen usia" hint="Kosong = semua"><select name="segment" defaultValue={l?.segment ?? ""} className={inputClass}><option value="">Semua usia</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}<option value="adult">Dewasa 18+</option></select></Field>
+      <Field label="Segmen usia" hint="Kosong = semua"><select name="segment" defaultValue={l?.segment ?? ""} className={inputClass}><option value="">Semua usia</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}<option value="adult">Dewasa</option></select></Field>
       <Field label="No. urut" hint="Level N untuk kelas khusus"><input name="number" type="number" min={0} max={50} required defaultValue={l?.number ?? nextNumber} className={inputClass} /></Field>
       <Field label="Nama kurikulum"><input name="title" required defaultValue={l?.title} placeholder="Mis. Tahsin Dewasa · Pemula" className={inputClass} /></Field>
       <Field label="Durasi (minggu)"><input name="duration_weeks" type="number" min={1} max={52} defaultValue={l?.duration_weeks ?? 10} className={inputClass} /></Field>

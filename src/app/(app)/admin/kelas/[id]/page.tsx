@@ -29,7 +29,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
     sb.from("class_members").select("id, user_id, status, enrolled_reason, hold_expires_at, profiles:user_id(full_name, email)").eq("class_id", id).order("joined_at"),
     sb.from("sessions").select("id, seq, start_at, status, substitute_for, teacher_profiles:teacher_id(display_name)").eq("class_id", id).order("start_at"),
     sb.from("teacher_profiles").select("user_id, display_name").eq("status", "active"),
-    sb.from("classes").select("id, title").eq("level_id", c.level_id).neq("id", id).in("status", ["open", "confirmed", "running"]),
+    sb.from("classes").select("id, title").eq("level_id", c.level_id).eq("purpose", "regular").neq("id", id).in("status", ["open", "confirmed", "running"]),
     c.price_product_id ? sb.from("products").select("price_idr").eq("id", c.price_product_id).maybeSingle() : Promise.resolve({ data: null }),
     settingNumbers(sb, "group_class.session_minutes", [60, 75, 90]),
     sb.from("class_session_plans").select("seq, title, summary, objectives, body_md, class_session_plan_lessons(lesson_id, sort_order), class_session_plan_topics(topic_id)").eq("class_id", id),

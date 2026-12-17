@@ -5,7 +5,7 @@ import { FAMILY_ENABLED } from "@/lib/features";
 import { getViewer, homeFor } from "@/lib/auth";
 import { buttonClass, Skeleton } from "@/components/ui";
 
-const NAV = [["/program", "Kelas"], ["/#materi", "Materi"], ["/#cara-kerja", "Cara Belajar"], ["/#pengajar", "Pengajar"], ["/#faq", "FAQ"]] as const;
+const NAV = [["/program", "Kelas"], ["/#materi", "Isi Pelajaran"], ["/#cara-mulai", "Cara Mulai"], ["/#pengajar", "Pengajar"], ["/#faq", "FAQ"]] as const;
 import { IconWhatsApp, Logo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -22,7 +22,7 @@ async function AuthButtons() {
 }
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent("Assalamu'alaikum, saya ingin konsultasi belajar Al-Qur'an dan agama Islam di ilmuone.")}`;
+  const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent("Assalamu'alaikum, saya ingin bertanya tentang belajar di ilmuone.")}`;
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
@@ -58,10 +58,10 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <div>
             <p className="mb-3 font-display font-bold">Belajar</p>
             <ul className="space-y-2 opacity-85">
-              <li><Link href="/program" className="hover:underline">Program & kelas</Link></li>
+              <li><Link href="/program" className="hover:underline">Daftar Kelas</Link></li>
               <li><Link href="/program?program=tahsin" className="hover:underline">Tahsin Al-Qur&apos;an</Link></li>
               <li><Link href="/program?program=pai" className="hover:underline">Agama Islam</Link></li>
-              <li><Link href="/program?format=privat" className="hover:underline">Kelas privat</Link></li>
+              <li><Link href="/belajar/trial" className="hover:underline">Trial kelas</Link></li>
               {FAMILY_ENABLED && <li><Link href="/daftar?sebagai=wali" className="hover:underline">Daftar sebagai orang tua</Link></li>}
               <li><Link href="/istilah" className="hover:underline">Kamus istilah</Link></li>
             </ul>
@@ -76,14 +76,14 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             </ul>
           </div>
           <div className="space-y-3">
-            <p className="font-display font-bold">Belum menemukan yang kamu cari?</p>
+            <p className="font-display font-bold">Ada pertanyaan?</p>
             {/* FR-PUB-06: konsultasi ke admin, bukan ke pengajar */}
             <a href={wa} target="_blank" rel="noopener" className={buttonClass("cta", "w-full")}><IconWhatsApp /> Tanya admin via WhatsApp</a>
             <Link href="/kebijakan/kontak" className="block opacity-85 hover:underline">Kontak lain</Link>
           </div>
         </div>
         <div className="relative border-t border-white/10">
-          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">© ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa 18+"}</p>
+          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">© ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa"}</p>
         </div>
       </footer>
     </div>

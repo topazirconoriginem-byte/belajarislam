@@ -1,12 +1,12 @@
 -- =============================================================================
 -- DEMO SEED silabus dewasa — idempoten, hanya menyentuh akun *@nahwa.test dan baris
--- ber-ID tetap (d0/dc). Jalankan sebagai postgres. Prasyarat: migrasi s.d. 0032, seed.sql,
+-- ber-ID tetap (d0/dc). Jalankan sebagai postgres. Prasyarat: migrasi s.d. 0036, seed.sql,
 -- dan akun dasar (peserta@, pesertaakhwat@, ustadz@, ustadzah@, musyrif@, musyrifah@, admin@
 -- nahwa.test). Untuk mengulang dari awal: demo_reset.sql lalu file ini.
 --
 -- Isi: 21 akun murid (password = peserta@nahwa.test), libur nasional, dan 12 kelas kelompok:
 -- satu per level silabus (Tahsin 21–26, Agama Islam 21–26) dengan status beragam, plus satu
--- order kelompok yang menunggu konfirmasi dan satu privat lunas yang menunggu jadwal.
+-- order kelompok yang menunggu konfirmasi dan satu privat lunas yang menunggu jadwal, dan satu trial untuk tiap status.
 -- Tanggal relatif terhadap hari dijalankan.
 -- =============================================================================
 begin;
@@ -218,6 +218,51 @@ begin
                                        where p.kind = 'private_credits' and p.active and pr.slug = 'tahsin' and l.number = 21 limit 1), v_user);
   perform pg_temp.act_as('admin@nahwa.test');
   perform public.rpc_confirm_manual_payment(v_order, 'Data demo');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Trial 1-on-1: satu per status, lewat RPC yang sama dengan aplikasi
+-- ---------------------------------------------------------------------------
+insert into public.teacher_meeting_rooms (teacher_id, join_url)
+select t.user_id, 'https://zoom.us/j/0000000000?demo=trial' from public.teacher_profiles t join public.profiles p on p.id = t.user_id
+ where p.email in ('ustadz@nahwa.test', 'ustadzah@nahwa.test') on conflict (teacher_id) do nothing;
+insert into public.teacher_availability (teacher_id, weekday, start_time, end_time)
+select t.user_id, g, '10:00', '12:00' from public.teacher_profiles t join public.profiles p on p.id = t.user_id, generate_series(0, 6) g
+ where p.email in ('ustadz@nahwa.test', 'ustadzah@nahwa.test')
+   and not exists (select 1 from public.teacher_availability a where a.teacher_id = t.user_id);
+
+do $$
+declare r record; s record; v_user uuid; v_trial public.trials; v_prog uuid := (select id from public.programs where slug = 'tahsin');
+begin
+  for r in select * from (values
+    ('rizki', 'pending_payment', 'nol'), ('zahra', 'scheduled', 'terbata'), ('salma', 'completed', 'terbata'),
+    ('umar', 'no_show', 'nol'), ('dewi', 'cancelled', 'nol'), ('naufal', 'expired', 'nol')) x(n, target, kondisi) loop
+    v_user := (select id from public.profiles where email = r.n || '@nahwa.test');
+    continue when v_user is null or exists (select 1 from public.trials where user_id = v_user);
+    perform pg_temp.act_as(r.n || '@nahwa.test');
+    select * into s from public.rpc_trial_slots(14) limit 1;
+    if not found then raise notice 'Trial demo % dilewati: tidak ada jadwal', r.n; continue; end if;
+    perform public.rpc_book_trial(v_prog, s.slot_start, s.teacher_id, jsonb_build_object('kondisi', r.kondisi));
+    select * into v_trial from public.trials where user_id = v_user;
+    if r.target = 'expired' then
+      update public.orders set expires_at = now() - interval '1 minute' where id = v_trial.order_id;
+      perform public.fn_release_expired_trials();
+    elsif r.target <> 'pending_payment' then
+      perform pg_temp.act_as('admin@nahwa.test');
+      perform public.rpc_confirm_manual_payment(v_trial.order_id, 'Data demo');
+      if r.target = 'cancelled' then
+        perform public.rpc_cancel_trial(v_trial.id, 'Peserta berhalangan');
+      elsif r.target in ('completed', 'no_show') then
+        update public.sessions set start_at = start_at - interval '7 days', end_at = end_at - interval '7 days' where id = v_trial.session_id;
+        perform set_config('request.jwt.claim.sub', v_trial.teacher_id::text, true);
+        perform set_config('request.jwt.claims', jsonb_build_object('sub', v_trial.teacher_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+        perform public.rpc_submit_trial_result(v_trial.id, r.target = 'completed',
+          case when r.target = 'completed' then (select id from public.levels where program_id = v_prog and number = 22) end, null,
+          case when r.target = 'completed' then 'group' end,
+          case when r.target = 'completed' then 'Huruf tunggal sudah dikenal. Latih sambungan huruf dan tasydid.' else 'Ditunggu 15 menit.' end);
+      end if;
+    end if;
+  end loop;
 end $$;
 
 -- Akun demo tidak punya kotak masuk: jangan kirim notifikasinya

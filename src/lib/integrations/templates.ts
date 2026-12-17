@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { fmtDateTime } from "@/lib/format";
 
 type Rendered = { subject: string; html: string; wa?: { template: string; params: string[] } };
 
@@ -32,6 +33,27 @@ export function render(template: string, p: Record<string, unknown>, rawName: st
         subject: "Hasil tes penempatan",
         html: wrap(`<p>Hasil tes penempatan sudah tersedia.</p>${button(template.endsWith("guardian") ? "/wali" : "/belajar/tes-penempatan", "Lihat rekomendasi level")}`),
         wa: { template: "hasil_tes_penempatan", params: [rawName] },
+      };
+    case "trial_scheduled":
+    case "trial_rescheduled": {
+      const moved = template === "trial_rescheduled";
+      return {
+        subject: moved ? "Jadwal trial berubah" : p.for_teacher ? "Trial baru di jadwalmu" : "Trial kelasmu sudah terjadwal",
+        html: wrap(`<p>Assalamu&#39;alaikum ${name},</p><p>${moved ? "Jadwal trial dipindah ke" : "Trial kelas terjadwal pada"} <b>${esc(fmtDateTime(String(p.start_at)))}</b>, lewat Zoom.</p><p>Tombol masuk aktif 15 menit sebelum mulai.</p>${button(p.for_teacher ? "/pengajar" : "/belajar/trial", p.for_teacher ? "Buka dashboard" : "Lihat trial")}`),
+        wa: { template: moved ? "trial_jadwal_berubah" : "trial_terjadwal", params: [rawName, fmtDateTime(String(p.start_at))] },
+      };
+    }
+    case "trial_cancelled":
+      return {
+        subject: "Trial dibatalkan",
+        html: wrap(`<p>Assalamu&#39;alaikum ${name},</p><p>Trial kelas pada <b>${esc(fmtDateTime(String(p.start_at)))}</b> ${p.for_teacher ? "tidak jadi di jadwalmu" : "dibatalkan. Bila kamu sudah membayar, admin akan memproses pengembaliannya"}.</p>${button(p.for_teacher ? "/pengajar" : "/belajar/trial", p.for_teacher ? "Buka dashboard" : "Lihat trial")}`),
+        wa: { template: "trial_dibatalkan", params: [rawName, fmtDateTime(String(p.start_at))] },
+      };
+    case "trial_result":
+      return {
+        subject: "Saran kelas dari pengajarmu",
+        html: wrap(`<p>Assalamu&#39;alaikum ${name},</p><p>Pengajar sudah menuliskan saran kelas setelah trialmu.</p>${button("/belajar/trial", "Lihat saran kelas")}`),
+        wa: { template: "hasil_trial", params: [rawName] },
       };
     case "payment_success":
       return { subject: `Pembayaran ${esc(p.number)} berhasil`, html: wrap(`<p>Terima kasih, pembayaran Anda telah kami terima.</p>${button(`/belajar/transaksi/${esc(p.order_id)}`, "Lihat bukti bayar")}`) };

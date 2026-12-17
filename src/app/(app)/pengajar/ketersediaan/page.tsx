@@ -1,22 +1,35 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Card, Field, inputClass, PageHeader } from "@/components/ui";
+import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { WEEKDAYS } from "@/lib/format";
-import { addAvailability, addTimeOff, removeAvailability } from "../actions";
+import { addAvailability, addTimeOff, removeAvailability, setMeetingRoom } from "../actions";
 
 /** FR-BKG-01 / FR-TCH-02: slot berulang mingguan, cuti/pengecualian. */
 export default async function KetersediaanPage() {
   const v = await requireRole("teacher");
   const sb = await createClient();
-  const [{ data: slots }, { data: off }] = await Promise.all([
+  const [{ data: slots }, { data: off }, { data: room }] = await Promise.all([
     sb.from("teacher_availability").select("id, weekday, start_time, end_time").eq("teacher_id", v.userId).order("weekday").order("start_time"),
     sb.from("teacher_time_off").select("id, period, reason").eq("teacher_id", v.userId).order("created_at", { ascending: false }).limit(10),
+    sb.from("teacher_meeting_rooms").select("join_url").eq("teacher_id", v.userId).maybeSingle(),
   ]);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="Ketersediaan" subtitle={`Zona waktu: ${v.profile.timezone}. Sesi kelompok & privat tidak dapat bertumpuk.`} />
+      <Card className="space-y-3">
+        <div>
+          <h2 className="font-semibold">Link Zoom tetap</h2>
+          <p className="text-sm text-muted">Dipasang otomatis di setiap trial. Tanpa link ini, jadwalmu tidak muncul untuk peserta trial.</p>
+        </div>
+        <ActionForm action={setMeetingRoom} className="space-y-3">
+          <Field label="Link ruang Zoom pribadi"><input name="join_url" type="url" required defaultValue={room?.join_url ?? ""} placeholder="https://zoom.us/j/..." className={inputClass} /></Field>
+          <SubmitButton variant="secondary">Simpan link</SubmitButton>
+        </ActionForm>
+        <Notice tone="warn">Aktifkan ruang tunggu (waiting room) di Zoom. Link yang sama dipakai bergantian, jadi izinkan masuk hanya peserta yang sedang dijadwalkan.</Notice>
+      </Card>
       <Card>
+        <h2 className="mb-1 font-semibold">Jam mengajar mingguan</h2>
         <ul className="divide-y divide-line">
           {slots?.map((s) => (
             <li key={s.id} className="flex items-center justify-between py-2 text-sm">
