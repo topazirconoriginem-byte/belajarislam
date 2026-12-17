@@ -1,4 +1,4 @@
-# Nahwa — Platform belajar ngaji online
+# Nahwa — Platform belajar ngaji online.
 
 Implementasi PRD v2 (`PRD_Nahwa_Institute_LMS_v2.md`): talaqqi digital untuk remaja (13–17) & dewasa (18+), dengan kelas kelompok 5–10 peserta, privat 1-on-1, setoran rekaman, koreksi rubrik, portal wali, pembayaran, honor, dan safeguarding.
 
