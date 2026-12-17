@@ -235,6 +235,16 @@ export async function confirmManualPayment(_: ActionState, fd: FormData): Promis
   return rpc("rpc_confirm_manual_payment", { p_order: String(fd.get("order_id")), p_note: String(fd.get("note") ?? "") || null }, "/admin/keuangan");
 }
 /** Privat 1-1 dari order lunas: tetapkan pengajar & jadwal; sesi dibuat sesuai jumlah pertemuan kelas. */
+/** Trial: admin memindahkan jadwal (juga untuk transfer yang terlambat). Waktu formulir = WIB. */
+export async function adminRescheduleTrial(_: ActionState, fd: FormData): Promise<ActionState> {
+  const at = String(fd.get("start_at") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) return { error: "Isi tanggal dan jam" };
+  return rpc("rpc_reschedule_trial", { p_trial: String(fd.get("trial_id")), p_start: `${at}:00+07:00`, p_teacher: String(fd.get("teacher_id") ?? "") || null }, "/admin/trial");
+}
+export async function adminCancelTrial(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_cancel_trial", { p_trial: String(fd.get("trial_id")), p_reason: String(fd.get("reason") ?? "") }, "/admin/trial");
+}
+
 export async function openPrivateClass(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole("admin");
   const sb = await createClient();

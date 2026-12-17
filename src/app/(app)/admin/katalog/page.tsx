@@ -108,7 +108,8 @@ async function Prices({ sb }: { sb: SB }) {
     sb.from("programs").select("id, title").order("sort_order"),
   ]);
   const priv = (products ?? []).filter((p) => p.kind === "private_credits" && segmentOn(p.segment) && (PRIVATE_GROUP_ENABLED || p.max_participants === 1));
-  const other = (products ?? []).filter((p) => p.kind !== "private_credits");
+  const other = (products ?? []).filter((p) => p.kind !== "private_credits" && (p.kind !== "placement_test" || p.active))
+    .sort((a, b) => Number(b.kind === "trial") - Number(a.kind === "trial"));
   return (
     <div className="space-y-4">
       <Notice>Perubahan harga hanya berlaku untuk checkout berikutnya. Order yang sudah dibuat (termasuk yang menunggu pembayaran) tetap memakai harga lamanya.</Notice>
@@ -144,7 +145,7 @@ async function Prices({ sb }: { sb: SB }) {
         </details>
       </Card>
       <Card>
-        <h2 className="mb-1 font-semibold">Harga kelas kelompok & tes penempatan</h2>
+        <h2 className="mb-1 font-semibold">Harga trial & kelas kelompok</h2>
         <p className="mb-3 text-xs text-muted">Harga kelas juga bisa diubah dari halaman detail kelas.</p>
         <div className="space-y-2">
           {other.map((p) => {
@@ -152,7 +153,7 @@ async function Prices({ sb }: { sb: SB }) {
             return (
               <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[2fr_1fr_auto_auto]">
                 <input type="hidden" name="id" value={p.id} /><input type="hidden" name="description" value={p.description ?? ""} />
-                <Field label={p.kind === "placement_test" ? "Tes penempatan" : `Kelas ${cls?.code ?? ""} · ${label(cls?.status)}`}><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
+                <Field label={p.kind === "trial" ? `Trial 1-on-1 · ${p.session_minutes ?? 30} menit` : p.kind === "placement_test" ? "Tes penempatan" : `Kelas ${cls?.code ?? ""} · ${label(cls?.status)}`}><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
                 <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} defaultValue={p.price_idr} className={inputClass} /></Field>
                 <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> Dijual</label>
                 <SubmitButton variant="secondary">Simpan</SubmitButton>

@@ -1,7 +1,7 @@
 # Silabus Dewasa: Tahsin Al-Qur'an & Agama Islam
 
 **Status:** final, acuan platform · **Diperbarui:** 17 Des 2026 (menggantikan draf 15 Des 2026)
-**Segmen:** dewasa 18+ · **Format:** kelompok 4–10 peserta, 60 menit per pertemuan, online via Zoom
+**Segmen:** dewasa · **Format:** kelompok 4–10 peserta, 60 menit per pertemuan, online via Zoom
 
 Dokumen ini adalah acuan untuk kurikulum dewasa. Bila berbeda dengan `PLAN_Silabus_Mengajar.md` (Fase 4) atau PRD v2, dokumen ini yang berlaku. Kurikulum anak tidak berubah.
 
@@ -14,7 +14,7 @@ Bagian 1–4 memuat isi silabus. Bagian 5–7 adalah turunan untuk platform: pem
 **Tahsin Al-Qur'an**
 - Metode: *talaqqi* (membaca langsung di hadapan guru lewat Zoom) dan *takrar* (pengulangan terstruktur).
 - Rujukan (dari draf 15 Des): matan *Al-Muqaddimah al-Jazariyyah* (Imam Ibnu al-Jazari) dan *Al-Mawsu'ah al-Fiqhiyyah al-Kuwaitiyyah*.
-- Setiap peserta memulai dengan tes penempatan langsung.
+- Peserta disarankan memulai dengan trial 1-on-1 selama 30 menit; pengajar menyarankan kelas yang sesuai. Trial tidak wajib.
 
 **Agama Islam**
 - Rujukan (dari draf 15 Des): Al-Qur'an, hadits sahih, pengantar fikih ringkas seperti *Manhaj as-Salikin* (Syaikh Abdurrahman as-Sa'di), dan kajian asbabun nuzul.
@@ -46,7 +46,7 @@ Tiap tingkat terdiri dari dua kelas. Semua kelas 60 menit per pertemuan dengan 4
 - Harakat dasar: fathah, kasrah, dhammah.
 - Dasar makhraj secara bertahap melalui talaqqi dan takrar.
 
-**Capaian:** setelah tes penempatan, peserta menyebut dan membedakan huruf hijaiyah tunggal berharakat fathah, kasrah, dan dhammah sesuai dasar makhraj.
+**Capaian:** peserta menyebut dan membedakan huruf hijaiyah tunggal berharakat fathah, kasrah, dan dhammah sesuai dasar makhraj.
 **Lulus:** minimal 8 dari 10 uji bacaan langsung.
 
 ### 3.2 Pemula 2
@@ -173,6 +173,132 @@ Silabus asli tidak merinci isi tiap pertemuan. Pembagian ini disusun dari materi
 | 5 | Najis & dasar wudhu | Dasar puasa & zakat | Jual beli | Dalil ibadah, adab & Isra Mi'raj |  |  |
 | 6 | Uji capaian | Uji capaian | Uji capaian | Uji capaian |  |  |
 
+### 5.1 Draf "Yang kamu latih"
+
+**Status: draf, menunggu pemeriksaan peninjau akhir.** Poin ini memecah materi pokok di bagian 3–4 untuk slide pelajaran di halaman publik. Belum masuk database; sampai disetujui, slide memakai ringkasan pertemuan.
+
+**Tahsin Pemula 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Huruf hijaiyah tunggal | Menyebut huruf alif sampai ya; Membedakan huruf yang bentuknya mirip; Membaca sedikit di awal agar pengajar tahu titik mulaimu |
+| 2 | Fathah, kasrah, dhammah | Mengenali tanda fathah, kasrah, dan dhammah; Membaca satu huruf dengan tiga harakat; Berganti harakat tanpa tertukar |
+| 3 | Dasar makhraj | Mengenal tempat keluar huruf secara bertahap; Menirukan contoh pengajar huruf demi huruf; Membedakan huruf yang bunyinya berdekatan |
+| 4 | Takrar & uji capaian | Mengulang huruf dan harakat yang masih sulit; Membaca 10 soal langsung di hadapan pengajar |
+
+**Tahsin Pemula 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Huruf bersambung | Mengenali bentuk huruf di awal, tengah, dan akhir; Memisahkan huruf dalam satu rangkaian; Membaca rangkaian huruf berharakat |
+| 2 | Tanwin, sukun & tasydid | Membaca fathatain, kasratain, dan dhammatain; Mematikan huruf bersukun; Menekan huruf bertasydid |
+| 3 | Dasar sifat huruf | Mengenal sifat dasar yang membedakan bunyi huruf; Membedakan pasangan huruf yang sering tertukar; Menerapkannya saat membaca kata |
+| 4 | Membaca ayat pendek & uji capaian | Membaca kata, lalu ayat pendek; Menggabungkan sambungan, tanwin, sukun, dan tasydid; Membaca 10 soal langsung di hadapan pengajar |
+
+**Tahsin Menengah 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Izhar halqi & idgham | Mengenali nun sukun dan tanwin di ayat; Membaca izhar halqi dengan jelas; Membedakan idgham bighunnah dan bilaghunnah |
+| 2 | Iqlab & ikhfa' haqiqi | Mengubah bunyi nun saat bertemu ba; Membaca ikhfa' haqiqi dengan samar dan berdengung; Membedakan ikhfa' dari izhar |
+| 3 | Ghunnah musyaddadah | Mengenali nun dan mim bertasydid; Menjaga dengung sekitar dua harakat |
+| 4 | Latihan ayat & uji capaian | Menemukan hukum nun sukun dan tanwin di ayat; Membaca 10 contoh di hadapan pengajar |
+
+**Tahsin Menengah 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Hukum mim sukun | Membaca ikhfa' syafawi dan idgham mimi dengan dengung; Membaca izhar syafawi dengan jelas; Menentukan hukumnya dari huruf sesudah mim |
+| 2 | Lam ta'rif | Membaca lam qamariyah dengan jelas; Meleburkan lam syamsiyah ke huruf sesudahnya; Membedakan keduanya di ayat |
+| 3 | Latihan gabungan | Menandai hukum tajwid yang sudah dipelajari di ayat; Membaca ayat dengan beberapa hukum sekaligus |
+| 4 | Uji capaian | Membaca 10 contoh di hadapan pengajar; Mencatat bacaan yang perlu dijaga di kelas berikutnya |
+
+**Tahsin Akhir 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Mad thabi'i | Mengenali huruf mad; Menjaga panjang mad thabi'i tetap sama; Membedakan bacaan panjang dan pendek |
+| 2 | Mad far'i karena hamzah | Mengenali mad yang bertemu hamzah; Membedakan hamzah di satu kata dan di kata berikutnya; Menjaga kadar panjangnya |
+| 3 | Mad far'i karena sukun | Mengenali mad yang bertemu sukun; Membedakan sukun asli dan sukun karena berhenti; Menjaga kadar panjangnya |
+| 4 | Qalqalah | Mengenali huruf qalqalah; Memantulkan bunyi tanpa menambah harakat; Membedakan sughra, kubra, dan akbar |
+| 5 | Latihan tartil | Membaca potongan ayat dengan tenang; Menggabungkan mad dan qalqalah dalam satu bacaan |
+| 6 | Uji capaian | Membaca potongan ayat dengan 10 titik uji; Menerima catatan langsung dari pengajar |
+
+**Tahsin Akhir 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Ra' tebal & tipis | Menentukan ra' dibaca tebal atau tipis; Melatih perpindahan tebal dan tipis di ayat |
+| 2 | Lam jalalah & latihan ra' | Membaca lam pada lafaz Allah sesuai harakat sebelumnya; Menggabungkannya dengan latihan ra' |
+| 3 | Waqf tamm, kafi & hasan | Membedakan tiga jenis tempat berhenti; Memilih tempat berhenti yang menjaga makna |
+| 4 | Ibtida' | Menentukan dari mana bacaan dimulai lagi; Menghindari permulaan yang merusak makna |
+| 5 | Bacaan gharib I | Mengenal imalah, isymam, dan tas-hil; Menirukan contoh pengajar dengan tepat |
+| 6 | Bacaan gharib II | Mengenal naql, badal atau shilah khusus, saktah, dan nun wiqayah; Menirukan contoh pengajar dengan tepat |
+| 7 | Musykilat | Mengenali lafal yang rawan tertukar; Memperhatikan perubahan bacaan saat disambung dan berhenti |
+| 8 | Uji capaian | Membaca potongan ayat atau maqra' pendek dengan 10 titik uji; Menerima catatan langsung dari pengajar |
+
+**Agama Islam Pemula 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Rukun Islam & rukun iman | Menyebutkan lima rukun Islam dan enam rukun iman; Menjelaskan maknanya dengan bahasamu sendiri |
+| 2 | Malaikat & tugasnya | Mengenal malaikat utama; Memasangkan nama malaikat dengan tugasnya |
+| 3 | 25 rasul & Ulul Azmi | Mengenal nama 25 rasul; Menyebutkan lima nabi Ulul Azmi; Mengenal kisah singkat mereka |
+| 4 | Sifat-sifat Allah | Memahami arti wajib, mustahil, dan jaiz dalam pembahasan ini; Mengenali contoh sifatnya |
+| 5 | Najis & dasar wudhu | Mengenali najis dan cara membersihkannya; Mempraktikkan urutan wudhu |
+| 6 | Uji capaian | Mempraktikkan bersuci dan wudhu; Menjawab 10 pertanyaan atau kasus |
+
+**Agama Islam Pemula 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Tayamum & mandi wajib | Mengetahui kapan tayamum dan mandi wajib dilakukan; Mempraktikkan urutan tayamum; Menyebutkan tata cara mandi wajib |
+| 2 | Syarat, rukun & niat shalat | Membedakan syarat sah dan rukun shalat; Memahami niat shalat |
+| 3 | Bacaan & pembatal shalat | Melatih bacaan shalat; Mengenali hal yang membatalkan shalat |
+| 4 | Praktik shalat fardhu | Mempraktikkan shalat dari awal sampai salam; Memperbaiki gerakan dan bacaan bersama pengajar |
+| 5 | Dasar puasa & zakat | Memahami dasar kewajiban puasa Ramadan; Mengenal rukun zakat |
+| 6 | Uji capaian | Mempraktikkan thaharah dan shalat; Menjawab 10 kasus |
+
+**Agama Islam Menengah 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Asmaul husna | Memahami makna asmaul husna pilihan; Menghubungkannya dengan sikap dan pengelolaan emosi |
+| 2 | Penanggalan Hijriah | Mengenal dasar penanggalan Hijriah; Mengaitkannya dengan QS. Al-Isra [17]: 12 |
+| 3 | Adab harian & kalimat thayyibah | Menjaga ucapan kepada orang tua; Mengenal tasbih, tahmid, tahlil, dan hauqalah; Menggunakannya dalam keseharian |
+| 4 | Prinsip halal-haram | Mengenal prinsip halal dan haram dalam perniagaan; Menilai contoh transaksi masa kini |
+| 5 | Jual beli | Mengenal rukun akad dan syarat barang; Memahami hak khiyar, yaitu hak melanjutkan atau membatalkan; Menilai contoh jual beli |
+| 6 | Uji capaian | Menjawab 10 skenario harian atau transaksi; Membahas jawaban bersama pengajar |
+
+**Agama Islam Menengah 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Larangan riba | Memahami larangan riba dari QS. Al-Baqarah [2]: 275; Mengenali contoh riba dalam transaksi |
+| 2 | Sewa-menyewa (ijarah) | Memahami upah dan sewa dalam ijarah; Mengenal batas pemanfaatan barang; Membahas contoh jasa tenaga kerja |
+| 3 | Hafalan surah pendek | Menghafal surah pilihan Juz 'Amma secara bertahap; Memperdengarkan hafalan kepada pengajar |
+| 4 | Doa harian | Menghafal doa sebelum dan bangun tidur; Menghafal doa keluar rumah dan masuk masjid; Mengenal doa sesudah shalat |
+| 5 | Dalil ibadah, adab & Isra Mi'raj | Mengenal dalil puasa Ramadan dan zakat; Mengenal dalil adab berucap kepada orang tua; Memahami hikmah Isra Mi'raj dan pensyariatan shalat lima waktu |
+| 6 | Uji capaian | Menjawab 10 skenario atau butir uji; Memperdengarkan target hafalan |
+
+**Agama Islam Akhir 1**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Utang piutang (qard) | Memahami akad qard; Mengenali tambahan yang menjadi riba pinjaman; Membahas contoh utang piutang |
+| 2 | Syirkah & mudharabah | Membedakan syirkah dan mudharabah; Memahami pembagian keuntungan dan penanggungan risiko |
+| 3 | Infak, sedekah, wakaf & awal hafalan | Membedakan infak, sedekah, dan wakaf; Memulai hafalan surah pilihan atau ayat tematik |
+| 4 | Doa perlindungan & uji capaian | Menghafal doa perlindungan dan keselamatan; Menjawab 10 kasus; Memperdengarkan target hafalan |
+
+**Agama Islam Akhir 2**
+
+| # | Pertemuan | Yang kamu latih |
+|---|---|---|
+| 1 | Hafalan lanjutan & dzikir pagi-petang | Melanjutkan hafalan surah pilihan; Mengenal dzikir pagi dan petang yang ma'tsur |
+| 2 | Turunnya & kodifikasi Al-Qur'an | Memahami hikmah wahyu turun berangsur-angsur; Mengenal proses pengumpulan Al-Qur'an |
+| 3 | Asbabun nuzul | Memahami arti asbabun nuzul; Melihat kegunaannya lewat contoh ayat |
+| 4 | Uji capaian | Menjawab 10 kasus atau contoh penerapan; Memperdengarkan hafalan dan dzikir |
+
 ## 6. Pemetaan ke platform
 
 | Silabus | Platform |
@@ -183,7 +309,9 @@ Silabus asli tidak merinci isi tiap pertemuan. Pembagian ini disusun dari materi
 | Capaian & kriteria lulus | `levels.outcomes`; dicatat pengajar lewat uji capaian (`level_outcome_checks`) |
 | "8 dari 10" | Satu uji per kelas, benar ≥ 8 dari 10. Agama Islam Pemula 1–2 juga wajib lulus praktik |
 | Target hafalan | Capaian terpisah di Agama Islam Menengah 2, Akhir 1, Akhir 2; pengajar menyatakan target tercapai |
+| Trial kelas | `trials` + `rpc_book_trial`; hasil berupa saran kelas dan catatan, tanpa skor rubrik |
 | Kelulusan kelas | Semua capaian lulus → pengajar mengajukan → pengawas mutu menyetujui → sertifikat penyelesaian level |
+| Silabus di halaman publik | `rpc_public_syllabus()`: judul, ringkasan, poin latihan, topik; bahan ajar tidak ikut |
 | Materi per pertemuan | `level_session_plans`, disalin ke kelas kelompok dan privat |
 
 **Kurikulum dewasa lama.** Tahsin 11–14 dan PAI/Agama Islam 11–18 diarsipkan bila belum pernah dipakai kelas. Level yang sudah dipakai dibiarkan terbit agar kelasnya tidak terganggu, dan dapat diarsipkan admin kemudian. Level khusus Tahsin 0–4 tidak diubah.

@@ -43,7 +43,7 @@ export const STATUS_LABEL: Record<string, string> = {
 export const label = (s: string | null | undefined) => (s ? STATUS_LABEL[s] ?? s : "-");
 
 /** Segmen usia peserta (enum `segment`). */
-export const SEGMENT_LABEL: Record<string, string> = { child: "Anak 3–6 th", minor: "Remaja 13–17", adult: "Dewasa 18+" };
+export const SEGMENT_LABEL: Record<string, string> = { child: "Anak 3–6 th", minor: "Remaja 13–17", adult: "Dewasa" };
 export const segmentLabel = (s: string | null | undefined) => (s ? SEGMENT_LABEL[s] ?? s : FAMILY_ENABLED ? "Semua usia" : SEGMENT_LABEL.adult);
 /** Kelompok belajar kelas; null = campuran (kelas anak/privat). */
 export const groupLabel = (g: string | null | undefined) => (g === "ikhwan" ? "Laki-laki" : g === "akhwat" ? "Perempuan" : "Campuran");

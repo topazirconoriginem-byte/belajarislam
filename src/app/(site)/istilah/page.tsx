@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FAMILY_ENABLED } from "@/lib/features";
 import { GLOSSARY } from "@/lib/glossary";
-import { buttonClass } from "@/components/ui";
+import { TrialCta } from "@/components/trial-cta";
 
 export const metadata: Metadata = { title: "Kamus istilah" };
 
 export default function IstilahPage() {
-  const entries = Object.entries(GLOSSARY).filter(([k]) => FAMILY_ENABLED || k !== "wali").sort(([, a], [, b]) => a.term.localeCompare(b.term, "id"));
+  // Rubrik sedang diperbarui dan setoran rekaman belum aktif: jangan tampil di publik
+  const entries = Object.entries(GLOSSARY).filter(([k]) => !["rubrik", "setoran"].includes(k) && (FAMILY_ENABLED || k !== "wali")).sort(([, a], [, b]) => a.term.localeCompare(b.term, "id"));
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -15,7 +15,7 @@ export default function IstilahPage() {
       <h1 className="text-4xl font-bold">Kamus istilah</h1>
       <p className="mt-3 max-w-2xl text-lg text-muted">Istilah yang sering kamu temui selama belajar di ilmuone, dijelaskan dengan bahasa sehari-hari.</p>
         </div>
-        <Link href="/daftar" className={buttonClass("cta")}>Mulai tes penempatan gratis →</Link>
+        <TrialCta />
       </div>
       <dl className="mt-8 grid gap-x-10 border-t border-line lg:grid-cols-2">
         {entries.map(([key, e]) => (

@@ -13,7 +13,7 @@ type Cov = {
 };
 type ClassProg = { class_id: string; class_title: string; status: string; sessions_done: number; sessions_total: number; topics_planned: number; topics_done: number; next_titles: string[] };
 
-const SEGS = [["", "Semua segmen"], ["child", "Anak 3–6"], ["minor", "Remaja 13–17"], ["adult", "Dewasa 18+"]] as const;
+const SEGS = [["", "Semua segmen"], ["child", "Anak 3–6"], ["minor", "Remaja 13–17"], ["adult", "Dewasa"]] as const;
 const TYPE_LABEL: Record<string, string> = { pillar: "Pilar", component: "Komponen", subcomponent: "Subkomponen", topic: "Topik" };
 
 /** Status cakupan topik daun: hijau = ada rencana sesi & materi/hafalan terbit; kuning = sebagian; merah = belum ada. */

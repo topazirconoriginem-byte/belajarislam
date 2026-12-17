@@ -24,7 +24,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   const sb = await createClient();
   let cq = sb.from("classes")
     .select("id, code, title, format, segment, learning_group, status, capacity, min_quota, starts_on, ends_on, session_count, client_name, levels(number, title, track), teacher_profiles(display_name), class_members(count)", { count: "exact" })
-    .eq("class_members.status", "active")
+    .eq("class_members.status", "active").eq("purpose", "regular")
     .order(p.sort, { ascending: !p.desc }).range(p.from, p.to);
   if (p.q) cq = cq.or(`title.ilike.%${safeLike(p.q)}%,code.ilike.%${safeLike(p.q)}%`);
   if (p.filters.status) cq = cq.eq("status", p.filters.status);
@@ -56,7 +56,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
       ))}
     </optgroup>
   ));
-  const segmentOptions = <><option value="adult">Dewasa 18+</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}</>;
+  const segmentOptions = <><option value="adult">Dewasa</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}</>;
   const groupOptions = <><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option><option value="">Campuran ({FAMILY_ENABLED ? "anak/privat" : "privat"})</option></>;
   return (
     <div className="space-y-5">

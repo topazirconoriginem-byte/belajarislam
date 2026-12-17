@@ -19,7 +19,7 @@ describe("seed", () => {
     const r = await db.query<{ n: number }>(`select count(*)::int n from levels`);
     expect(r.rows[0].n).toBe(28); // kurikulum lama & anak + 12 kelas dewasa (Tahsin 21–26, Agama Islam 21–26)
     const p = await db.query<{ n: number }>(`select count(*)::int n from products`);
-    expect(p.rows[0].n).toBe(18); // 6 paket lama (nonaktif) + 12 privat per kelas silabus
+    expect(p.rows[0].n).toBe(19); // trial + 6 paket lama (nonaktif) + 12 privat per kelas silabus
     const pp = await db.query<{ n: number }>(`select count(*)::int n from placement_passages`);
     expect(pp.rows[0].n).toBe(6); // 5 potongan bertingkat + Surat Al-Fatihah (0027)
   });

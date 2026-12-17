@@ -10,7 +10,8 @@ begin;
 create temp table _usr on commit drop as select id from public.profiles where email like '%@nahwa.test' or email like '%@anak.nahwa.invalid';
 create temp table _ord on commit drop as select id from public.orders where buyer_id in (select id from _usr) and beneficiary_id in (select id from _usr);
 create temp table _cls on commit drop as
-  select id from public.classes where id::text like 'dc000000-0000-4000-8000-%' or source_order_id in (select id from _ord);
+  select id from public.classes where id::text like 'dc000000-0000-4000-8000-%' or source_order_id in (select id from _ord)
+     or id in (select class_id from public.trials where user_id in (select id from _usr));
 create temp table _ses on commit drop as select id from public.sessions where class_id in (select id from _cls);
 create temp table _prd on commit drop as
   select id from public.products where kind = 'group_class' and (class_id in (select id from _cls)
@@ -51,6 +52,7 @@ begin
     ('orders', 'id in (select id from _ord)'),
     ('order_items', 'order_id in (select id from _ord)'),
     ('payments', 'order_id in (select id from _ord)'),
+    ('trials', 'user_id in (select id from _usr)'),
     ('lesson_progress', 'user_id in (select id from _usr)'),
     ('memorization_progress', 'user_id in (select id from _usr)'),
     ('memorization_log', 'user_id in (select id from _usr)'),

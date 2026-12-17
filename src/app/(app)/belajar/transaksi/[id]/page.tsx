@@ -19,6 +19,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
   const pay = (o.payments as { method: string; channel: string; created_at: string }[])[0];
   const manual = o.gateway === "manual";
   const privat = (o.order_items as { products: { kind: string } }[]).some((i) => i.products.kind === "private_credits");
+  const isTrial = (o.order_items as { products: { kind: string } }[]).some((i) => i.products.kind === "trial");
   const instructions = manual && o.status === "pending" ? await settingText(sb, "payment.manual_instructions") : "";
   const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent(`Assalamu'alaikum, saya ingin mengonfirmasi pembayaran pesanan ${o.number} sebesar ${idr(o.total_idr)}.`)}`;
   return (
@@ -37,6 +38,8 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
         </Card>
       )}
       {o.status === "expired" && manual && <Notice tone="warn">Batas waktu pembayaran sudah lewat. Bila sudah transfer, kirim buktinya ke admin.</Notice>}
+      {o.status === "paid" && isTrial && <Notice tone="ok">Pembayaran diterima dan jadwal trialmu sudah pasti.</Notice>}
+      {o.status === "pending" && isTrial && <Notice>Jadwal trialmu kami simpan sampai batas pembayaran di atas.</Notice>}
       {o.status === "paid" && privat && !PRIVATE_CREDITS_ENABLED && <Notice tone="ok">Pembayaran diterima. Admin akan menentukan pengajar dan jadwal privatmu; kelasnya muncul di ruang belajar setelah dijadwalkan.</Notice>}
       <Card>
         <div className="flex items-center justify-between"><h1 className="text-xl font-bold">{o.status === "paid" ? "Bukti Pembayaran" : manual ? "Tagihan" : "Invoice"}</h1><Badge tone={o.status === "paid" ? "ok" : "warn"}>{label(o.status)}</Badge></div>
@@ -49,7 +52,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
         </dl>
         <ul className="mt-4 divide-y divide-line border-y border-line text-sm">
           {(o.order_items as { unit_price_idr: number; quantity: number; products: { name: string }; classes: { title: string } | null }[]).map((i, k) => (
-            <li key={k} className="flex justify-between py-2"><span>{i.products.name}{i.classes && ` — ${i.classes.title}`}</span><span>{idr(i.unit_price_idr * i.quantity)}</span></li>
+            <li key={k} className="flex justify-between py-2"><span>{i.products.name}{i.classes && !isTrial && ` — ${i.classes.title}`}</span><span>{idr(i.unit_price_idr * i.quantity)}</span></li>
           ))}
         </ul>
         <dl className="mt-2 grid grid-cols-2 text-sm">
@@ -60,7 +63,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
       <div className="flex gap-2 print:hidden">
         {manual && ["pending", "expired"].includes(o.status) && <a href={wa} target="_blank" rel="noreferrer" className={buttonClass("cta")}>Kirim bukti via WhatsApp</a>}
         {o.status === "pending" && o.checkout_url && <a href={o.checkout_url} className={buttonClass("primary")}>Lanjutkan pembayaran</a>}
-        {o.status === "paid" && <Link href="/belajar" className={buttonClass("primary")}>Ke ruang belajar</Link>}
+        {o.status === "paid" && <Link href={isTrial ? "/belajar/trial" : "/belajar"} className={buttonClass("primary")}>{isTrial ? "Lihat trialku" : "Ke ruang belajar"}</Link>}
       </div>
     </div>
   );

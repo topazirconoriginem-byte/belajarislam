@@ -36,6 +36,20 @@ export async function setMeetingLink(_: ActionState, fd: FormData): Promise<Acti
   return rpc("rpc_set_meeting_link", { p_session: String(fd.get("session_id")), p_join_url: String(fd.get("join_url")), p_host_url: String(fd.get("host_url") ?? "") || null }, `/pengajar/sesi/${fd.get("session_id")}`);
 }
 
+/** Link Zoom tetap pengajar; trial yang sudah terjadwal ikut memakai link baru. */
+export async function setMeetingRoom(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_set_meeting_room", { p_join_url: String(fd.get("join_url") ?? "").trim() }, "/pengajar/ketersediaan");
+}
+
+/** Hasil trial: kehadiran, saran kelas, dan catatan (tanpa skor). Pilihan jadwal "kelas:<id>" | "group" | "private". */
+export async function submitTrialResult(_: ActionState, fd: FormData): Promise<ActionState> {
+  const choice = String(fd.get("choice") ?? "group");
+  return rpc("rpc_submit_trial_result", {
+    p_trial: String(fd.get("trial_id")), p_present: fd.get("present") === "1", p_level: String(fd.get("level_id") ?? "") || null,
+    p_class: choice.startsWith("kelas:") ? choice.slice(6) : null, p_format: choice === "private" ? "private" : "group", p_note: String(fd.get("note") ?? ""),
+  }, "/pengajar");
+}
+
 export async function createAssignment(_: ActionState, fd: FormData): Promise<ActionState> {
   return rpc("rpc_create_assignment", {
     p_class: String(fd.get("class_id")), p_title: String(fd.get("title")), p_instructions: String(fd.get("instructions") ?? ""),

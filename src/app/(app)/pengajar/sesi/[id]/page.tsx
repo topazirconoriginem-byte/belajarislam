@@ -7,6 +7,7 @@ import Link from "next/link";
 import { buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { Stepper } from "@/components/tabs";
 import { fmtDateTime, label } from "@/lib/format";
+import { TrialSession, type TrialForTeacher } from "./trial-session";
 import { completeSession, createAssignment, markAttendance, setMeetingLink } from "../../actions";
 
 const OPTS = ["present", "late", "excused", "absent"] as const;
@@ -19,6 +20,8 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
   const sb = await createClient();
   const { data: s } = await sb.from("sessions").select("id, class_id, seq, start_at, end_at, status, notes, assignment_note, classes(title, segment)").eq("id", id).maybeSingle();
   if (!s) notFound();
+  const { data: trial } = await sb.from("trials").select("id, status, intake, program_id, result_note, recommended_format, profiles:user_id(full_name), programs(title), levels:recommended_level_id(title), classes:recommended_class_id(title)").eq("session_id", id).maybeSingle();
+  if (trial) return <TrialSession trial={trial as unknown as TrialForTeacher} session={s} tz={v.profile.timezone} />;
   const [{ data: members }, { data: att }, { data: plan }] = await Promise.all([
     sb.from("class_members").select("user_id, profiles:user_id(full_name)").eq("class_id", s.class_id).in("status", ["active", "completed"]),
     sb.from("attendance").select("user_id, status, score, teacher_note").eq("session_id", id),

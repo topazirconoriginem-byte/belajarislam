@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 
 const NAV = [
-  ["/admin", "Laporan"], ["/admin/kelas", "Kelas"], ["/admin/katalog", "Katalog & Harga"], ["/admin/pengguna", "Pengguna"], ["/admin/pengajar", "Profil Pengajar"],
+  ["/admin", "Laporan"], ["/admin/kelas", "Kelas"], ["/admin/trial", "Trial"], ["/admin/katalog", "Katalog & Harga"], ["/admin/pengguna", "Pengguna"], ["/admin/pengajar", "Profil Pengajar"],
   ["/admin/konten", "Konten"], ["/admin/keuangan", "Keuangan"], ["/admin/pengaturan", "Kebijakan"],
 ] as const;
 

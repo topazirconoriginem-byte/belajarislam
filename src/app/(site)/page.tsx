@@ -2,252 +2,195 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { TeacherAvatar } from "@/components/teacher-avatar";
 import { createClient } from "@/lib/supabase/server";
-import { CycleStory } from "@/components/cycle-story";
-import { HeroQuiz } from "@/components/hero-quiz";
+import { LessonExplorer } from "@/components/lesson-explorer";
+import { TrialCta, TrialLength } from "@/components/trial-cta";
 import { Term } from "@/components/term";
 import { idr } from "@/lib/format";
-import { buttonClass, Skeleton, Tag } from "@/components/ui";
-import { IconCalendar, IconChart, IconChat, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
-import { CategoryBadge } from "@/components/category";
-import { HeroMosqueArch } from "@/components/illustrations";
-import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
-import { getPublicSyllabus, SYLLABUS, type SyllabusPillar } from "@/lib/syllabus";
+import { buttonClass, Skeleton } from "@/components/ui";
+import { Icon, IconCalendar, IconChat, IconShield, Khatam, type IconName } from "@/components/icons";
+import { MosqueSkyline } from "@/components/illustrations";
+import { ArchLine } from "@/components/motifs";
+import { ProgramCard } from "@/components/program-detail";
+import { CallTiles, ClassWindow, Ladder, LessonArt, Person } from "@/components/scenes";
+import { FAMILY_ENABLED } from "@/lib/features";
+import { getCurriculum } from "@/lib/curriculum";
+import { getTrialOffer } from "@/lib/trial";
 
 const FAQS: { q: string; a: string; family?: boolean }[] = [
-  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin dimulai dari mengenal huruf dan harakat, lalu makhraj, baru tajwid bab demi bab. Kalau belum nyaman membaca di depan orang lain, kamu bisa mengambil kelas yang sama secara privat 1-on-1." },
-  { q: "Apakah pengajarnya sesama jenis?", a: `Ya. Untuk privat${FAMILY_ENABLED ? " dan semua kelas remaja" : ""}, pengajar sesama jenis secara default, sesuai kebijakan keamanan ilmuone.` },
-  { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan pelatihan mengajar sebelum menerima murid. Kelulusan tiap kelas disetujui pengajar senior (musyrif)." },
-  { family: true, q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
-  { q: "Kalau kelas kelompok tidak penuh?", a: "Bila kuota minimum tidak terpenuhi tiga hari sebelum mulai, kamu ditawari pindah kelas, jadwal ulang, atau refund penuh." },
-  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah, fiqh, akhlak, muamalah, dan doa harian. Materinya bertahap dalam enam kelas, dari Pemula 1 sampai Akhir 2." },
+  { q: "Apa yang terjadi saat trial?", a: "Kamu bertemu pengajar lewat Zoom, berdua saja. Kamu mencoba membaca atau belajar sedikit materi, lalu pengajar menyarankan kelas yang cocok beserta catatan apa yang perlu dilatih dulu." },
+  { q: "Apakah harus ikut trial dulu?", a: "Tidak wajib. Kalau sudah tahu kelas yang cocok, kamu bisa langsung memilih jadwal di Daftar Kelas. Biaya trial terpisah dan tidak dipotong dari harga kelas." },
+  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin Pemula 1 dimulai dari huruf pertama. Kalau belum nyaman membaca di depan orang lain, kelas yang sama bisa diambil privat 1-on-1." },
+  { q: "Apakah pengajarnya sesama jenis?", a: `Ya, untuk trial dan kelas privat${FAMILY_ENABLED ? ", juga semua kelas remaja" : ""}. Kelas kelompok dipisah untuk laki-laki dan perempuan.` },
   { q: "Bagaimana cara lulus dan naik kelas?", a: "Di akhir kelas ada uji capaian langsung bersama pengajar, umumnya minimal 8 benar dari 10. Bila kehadiran dan semua capaian terpenuhi, kamu mendapat sertifikat penyelesaian dan bisa lanjut ke kelas berikutnya." },
+  { q: "Bagaimana cara membayarnya?", a: "Pesan di ilmuone, transfer sesuai tagihan, lalu kirim buktinya ke admin. Jadwalmu pasti setelah pembayaran dikonfirmasi." },
+  { family: true, q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
   { family: true, q: "Anak saya baru 3–6 tahun. Belajar apa?", a: "Mengenal huruf hijaiyah lewat lagu dan permainan, doa harian, adab, dan kisah nabi. Orang tua yang mengelola akun dan menerima catatan perkembangan." },
-  { q: "Bayarnya pakai apa?", a: "Transfer bank, lalu kirim buktinya ke admin lewat WhatsApp. Kelasmu aktif setelah pembayaran dikonfirmasi." },
 ];
 const faqs = FAQS.filter((f) => FAMILY_ENABLED || !f.family);
 
-/** Proposisi nilai ilmuone (4 pilar). Klaim faktual & berbasis proses — lihat aturan copy di CLAUDE.md. */
-const proof = [
-  [IconUsers, "Kelas kecil & personal", "4–10 orang per kelas, atau privat 1-on-1"],
-  [IconCalendar, "Fleksibel", "Online, sesuai waktumu"],
-  [IconChart, "Terukur", "Progres jelas dan bertahap"],
-  [IconShield, "Terpercaya", "Materi dikurasi & ditinjau sebelum terbit"],
-] as const;
+const FACTS: [IconName, string][] = [["play", "Online lewat Zoom"], ["users", "Kelompok kecil 4–10 orang"], ["shield", "Pengajar sesama jenis"], ["award", "Sertifikat penyelesaian kelas"]];
 
-const WAYS = [
-  { icon: IconUsers, title: "Kelas kelompok", body: "4–10 peserta, satu pengajar, jadwal tetap.", facts: [["Durasi", "60 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
-  { icon: IconUser, title: "Privat 1-on-1", body: "Berdua dengan pengajar, di jadwal yang disepakati bersama admin.", facts: [["Materi", "Sama dengan kelas kelompok"], ["Jadwal", "Sesuai kesepakatan"]], href: "/program?format=privat", cta: "Lihat paket privat", price: "privat" as const },
-  { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Huruf hijaiyah, doa harian, kisah nabi"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined, family: true },
+const STEPS = [
+  { title: "Trial bersama pengajar", art: <CallTiles mode="trial" className="h-full" />, body: "Pilih jam yang cocok, lalu bertemu pengajar lewat Zoom. Kamu mencoba membaca atau belajar sedikit, pengajar mengenali kondisimu." },
+  { title: "Pilih kelas", art: <div className="grid h-full place-items-center bg-brand-soft p-5"><Ladder className="h-full" /></div>, body: "Pengajar menyarankan kelas beserta catatannya. Pilih kelompok dengan jadwal tetap, atau privat dengan jadwal yang disepakati." },
+  { title: "Belajar tiap pekan", art: <LessonArt program="tahsin" title="Fathah, kasrah, dhammah" className="h-full" />, body: "Tiap pertemuan 60 menit. Pengajar memberi contoh, kamu menirukan, lalu mengulang sampai tepat." },
+  { title: "Uji capaian & lanjut", art: <LessonArt program="pai" title="Uji capaian" hint="adab" className="h-full" />, body: "Di akhir kelas ada uji langsung bersama pengajar. Lulus, terima sertifikat penyelesaian, lalu naik ke kelas berikutnya." },
 ];
-const ways = WAYS.filter((w) => FAMILY_ENABLED || !("family" in w));
 
-/** Tingkat tahsin dewasa (docs/SILABUS_Dewasa.md) untuk rekomendasi kuis — judul dari DB, bukan hardcode. */
-async function Quiz() {
-  const sb = await createClient();
-  const { data } = await sb.from("levels").select("number, title, focus, programs!inner(slug)")
-    .eq("programs.slug", "tahsin").eq("track", "standard").eq("segment", "adult").eq("status", "published").neq("outcomes", "[]").order("number");
-  return <HeroQuiz levels={(data ?? []).map(({ number, title, focus }) => ({ number, title, focus }))} />;
+const wrap = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
+
+async function Programs() {
+  const programs = await getCurriculum(await createClient());
+  if (!programs) return <p className="mt-8"><Link href="/program" className="font-semibold text-brand underline">Buka Daftar Kelas</Link></p>;
+  return <div className="mt-8 grid gap-5 lg:grid-cols-2">{programs.map((p) => <ProgramCard key={p.slug} p={p} />)}</div>;
 }
 
-function QuizSkeleton() {
+async function Lessons() {
+  const programs = await getCurriculum(await createClient());
+  if (programs) return <LessonExplorer programs={programs} />;
+  return <div className={wrap}><p className="rounded-2xl border border-white/15 p-6 text-deep-ink/85">Isi pelajaran belum bisa dimuat. Coba muat ulang halaman, atau <Link href="/program" className="font-semibold underline">buka Daftar Kelas</Link>.</p></div>;
+}
+
+function LessonsSkeleton() {
+  return <div className={wrap} aria-hidden><div className="h-13 w-72 rounded-xl bg-white/10" /><div className="mt-10 h-96 rounded-3xl bg-white/5" /></div>;
+}
+
+/** Tiga pilihan belajar dengan harga dari database. */
+async function Ways() {
+  const sb = await createClient();
+  const [programs, offer] = await Promise.all([getCurriculum(sb), getTrialOffer(sb)]);
+  const levels = programs?.flatMap((p) => p.levels) ?? [];
+  const min = (xs: number[]) => (xs.length ? Math.min(...xs) : null);
+  const group = min(levels.map((l) => l.group_price));
+  const priv = min(levels.flatMap((l) => (l.private ? [l.private.price] : [])));
+  const ways = [
+    ...(offer ? [{ title: "Trial", art: "trial" as const, points: [`${offer.minutes} menit berdua dengan pengajar`, "Mencoba belajar langsung", "Mendapat saran kelas dan catatan latihan"], price: idr(offer.price_idr), unit: "sekali", href: "/belajar/trial", cta: "Pilih jadwal trial" }] : []),
+    { title: "Kelas kelompok", art: "group" as const, points: ["4–10 peserta, dipisah laki-laki dan perempuan", "Jadwal tetap, 60 menit tiap pertemuan", "Belajar dan mengulang bersama teman sekelas"], price: group && idr(group), unit: "mulai, per kelas", href: "/program", cta: "Lihat daftar kelas" },
+    { title: "Privat 1-on-1", art: "private" as const, points: ["Materi dan syarat lulus yang sama", "Seluruh waktu untuk bacaan dan pertanyaanmu", "Jadwal disepakati bersama admin"], price: priv && idr(priv), unit: "mulai, per kelas", href: "/program", cta: "Pilih kelas" },
+    ...(FAMILY_ENABLED ? [{ title: "Anak & keluarga", art: "group" as const, points: ["Kelas usia 3–6 tahun", "Paket keluarga, dikelola orang tua"], price: null, unit: "", href: "/program", cta: "Lihat kelas anak" }] : []),
+  ];
   return (
-    <div className="rounded-3xl border border-line bg-surface p-5 shadow-lg sm:p-7" aria-hidden>
-      <Skeleton className="h-3 w-40" />
-      <Skeleton className="mt-5 h-1.5" />
-      <Skeleton className="mt-5 h-7 w-3/4" />
-      <div className="mt-4 grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
-    </div>
+    <ul className="mt-8 grid gap-4 md:auto-cols-fr md:grid-flow-col">
+      {ways.map((w) => (
+        <li key={w.title} className="relative flex flex-col overflow-hidden rounded-4xl border border-line bg-surface transition-shadow duration-200 hover:shadow-md">
+          <CallTiles mode={w.art} className="h-52" />
+          <div className="flex flex-1 flex-col p-6 sm:p-7">
+          <h3 className="text-2xl font-bold">{w.title}</h3>
+          <ul className="mb-6 mt-3 space-y-2 text-ink-2">{w.points.map((x) => <li key={x} className="flex gap-2.5"><Icon name="check" size={18} className="mt-1 shrink-0 text-brand" />{x}</li>)}</ul>
+          <p className="mt-auto">{w.price ? <><span className="font-display text-2xl font-extrabold tabular-nums">{w.price}</span> <span className="text-sm text-muted">{w.unit}</span></> : <span className="text-sm text-muted">Harga ada di halaman kelas</span>}</p>
+          <Link href={w.href} className="mt-3 inline-flex min-h-11 items-center self-start font-semibold text-brand after:absolute after:inset-0 hover:underline">{w.cta} →</Link>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
-}
-
-/** Harga "mulai dari" yang transparan — termurah dari paket privat aktif / kelas kelompok terbuka. */
-async function PriceFrom({ kind }: { kind: "privat" | "kelompok" }) {
-  const sb = await createClient();
-  let min: number | null = null;
-  if (kind === "privat") {
-    const { data } = await sb.from("products").select("price_idr").eq("kind", "private_credits").eq("active", true).or(`segment.is.null,segment.in.(${SEGMENTS.join(",")})`).order("price_idr").limit(1);
-    min = data?.[0]?.price_idr ?? null;
-  } else {
-    const { data } = await sb.from("classes").select("products:price_product_id(price_idr)").eq("format", "group").in("segment", SEGMENTS).in("status", ["open", "confirmed"]);
-    const prices = (data ?? []).map((c) => (c.products as unknown as { price_idr: number } | null)?.price_idr).filter((p): p is number => p != null && p > 0);
-    min = prices.length ? Math.min(...prices) : null;
-  }
-  return min != null ? <>Mulai <b>{idr(min)}</b></> : <>Harga di halaman program</>;
 }
 
 async function Teachers() {
   const sb = await createClient();
-  const { data: teachers } = await sb.from("teacher_profiles")
-    .select("user_id, display_name, headline, bio, method_sanad, photo_path, experience_years, teacher_certifications(id)")
-    .eq("teacher_certifications.status", "verified").eq("teacher_certifications.is_public", true).limit(6);
+  const { data: teachers } = await sb.from("teacher_profiles").select("user_id, display_name, headline, bio, photo_path, experience_years").limit(6);
   if (!teachers?.length) return <p className="mt-6 text-muted">Profil pengajar sedang kami verifikasi dan akan tampil di sini.</p>;
   return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {teachers.map((t) => {
-        const n = (t.teacher_certifications as { id: string }[]).length;
-        return (
-          <Link key={t.user_id} href={`/profil-pengajar/${t.user_id}`} className="flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors duration-200 hover:border-brand">
-            <TeacherAvatar name={t.display_name} path={t.photo_path} size={56} />
-            <div className="min-w-0">
-              <h3 className="text-lg font-bold">{t.display_name}</h3>
-              {(t.headline || t.bio) && <p className="mt-1 line-clamp-3 text-muted">{t.headline || t.bio}</p>}
-              {t.method_sanad && <p className="mt-2 text-sm font-semibold text-brand">{t.method_sanad}</p>}
-              <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                {n > 0 && <span className="rounded-full bg-ok-soft px-2 py-0.5 font-semibold text-ok">✓ {n} kredensial terverifikasi</span>}
-                {t.experience_years != null && <span className="rounded-full bg-brand-soft px-2 py-0.5">{t.experience_years} th mengajar</span>}
-              </p>
-              <span className="mt-2 inline-block text-sm font-semibold text-brand">Lihat profil →</span>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Silabus dua pilar dari tabel syllabus_topics (cadangan statis saat streaming/gagal). */
-async function Materi() {
-  return <MateriGrid pillars={await getPublicSyllabus(await createClient())} />;
-}
-
-function MateriGrid({ pillars }: { pillars: SyllabusPillar[] }) {
-  return (
-    <div className="mt-8 grid gap-4 lg:grid-cols-2">
-      {pillars.map((p, i) => {
-        const Ico = i === 0 ? IconMushaf : Khatam;
-        return (
-          <div key={p.slug} className="flex flex-col rounded-3xl border border-line bg-surface p-6 shadow-sm sm:p-7">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Ico size={26} /></span>
-              <div><h3 className="text-2xl font-bold">{p.title}</h3><p className="text-muted">{p.tagline}</p></div>
-            </div>
-            <ol className="mt-5 grid gap-3">
-              {p.components.map((c, n) => (
-                <li key={c.title} className="rounded-2xl bg-bg p-4">
-                  <p className="font-bold"><span className="mr-2 font-display text-brand">{n + 1}.</span>{c.title}</p>
-                  <p className="mt-0.5 text-sm text-muted">{c.summary}</p>
-                  <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                    {c.topics.map((t) => <span key={t} className="rounded-full bg-sand px-2 py-0.5 text-ink-2">{t}</span>)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-            <Link href={`/program?program=${p.slug}`} className={buttonClass("secondary", "mt-6 self-start")}>Lihat kelas {p.title} →</Link>
+    <ul className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+      {teachers.map((t) => (
+        <li key={t.user_id} className="relative flex gap-4">
+          <TeacherAvatar name={t.display_name} path={t.photo_path} size={56} />
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold"><Link href={`/profil-pengajar/${t.user_id}`} className="after:absolute after:inset-0 hover:text-brand">{t.display_name}</Link></h3>
+            {(t.headline || t.bio) && <p className="line-clamp-2 text-muted">{t.headline || t.bio}</p>}
+            {t.experience_years != null && <p className="mt-1 text-sm text-muted">{t.experience_years} tahun mengajar</p>}
           </div>
-        );
-      })}
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default function Home() {
   return (
     <>
-      {/* Hero (§19): janji brand + 1 aksi utama + 1 sekunder; kuis 3 ketukan memberi titik mulai */}
-      <section className="bg-sky relative overflow-hidden border-b border-line">
-        <div className="khatam pointer-events-none absolute inset-y-0 right-0 w-full opacity-80 [mask-image:linear-gradient(to_left,black,transparent_65%)]" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-14 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8 lg:pb-20 lg:pt-20">
-          <div>
-            <Tag>Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa 18+"}</Tag>
-            <h1 className="mt-4 text-[2.25rem] font-extrabold leading-[1.1] text-ink sm:text-5xl lg:text-[3.25rem]">
-              Belajar ngaji dari nol, <span className="text-brand">tanpa malu.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
-              Dibimbing pengajar milenial &amp; Gen Z yang kompeten, relevan, dan dekat dengan gaya belajar generasi sekarang — lolos seleksi bacaan &amp; pelatihan mengajar. Tahsin, tajwid, dan dasar agama Islam, kapan saja dan di mana saja.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/daftar" className={buttonClass("cta", "min-h-12 px-6")}>Mulai Belajar</Link>
-              <Link href="/program" className={buttonClass("secondary", "min-h-12 px-6")}>Jelajahi Kelas</Link>
+      <section className="bg-sky relative overflow-hidden">
+        <div className={`${wrap} relative grid gap-x-12 pt-12 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-0`}>
+          <div className="pb-14 lg:self-center lg:pb-24">
+            <h1 className="max-w-[12ch] text-[2.75rem] font-extrabold leading-[1.05] sm:text-6xl xl:text-7xl">Belajar ngaji dari nol, <span className="text-brand">tanpa malu.</span></h1>
+            <p className="mt-5 max-w-[46ch] text-lg text-ink-2 sm:text-xl">Mulai dengan trial <TrialLength /> bersama pengajar. Kamu membaca, pengajar menyarankan kelas yang pas.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <TrialCta className="min-h-13 px-7 text-base" />
+              <a href="#materi" className="inline-flex min-h-11 items-center font-semibold text-brand underline-offset-4 hover:underline">Lihat isi pelajaran</a>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-ink-2">
-              <li className="flex items-center gap-2"><IconUser size={18} className="text-brand" />Pengajar sesama jenis</li>
-              <li className="flex items-center gap-2"><IconUsers size={18} className="text-brand" />4–10 orang per kelas</li>
-              <li className="flex items-center gap-2"><IconCalendar size={18} className="text-brand" />Tes penempatan ±5 menit</li>
+            <ul className="mt-9 grid max-w-lg gap-x-6 gap-y-3 text-[0.9375rem] font-medium sm:grid-cols-2">
+              {FACTS.map(([icon, text]) => <li key={text} className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-brand shadow-sm"><Icon name={icon} size={20} /></span>{text}</li>)}
             </ul>
           </div>
-          <div className="relative">
-            <div className="pointer-events-none absolute -right-4 -top-10 hidden h-[560px] w-[400px] xl:block" aria-hidden><HeroMosqueArch className="h-full w-full" /></div>
-            <div className="relative xl:mr-auto xl:mt-40 xl:max-w-[380px]"><Suspense fallback={<QuizSkeleton />}><Quiz /></Suspense></div>
+          <div className="relative pb-12 lg:self-end lg:pb-0">
+            <ArchLine className="absolute bottom-0 left-1/2 hidden h-[96%] -translate-x-1/2 text-accent opacity-80 lg:block" />
+            <MosqueSkyline className="relative mx-auto -mb-1 w-56 sm:w-64 lg:mt-20 lg:w-72" />
+            <ClassWindow className="relative mx-auto max-w-lg lg:mb-14" />
+            <div className="relative mx-auto mt-4 flex w-fit items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-3 shadow-lg lg:absolute lg:-left-8 lg:bottom-6 lg:mt-0">
+              <Icon name="checkCircle" size={26} className="text-ok" /><p className="text-sm text-muted">Saran pengajar<b className="block text-base text-ink">Tahsin Pemula 2</b></p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Strip bukti — padat, 4 kolom */}
-      <section className="border-b border-line bg-bg">
-        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {proof.map(([I, t, d]) => (
-            <li key={t} className="flex items-center gap-3 py-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><I size={20} /></span>
-              <span><span className="block text-sm font-bold text-ink sm:text-base">{t}</span><span className="block text-xs text-muted sm:text-sm">{d}</span></span></li>
+      <section id="program" className={`${wrap} scroll-mt-16 py-14 sm:py-20`}>
+        <h2 className="max-w-[20ch] text-3xl font-bold sm:text-5xl">Dua program yang saling melengkapi</h2>
+        <p className="mt-4 max-w-[60ch] text-lg text-muted"><Term k="tahsin">Tahsin</Term> agar bacaan Al-Qur&apos;an benar, Agama Islam agar paham yang diyakini dan diamalkan. Boleh ambil salah satu atau keduanya.</p>
+        <Suspense fallback={<div className="mt-8 grid gap-5 lg:grid-cols-2"><Skeleton className="h-[34rem] rounded-4xl" /><Skeleton className="h-[34rem] rounded-4xl" /></div>}><Programs /></Suspense>
+      </section>
+
+      {/* Isi pelajaran: silabus dari database, satu pertemuan per slide */}
+      <section id="materi" aria-labelledby="materi-judul" className="relative scroll-mt-16 overflow-hidden bg-deep py-14 text-deep-ink sm:py-20">
+        <div className="khatam pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(90%_70%_at_100%_0%,black,transparent)]" aria-hidden />
+        <div className="relative">
+          <div className={wrap}>
+            <h2 id="materi-judul" className="max-w-[22ch] text-3xl font-bold sm:text-5xl">Lihat apa yang kamu pelajari, pertemuan demi pertemuan</h2>
+            <p className="mb-8 mt-4 max-w-[60ch] text-lg text-deep-ink/80">Pilih program dan kelasnya, lalu geser. Tiap slide adalah satu pertemuan 60 menit bersama pengajar.</p>
+          </div>
+          <Suspense fallback={<LessonsSkeleton />}><Lessons /></Suspense>
+        </div>
+      </section>
+
+      <section id="cara-mulai" className={`${wrap} scroll-mt-16 py-14 sm:py-20`}>
+        <h2 className="text-3xl font-bold sm:text-5xl">Cara mulai</h2>
+        <ol className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <div className="relative"><div className="h-48 overflow-hidden rounded-3xl" aria-hidden>{s.art}</div>
+                <span className="absolute -bottom-5 left-5 grid h-12 w-12 place-items-center rounded-full border-4 border-bg bg-brand font-display text-xl font-extrabold text-brand-ink">{i + 1}</span></div>
+              <h3 className="mt-8 text-xl font-bold">{s.title}</h3><p className="mt-1.5 text-muted">{s.body}</p>
+            </li>
           ))}
-        </ul>
-      </section>
-
-      {/* Jelajahi kategori (§19) — pintu masuk cepat ke program */}
-      <section aria-labelledby="kategori" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="kategori" className="text-2xl font-bold sm:text-3xl">Temukan yang ingin kamu pelajari</h2>
-          <Link href="/program" className={buttonClass("link")}>Semua kelas →</Link>
-        </div>
-        <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {(["tahsin", "tajwid", "aqidah", "fikih", "sirah", "adab", "tadabbur"] as const).map((k) => (
-            <li key={k}><Link href={`/program?program=${k === "tahsin" || k === "tajwid" ? "tahsin" : "pai"}`} className="block rounded-2xl transition-transform duration-200 hover:-translate-y-0.5"><CategoryBadge category={k} className="w-full" /></Link></li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Apa yang dipelajari — dua pilar silabus mengajar (lib/syllabus.ts) */}
-      <section id="materi" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
-          <h2 className="text-3xl font-bold sm:text-4xl">Yang kamu pelajari</h2>
-          <p className="text-lg text-muted">Dua jalur yang saling melengkapi: <Term k="tahsin">tahsin</Term> agar bacaan Al-Qur&apos;an benar, dan Agama Islam agar paham apa yang diyakini dan diamalkan. {FAMILY_ENABLED ? "Kedalaman materi menyesuaikan usia — anak, remaja, atau dewasa." : "Keduanya disusun untuk dewasa, dari Pemula sampai Akhir."}</p>
-        </div>
-        <Suspense fallback={<MateriGrid pillars={SYLLABUS} />}><Materi /></Suspense>
-      </section>
-
-      <section id="cara-kerja" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
-          <h2 className="text-3xl font-bold sm:text-4xl">Satu siklus belajar di ilmuone</h2>
-          <p className="text-lg text-muted">Bacaan Al-Qur&apos;an dipelajari dengan cara yang sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Begini rasanya di ilmuone — dari hari pertama sampai naik kelas.</p>
-        </div>
-        <div className="mt-8"><CycleStory /></div>
+        </ol>
       </section>
 
       <section className="bg-sand">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 sm:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-3xl font-bold sm:text-4xl">Mulai siklus pertamamu</h2>
-            <Link href="/program" className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline">Semua program →</Link>
-          </div>
-          <div className={`mt-8 grid gap-4 ${ways.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-            {ways.map((w, i) => (
-              <div key={w.title} className={`flex flex-col rounded-3xl p-6 sm:p-7 ${i === 0 ? "bg-deep text-deep-ink" : "border border-line bg-surface shadow-sm"}`}>
-                <span className={`grid h-12 w-12 place-items-center rounded-2xl ${i === 0 ? "bg-white/10 text-accent" : "bg-brand-soft text-brand"}`}><w.icon size={26} /></span>
-                <h3 className="mt-4 text-2xl font-bold">{w.title}</h3>
-                <p className={`mt-1 ${i === 0 ? "opacity-80" : "text-muted"}`}>{w.body}</p>
-                <dl className="mt-5 space-y-1.5 text-sm">
-                  {w.facts.map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-4"><dt className={i === 0 ? "opacity-70" : "text-muted"}>{k}</dt><dd className="font-semibold">{v}</dd></div>
-                  ))}
-                </dl>
-                {w.price && <p className={`mt-4 rounded-xl px-3 py-2 text-sm ${i === 0 ? "bg-white/10" : "bg-sand/60"}`}><Suspense fallback="Memuat harga…"><PriceFrom kind={w.price} /></Suspense></p>}
-                <Link href={w.href} className={buttonClass(i === 0 ? "cta" : "secondary", "mt-6 self-start")}>{w.cta} →</Link>
-              </div>
-            ))}
-          </div>
+        <div className={`${wrap} py-14 sm:py-20`}>
+          <h2 className="text-3xl font-bold sm:text-5xl">Pilihan belajar</h2>
+          <Suspense fallback={<div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-52 rounded-3xl" />)}</div>}><Ways /></Suspense>
         </div>
       </section>
 
-      <section id="pengajar" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
-          <h2 className="text-3xl font-bold sm:text-4xl">Yang menemanimu belajar</h2>
-          <p className="text-lg text-muted">Generasi milenial dan Gen Z yang lolos seleksi bacaan dan pelatihan mengajar. Setiap koreksi mereka diperiksa ulang oleh pengajar senior (<Term k="musyrif">musyrif</Term>).</p>
+      <section id="pengajar" className={`${wrap} scroll-mt-16 py-14 sm:py-20`}>
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
+        <div className="relative isolate flex h-72 items-end justify-center overflow-hidden rounded-4xl bg-brand-soft" aria-hidden>
+          <div className="khatam absolute inset-0 -z-10" />
+          <Person kind="m" tone="var(--navy)" className="-mr-8 h-[78%]" /><Person kind="f" tone="var(--blue)" className="h-[78%]" />
         </div>
-        <Suspense fallback={<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>}><Teachers /></Suspense>
+        <div>
+        <h2 className="text-3xl font-bold sm:text-5xl">Yang menemanimu belajar</h2>
+        <p className="mt-3 max-w-[62ch] text-lg text-muted">Pengajar muda yang lolos seleksi bacaan dan pelatihan mengajar. Kelulusan tiap kelas disetujui pengajar senior (<Term k="musyrif">musyrif</Term>).</p>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+          {([["mic", "Seleksi bacaan"], ["materi", "Pelatihan mengajar"], ["shield", "Diawasi musyrif"]] as [IconName, string][]).map(([icon, t]) => <li key={t} className="flex items-center gap-3 font-semibold"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-brand"><Icon name={icon} size={22} /></span>{t}</li>)}
+        </ul>
+        </div>
+        </div>
+        <Suspense fallback={<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>}><Teachers /></Suspense>
       </section>
 
       {FAMILY_ENABLED && (
       <section className="bg-deep text-deep-ink">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:px-8 sm:py-16 lg:grid-cols-2">
+        <div className={`${wrap} grid gap-10 py-12 sm:py-16 lg:grid-cols-2`}>
           <div>
             <Khatam size={44} className="text-accent" />
             <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Untuk orang tua: anak belajar, Anda tetap tenang</h2>
@@ -273,34 +216,26 @@ export default function Home() {
       </section>
       )}
 
-      <section id="faq" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
-          <div>
-            <h2 className="text-3xl font-bold sm:text-4xl">Yang sering ditanyakan</h2>
-            <p className="mt-3 text-muted">Masih ragu? Tanya admin lewat WhatsApp di bagian bawah halaman.</p>
-            <Link href="/daftar" className={buttonClass("primary", "mt-5")}>Coba tes penempatan</Link>
+      <section id="faq" className="scroll-mt-16 bg-sand">
+        <div className={`${wrap} grid gap-x-16 gap-y-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.5fr]`}>
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <MosqueSkyline className="mb-6 w-full max-w-xs" />
+            <h2 className="max-w-[16ch] text-3xl font-bold sm:text-4xl">Coba dulu, baru pilih kelas</h2>
+            <p className="mt-3 max-w-[40ch] text-lg text-muted">Pilih jam yang cocok, lalu temui pengajarmu lewat Zoom.</p>
+            <TrialCta className="mt-6 min-h-13 px-7 text-base" />
           </div>
-          <div className="grid gap-x-8 md:grid-cols-2">
+          <div>
+            <h3 className="sr-only">Yang sering ditanyakan</h3>
             {faqs.map((f) => (
-              <details key={f.q} className="group border-b border-line py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+              <details key={f.q} className="group border-b border-line py-4 first:pt-0">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                   {f.q}
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-muted transition-transform duration-200 group-open:rotate-45" aria-hidden>+</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center text-2xl font-normal text-brand transition-transform duration-200 group-open:rotate-45" aria-hidden>+</span>
                 </summary>
-                <p className="mt-2 text-muted">{f.a}</p>
+                <p className="mt-2 max-w-[65ch] text-muted">{f.a}</p>
               </details>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="khatam border-t border-line bg-sand">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-4 py-12 sm:px-6 lg:px-8 text-center lg:flex-row lg:justify-between lg:text-left">
-          <div>
-            <p className="quran !text-center text-3xl text-brand lg:!text-left" lang="ar">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
-            <p className="mt-1 text-muted">“Dan bacalah Al-Qur&apos;an itu dengan <Term k="tartil">tartil</Term>.” (QS Al-Muzzammil: 4)</p>
-          </div>
-          <Link href="/daftar" className={buttonClass("cta", "min-h-13 px-8 text-lg")}>Mulai tes penempatan gratis →</Link>
         </div>
       </section>
     </>

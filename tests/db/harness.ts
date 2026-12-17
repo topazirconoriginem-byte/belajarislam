@@ -64,7 +64,7 @@ export type TxLike = {
 };
 
 /**
- * `family`: fitur di luar MVP (anak/remaja/wali, pelacak hafalan, privat grup/instansi). Default aktif agar aturannya tetap teruji selama MVP dewasa
+ * `family`: fitur di luar MVP (anak/remaja/wali, pelacak hafalan, privat grup/instansi, tes penempatan). Default aktif agar aturannya tetap teruji selama MVP dewasa
  * (di produksi nonaktif lewat migrasi 0029 & 0031; lihat adults-only.test.ts).
  */
 export async function createDb({ family = true }: { family?: boolean } = {}): Promise<Db> {
@@ -80,7 +80,7 @@ export async function createDb({ family = true }: { family?: boolean } = {}): Pr
     }
   }
 
-  if (family) await pg.exec(`update public.policy_settings set value = 'true' where key in ('feature.family', 'feature.memorization', 'feature.private_group', 'feature.private_credits')`);
+  if (family) await pg.exec(`update public.policy_settings set value = 'true' where key in ('feature.family', 'feature.memorization', 'feature.private_group', 'feature.private_credits', 'feature.placement_test')`);
 
   const db = pg as Db;
   db.as = async (userId, fn) =>
