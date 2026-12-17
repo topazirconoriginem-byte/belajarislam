@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { hasRole, requireRole } from "@/lib/auth";
 import { friendlyError, type ActionState } from "@/lib/errors";
+import { settingNumber } from "@/lib/settings";
 import { createRefund } from "@/lib/integrations/xendit";
 
 const ok = (message = "Tersimpan."): ActionState => ({ ok: true, message });
@@ -26,14 +27,22 @@ export async function createClass(_: ActionState, fd: FormData): Promise<ActionS
   })).filter((s) => s.time);
   if (!schedule.length) return { error: "Isi minimal satu hari & jam pertemuan" };
   const capacity = Number(fd.get("capacity") ?? 8);
+  // Harga kosong → harga bawaan per pertemuan × jumlah sesi (default: jumlah sesi level)
+  let price = Number(fd.get("price_idr") || NaN);
+  if (!Number.isFinite(price)) {
+    const [{ data: lvl }, perSession] = await Promise.all([
+      sb.from("levels").select("session_count").eq("id", String(fd.get("level_id"))).single(), settingNumber(sb, "pricing.group_per_session", 50000),
+    ]);
+    price = perSession * (Number(fd.get("session_count")) || lvl?.session_count || 0);
+  }
   const { data: product, error: pErr } = await sb.from("products").insert({
-    kind: "group_class", name: String(fd.get("title")), price_idr: Number(fd.get("price_idr") ?? 0), level_id: String(fd.get("level_id")),
+    kind: "group_class", name: String(fd.get("title")), price_idr: price, level_id: String(fd.get("level_id")),
   }).select("id").single();
   if (pErr) return { error: friendlyError(pErr) };
   const { data: cls, error } = await sb.from("classes").insert({
     title: String(fd.get("title")), level_id: String(fd.get("level_id")), format: "group",
     segment: String(fd.get("segment")), learning_group: String(fd.get("learning_group") ?? "") || null, teacher_id: String(fd.get("teacher_id")),
-    capacity, min_quota: Number(fd.get("min_quota") ?? 5), schedule, starts_on: String(fd.get("starts_on")),
+    capacity, min_quota: Number(fd.get("min_quota") ?? 4), schedule, starts_on: String(fd.get("starts_on")),
     // Jumlah sesi kosong → mengikuti default level; tanggal selesai dihitung DB dari jadwal + jumlah sesi
     session_count: Number(fd.get("session_count")) || null,
     price_product_id: product.id, created_by: v.userId,
@@ -221,6 +230,23 @@ export async function updateSetting(_: ActionState, fd: FormData): Promise<Actio
 // ---------------------------------------------------------------------------
 // Keuangan: refund maker-checker, honor, produk (FR-PAY-07, FR-HON)
 // ---------------------------------------------------------------------------
+/** Pembayaran manual: tandai transfer sudah diterima → peserta aktif di kelas (aturan di rpc_confirm_manual_payment). */
+export async function confirmManualPayment(_: ActionState, fd: FormData): Promise<ActionState> {
+  return rpc("rpc_confirm_manual_payment", { p_order: String(fd.get("order_id")), p_note: String(fd.get("note") ?? "") || null }, "/admin/keuangan");
+}
+/** Privat 1-1 dari order lunas: tetapkan pengajar & jadwal; sesi dibuat sesuai jumlah pertemuan kelas. */
+export async function openPrivateClass(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const sb = await createClient();
+  const schedule = fd.getAll("weekday").map((d, i) => ({
+    weekday: Number(d), time: String(fd.getAll("time")[i]), minutes: Number(fd.getAll("minutes")[i] ?? 60),
+  })).filter((s) => s.time);
+  const { data: id, error } = await sb.rpc("rpc_admin_open_private_class", {
+    p_order: String(fd.get("order_id")), p_teacher: String(fd.get("teacher_id")), p_schedule: schedule, p_starts: String(fd.get("starts_on") ?? "") || null,
+  });
+  if (error) return { error: friendlyError(error) };
+  redirect(`/admin/kelas/${id}`);
+}
 export async function requestRefund(_: ActionState, fd: FormData): Promise<ActionState> {
   return rpc("rpc_request_refund", { p_order: String(fd.get("order_id")), p_amount: Number(fd.get("amount")), p_reason: String(fd.get("reason")) }, "/admin/keuangan");
 }
@@ -230,10 +256,12 @@ export async function decideRefund(_: ActionState, fd: FormData): Promise<Action
 export async function executeRefund(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole("finance");
   const sb = await createClient();
-  const { data: r } = await sb.from("refunds").select("id, amount_idr, status, orders(gateway_ref)").eq("id", String(fd.get("refund_id"))).single();
+  const { data: r } = await sb.from("refunds").select("id, amount_idr, status, orders(gateway, gateway_ref)").eq("id", String(fd.get("refund_id"))).single();
   if (!r || r.status !== "approved") return { error: "Refund belum disetujui" };
   try {
-    const res = await createRefund((r.orders as unknown as { gateway_ref: string }).gateway_ref, r.amount_idr, r.id);
+    const o = r.orders as unknown as { gateway: string; gateway_ref: string };
+    // Order manual: dana dikembalikan lewat transfer di luar sistem, di sini hanya dicatat
+    const res = o.gateway === "manual" ? { id: `manual-refund-${r.id}` } : await createRefund(o.gateway_ref, r.amount_idr, r.id);
     return rpc("rpc_mark_refund_executed", { p_refund: r.id, p_gateway_ref: res.id }, "/admin/keuangan");
   } catch (e) {
     return { error: `Gateway menolak refund: ${String(e).slice(0, 200)}` };

@@ -7,7 +7,7 @@ type Slot = { weekday: number; time: string; minutes: number };
 
 /** Jadwal mingguan dinamis: tambah/hapus slot. Durasi dari kebijakan `group_class.session_minutes`. */
 export function ScheduleFields({ initial, minutes, disabled }: { initial?: Slot[]; minutes: number[]; disabled?: boolean }) {
-  const def = minutes.includes(90) ? 90 : minutes[0] ?? 60;
+  const def = minutes.includes(60) ? 60 : minutes[0] ?? 60;
   const [slots, setSlots] = useState<(Slot & { k: number })[]>(
     (initial?.length ? initial : [{ weekday: 2, time: "19:30", minutes: def }, { weekday: 4, time: "19:30", minutes: def }]).map((s, k) => ({ ...s, k })),
   );

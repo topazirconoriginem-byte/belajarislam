@@ -1,5 +1,6 @@
+import { FAMILY_ENABLED } from "@/lib/features";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, PageHeader } from "@/components/ui";
@@ -18,6 +19,7 @@ import { competencyDescriptions } from "@/lib/settings";
 
 /** Kelas & sesi seorang anak/remaja, dilihat orang tua (anak tidak login). Akses dijaga RLS is_guardian_of. */
 export default async function AnakPage({ params }: PageProps<"/wali/anak/[id]">) {
+  if (!FAMILY_ENABLED) redirect("/belajar");
   const { id } = await params;
   const v = await requireViewer();
   const sb = await createClient();

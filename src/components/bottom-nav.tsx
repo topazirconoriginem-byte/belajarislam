@@ -2,22 +2,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconAward, IconCalendar, IconChat, IconMushaf, IconUser, IconUsers } from "./icons";
-import { FAMILY_ENABLED } from "@/lib/features";
+import { FAMILY_ENABLED, MEMORIZATION_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
 import { cx } from "./ui";
 
 const BASE = [
   { href: "/belajar", label: "Belajar", icon: IconMushaf, exact: true },
-  { href: "/belajar/privat", label: "Jadwal privat", icon: IconCalendar },
+  PRIVATE_CREDITS_ENABLED ? { href: "/belajar/privat", label: "Jadwal privat", icon: IconCalendar } : { href: "/program", label: "Kelas", icon: IconCalendar },
 ];
 const REKAMAN = { href: "/belajar/setoran", label: "Rekaman", icon: IconChat };
 const HAFALAN = { href: "/belajar/hafalan", label: "Hafalan", icon: IconAward };
 const ANAK = { href: "/wali", label: "Anak", icon: IconUsers };
+const PESAN = { href: "/pesan", label: "Pesan", icon: IconChat };
 const AKUN = { href: "/privasi", label: "Akun", icon: IconUser };
 
 /** Navigasi bawah untuk peserta di layar kecil (satu ketukan ke empat tujuan utama). */
 export function BottomNav({ recitation = false }: { recitation?: boolean }) {
   const path = usePathname();
-  const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : FAMILY_ENABLED ? ANAK : HAFALAN, AKUN];
+  const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : FAMILY_ENABLED ? ANAK : MEMORIZATION_ENABLED ? HAFALAN : PESAN, AKUN];
   return (
     <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">

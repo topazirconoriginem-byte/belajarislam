@@ -5,7 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, Empty, Field, inputClass, Notice, PageHeader, Table, td } from "@/components/ui";
 import { pickTab, Tabs } from "@/components/tabs";
 import type { Progress } from "@/components/progress";
-import { FAMILY_ENABLED } from "@/lib/features";
+import { FAMILY_ENABLED, MEMORIZATION_ENABLED } from "@/lib/features";
 import { COLLECTIONS, itemsForSegment, type MemoItem } from "@/components/memorization";
 import { MemoCell } from "@/components/memo-cell";
 import { COLLECTION_LABEL, type MemoStatus } from "@/lib/syllabus";
@@ -13,7 +13,7 @@ import { fmtDateTime, nowMs } from "@/lib/format";
 import { criteriaText, OutcomeList, type OutcomeStatus } from "@/components/outcomes";
 import { addTeacherNote, assignExam, postAnnouncement, recordOutcome, scoreLive, submitCompletion } from "../../actions";
 
-const TABS = ["nilai", "capaian", "hafalan", "silabus"] as const;
+const TABS = (["silabus", "capaian", "nilai", "hafalan"] as const).filter((t) => MEMORIZATION_ENABLED || t !== "hafalan");
 const SCALE = ["", "Belum", "Berkembang", "Cakap", "Mahir"];
 type Comp = { id: string; name: string; sort_order: number; parent_id: string | null; domain: string };
 
@@ -21,7 +21,7 @@ type Comp = { id: string; name: string; sort_order: number; parent_id: string | 
 export default async function GradebookPage({ params, searchParams }: PageProps<"/pengajar/kelas/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
-  const tab = pickTab(sp.tab, TABS, "nilai");
+  const tab = pickTab(sp.tab, TABS, "silabus");
   const v = await requireRole("teacher", "musyrif", "admin");
   const sb = await createClient();
   const { data: c } = await sb.from("classes").select("id, title, level_id, segment, levels(number, title)").eq("id", id).maybeSingle();
@@ -31,8 +31,8 @@ export default async function GradebookPage({ params, searchParams }: PageProps<
 
   return (
     <div className="space-y-5">
-      <PageHeader title={c.title} subtitle="Keterlibatan dan Penguasaan ditampilkan terpisah. Hafalan dinilai per item." />
-      <Tabs base={`/pengajar/kelas/${id}`} active={tab} tabs={[{ key: "nilai", label: "Nilai & kompetensi" }, { key: "capaian", label: "Uji capaian" }, { key: "hafalan", label: "Hafalan" }, { key: "silabus", label: "Cakupan silabus" }]} />
+      <PageHeader title={c.title} subtitle="Keterlibatan dan Penguasaan ditampilkan terpisah." />
+      <Tabs base={`/pengajar/kelas/${id}`} active={tab} tabs={[{ key: "silabus", label: "Pertemuan & silabus" }, { key: "capaian", label: "Uji capaian" }, { key: "nilai", label: "Catatan & nilai" }, ...(MEMORIZATION_ENABLED ? [{ key: "hafalan", label: "Hafalan" }] : [])]} />
       {!members?.length && <Empty>Belum ada peserta aktif.</Empty>}
       {tab === "nilai" && <Grades classId={id} levelId={c.level_id} members={members ?? []} name={name} tz={v.profile.timezone} />}
       {tab === "capaian" && <Outcomes classId={id} members={members ?? []} name={name} />}
@@ -52,6 +52,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
     sb.from("level_exams").select("learner_id, status, attempt").eq("class_id", classId),
     sb.from("sessions").select("id, seq, start_at").eq("class_id", classId).neq("status", "cancelled").lte("start_at", new Date(nowMs() + 30 * 60_000).toISOString()).order("start_at", { ascending: false }).limit(6),
   ]);
+  const recitationOn = !!(await sb.rpc("recitation_enabled_for", { p_class: classId })).data;
   const compList = (lcs ?? []).map((x) => x.competencies as unknown as Comp).sort((a, b) => a.sort_order - b.sort_order);
   // Sub-kompetensi (mis. bab tajwid) dari induk yang ada di rubrik bisa dinilai terpisah
   const parentIds = compList.map((x) => x.id);
@@ -97,7 +98,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
             </ActionForm>
           )}
         </Card>
-        <Card>
+        {recitationOn && <Card>
           <h2 className="mb-3 font-semibold">Tugaskan ujian level (munaqasyah)</h2>
           <ActionForm action={assignExam}>
             <input type="hidden" name="class_id" value={classId} />
@@ -106,7 +107,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
             <Field label="Instruksi"><textarea name="instructions" rows={2} className={`${inputClass} py-2`} /></Field>
             <SubmitButton>Tugaskan</SubmitButton>
           </ActionForm>
-        </Card>
+        </Card>}
         <Card>
           <h2 className="mb-3 font-semibold">Catatan peserta</h2>
           <ActionForm action={addTeacherNote}>

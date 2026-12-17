@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { buttonClass, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { fmtDate, groupLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
-import { FAMILY_ENABLED } from "@/lib/features";
+import { FAMILY_ENABLED, PRIVATE_GROUP_ENABLED } from "@/lib/features";
 import { joinByCode } from "./actions";
 
 type Info = {
@@ -15,6 +16,7 @@ type Info = {
 
 /** Bergabung ke kelas privat (instansi/keluarga) dengan kode — tanpa pembayaran; kuota & kelayakan dicek di DB. */
 export default async function GabungPage({ params }: PageProps<"/gabung/[code]">) {
+  if (!PRIVATE_GROUP_ENABLED) redirect("/program");
   const { code } = await params;
   const v = await requireViewer();
   const sb = await createClient();

@@ -7,36 +7,36 @@ import { HeroQuiz } from "@/components/hero-quiz";
 import { Term } from "@/components/term";
 import { idr } from "@/lib/format";
 import { buttonClass, Skeleton, Tag } from "@/components/ui";
-import { IconCalendar, IconChart, IconChat, IconLock, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
+import { IconCalendar, IconChart, IconChat, IconMushaf, IconShield, IconUser, IconUsers, Khatam } from "@/components/icons";
 import { CategoryBadge } from "@/components/category";
 import { HeroMosqueArch } from "@/components/illustrations";
 import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
 import { getPublicSyllabus, SYLLABUS, type SyllabusPillar } from "@/lib/syllabus";
 
 const FAQS: { q: string; a: string; family?: boolean }[] = [
-  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin dimulai dari mengenal huruf dan harakat, lalu makhraj, baru tajwid bab demi bab. Kamu boleh setor bacaan secara privat, jadi tidak perlu membaca di depan orang lain sampai siap." },
+  { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin dimulai dari mengenal huruf dan harakat, lalu makhraj, baru tajwid bab demi bab. Kalau belum nyaman membaca di depan orang lain, kamu bisa mengambil kelas yang sama secara privat 1-on-1." },
   { q: "Apakah pengajarnya sesama jenis?", a: `Ya. Untuk privat${FAMILY_ENABLED ? " dan semua kelas remaja" : ""}, pengajar sesama jenis secara default, sesuai kebijakan keamanan ilmuone.` },
-  { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan pelatihan mengajar sebelum menerima murid. Koreksinya diperiksa ulang secara berkala oleh pengajar senior (musyrif)." },
+  { q: "Pengajarnya masih muda. Apakah kompeten?", a: "Setiap pengajar lulus tes bacaan, micro-teaching, dan pelatihan mengajar sebelum menerima murid. Kelulusan tiap kelas disetujui pengajar senior (musyrif)." },
   { family: true, q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
   { q: "Kalau kelas kelompok tidak penuh?", a: "Bila kuota minimum tidak terpenuhi tiga hari sebelum mulai, kamu ditawari pindah kelas, jadwal ulang, atau refund penuh." },
-  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah & akhlak, fiqh ibadah, fiqh muamalah, Qur'an-hadits tematik, sirah, serta hafalan juz 30 dan doa harian. Materinya bertahap: Pemula, Menengah, lalu Akhir." },
-  { q: "Apakah ada hafalan?", a: "Ada. Surat-surat juz 30, surat pilihan, dan doa harian dipelajari bertahap. Pengajar mendengarkan hafalanmu dan mencatat kemajuannya." },
+  { q: "Selain ngaji, apa lagi yang dipelajari?", a: "Ada program Agama Islam: akidah, fiqh, akhlak, muamalah, dan doa harian. Materinya bertahap dalam enam kelas, dari Pemula 1 sampai Akhir 2." },
+  { q: "Bagaimana cara lulus dan naik kelas?", a: "Di akhir kelas ada uji capaian langsung bersama pengajar, umumnya minimal 8 benar dari 10. Bila kehadiran dan semua capaian terpenuhi, kamu mendapat sertifikat penyelesaian dan bisa lanjut ke kelas berikutnya." },
   { family: true, q: "Anak saya baru 3–6 tahun. Belajar apa?", a: "Mengenal huruf hijaiyah lewat lagu dan permainan, doa harian, adab, dan kisah nabi. Orang tua yang mengelola akun dan menerima catatan perkembangan." },
-  { q: "Bayarnya pakai apa?", a: "QRIS, Virtual Account, atau e-wallet lewat payment gateway berizin." },
+  { q: "Bayarnya pakai apa?", a: "Transfer bank, lalu kirim buktinya ke admin lewat WhatsApp. Kelasmu aktif setelah pembayaran dikonfirmasi." },
 ];
 const faqs = FAQS.filter((f) => FAMILY_ENABLED || !f.family);
 
 /** Proposisi nilai ilmuone (4 pilar). Klaim faktual & berbasis proses — lihat aturan copy di CLAUDE.md. */
 const proof = [
-  [IconUsers, "Kelas kecil & personal", "5–10 orang per kelas, atau privat 1-on-1"],
+  [IconUsers, "Kelas kecil & personal", "4–10 orang per kelas, atau privat 1-on-1"],
   [IconCalendar, "Fleksibel", "Online, sesuai waktumu"],
   [IconChart, "Terukur", "Progres jelas dan bertahap"],
   [IconShield, "Terpercaya", "Materi dikurasi & ditinjau sebelum terbit"],
 ] as const;
 
 const WAYS = [
-  { icon: IconUsers, title: "Kelas kelompok", body: "5–10 peserta, satu pengajar, jadwal tetap.", facts: [["Durasi", "60–90 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
-  { icon: IconUser, title: "Privat 1-on-1", body: "Berdua dengan pengajar pilihanmu, di slot yang pas dengan jadwalmu.", facts: [["Paket", "4, 8, atau 12 sesi"], ["Jadwal", "Fleksibel / tetap"]], href: "/program?format=privat", cta: "Lihat paket privat", price: "privat" as const },
+  { icon: IconUsers, title: "Kelas kelompok", body: "4–10 peserta, satu pengajar, jadwal tetap.", facts: [["Durasi", "60 menit/sesi"], ["Giliran baca", "±6 menit tiap sesi"]], href: "/program?format=kelompok", cta: "Pilih jadwal kelas", price: "kelompok" as const },
+  { icon: IconUser, title: "Privat 1-on-1", body: "Berdua dengan pengajar, di jadwal yang disepakati bersama admin.", facts: [["Materi", "Sama dengan kelas kelompok"], ["Jadwal", "Sesuai kesepakatan"]], href: "/program?format=privat", cta: "Lihat paket privat", price: "privat" as const },
   { icon: Khatam, title: "Anak & keluarga", body: "Kelas usia 3–6 tahun dan paket keluarga — orang tua yang mengelola.", facts: [["Akun", "Dikelola orang tua"], ["Materi", "Huruf hijaiyah, doa harian, kisah nabi"]], href: "/program?segmen=child", cta: "Lihat kelas anak", price: undefined, family: true },
 ];
 const ways = WAYS.filter((w) => FAMILY_ENABLED || !("family" in w));
@@ -153,7 +153,7 @@ export default function Home() {
               Belajar ngaji dari nol, <span className="text-brand">tanpa malu.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Dibimbing pengajar milenial &amp; Gen Z yang kompeten, relevan, dan dekat dengan gaya belajar generasi sekarang — lolos seleksi bacaan &amp; pelatihan mengajar. Tahsin, tajwid, hafalan, dan dasar agama Islam, kapan saja dan di mana saja.
+              Dibimbing pengajar milenial &amp; Gen Z yang kompeten, relevan, dan dekat dengan gaya belajar generasi sekarang — lolos seleksi bacaan &amp; pelatihan mengajar. Tahsin, tajwid, dan dasar agama Islam, kapan saja dan di mana saja.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/daftar" className={buttonClass("cta", "min-h-12 px-6")}>Mulai Belajar</Link>
@@ -161,7 +161,7 @@ export default function Home() {
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-ink-2">
               <li className="flex items-center gap-2"><IconUser size={18} className="text-brand" />Pengajar sesama jenis</li>
-              <li className="flex items-center gap-2"><IconLock size={18} className="text-brand" />Rekamanmu privat</li>
+              <li className="flex items-center gap-2"><IconUsers size={18} className="text-brand" />4–10 orang per kelas</li>
               <li className="flex items-center gap-2"><IconCalendar size={18} className="text-brand" />Tes penempatan ±5 menit</li>
             </ul>
           </div>
@@ -207,7 +207,7 @@ export default function Home() {
       <section id="cara-kerja" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-end">
           <h2 className="text-3xl font-bold sm:text-4xl">Satu siklus belajar di ilmuone</h2>
-          <p className="text-lg text-muted">Bacaan dan hafalan Al-Qur&apos;an dipelajari dengan cara yang sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Begini rasanya di ilmuone — dari hari pertama sampai naik level.</p>
+          <p className="text-lg text-muted">Bacaan Al-Qur&apos;an dipelajari dengan cara yang sejak dulu disebut <Term k="talaqqi">talaqqi</Term>: membaca di hadapan guru, dikoreksi, lalu mengulang. Begini rasanya di ilmuone — dari hari pertama sampai naik kelas.</p>
         </div>
         <div className="mt-8"><CycleStory /></div>
       </section>

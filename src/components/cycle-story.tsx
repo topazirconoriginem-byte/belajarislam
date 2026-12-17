@@ -2,17 +2,16 @@
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { buttonClass, cx } from "./ui";
-import { IconAward, IconCalendar, IconCheck, IconChat, IconLock, IconMic, IconMushaf, IconReplay, IconUsers } from "./icons";
-import { TalaqqiDemo } from "./talaqqi-demo";
+import { IconAward, IconCalendar, IconCheck, IconChat, IconMushaf, IconReplay, IconUsers } from "./icons";
 
 /** Satu siklus belajar di ilmuone (PRD §5.2) — 6 langkah, narasi orang kedua, tanpa auto-play. */
 const STEPS = [
-  { key: "tes", icon: IconMushaf, eyebrow: "Hari 1 · 10 menit", title: "Tes penempatan", body: "Baca beberapa potongan ayat dari ponselmu. Pengajar mendengarkan dan merekomendasikan level yang pas — tanpa perlu membaca di depan siapa pun.", Visual: PlacementCard },
-  { key: "pilih", icon: IconUsers, eyebrow: "Minggu 1", title: "Pilih kelas atau privat", body: "Gabung kelas kecil 5–10 orang dengan jadwal tetap, atau privat 1-on-1 di jam yang kamu pilih. Pengajarnya sesama jenis.", Visual: ClassCard },
+  { key: "tes", icon: IconMushaf, eyebrow: "Hari 1 · 10 menit", title: "Tes penempatan", body: "Baca beberapa potongan ayat dari ponselmu. Pengajar mendengarkan dan merekomendasikan kelas yang pas — tanpa perlu membaca di depan siapa pun.", Visual: PlacementCard },
+  { key: "pilih", icon: IconUsers, eyebrow: "Minggu 1", title: "Pilih kelas atau privat", body: "Gabung kelas kecil 4–10 orang dengan jadwal tetap, atau ambil kelas yang sama secara privat 1-on-1. Pengajarnya sesama jenis.", Visual: ClassCard },
   { key: "kelas", icon: IconCalendar, eyebrow: "Tiap pekan", title: "Belajar bareng pengajar", body: "Lewat video call, pengajar mencontohkan bacaan, lalu kamu membaca bergiliran. Materi tiap sesi sudah disiapkan dan bisa diulang kapan saja.", Visual: LiveCard },
-  { key: "rekam", icon: IconMic, eyebrow: "Kapan saja", title: "Rekam bacaanmu", body: "Di sela kesibukan, rekam setoran bacaan dari ponsel. Rekamanmu privat — hanya pengajarmu dan pengawasnya yang mendengar.", Visual: RecorderMock },
-  { key: "koreksi", icon: IconChat, eyebrow: "Maks. 48 jam", title: "Dikoreksi tepat di detiknya", body: "Pengajar menandai bagian yang keliru tepat di detiknya, memberi contoh suara yang benar, dan nilai per kemampuan.", Visual: TalaqqiDemo },
-  { key: "naik", icon: IconAward, eyebrow: "Akhir level", title: "Perbaiki, ujian, naik level", body: "Rekam ulang sampai benar, lalu ikuti ujian level. Lulus berarti sertifikat penyelesaian level terbit — dan siklusnya berlanjut di level berikutnya.", Visual: LevelUpCard },
+  { key: "koreksi", icon: IconChat, eyebrow: "Di setiap sesi", title: "Dikoreksi, lalu diulang", body: "Pengajar memberi contoh, kamu menirukan (talaqqi), lalu mengulang sampai tepat (takrar). Catatan dan nilai tiap sesi tersimpan di akunmu.", Visual: FeedbackCard },
+  { key: "uji", icon: IconCheck, eyebrow: "Pertemuan terakhir", title: "Uji capaian", body: "Pengajar menguji langsung sesuai target kelas, umumnya minimal 8 benar dari 10. Belum lulus? Kamu mendapat rencana perbaikan dan jadwal uji ulang.", Visual: OutcomeCard },
+  { key: "naik", icon: IconAward, eyebrow: "Setelah lulus", title: "Sertifikat & kelas berikutnya", body: "Sertifikat penyelesaian terbit, lalu kamu melanjutkan ke kelas berikutnya dalam jalur enam kelas.", Visual: LevelUpCard },
 ];
 
 export function CycleStory() {
@@ -94,8 +93,8 @@ function PlacementCard() {
   return (
     <Mock>
       <p className="text-xs font-bold uppercase tracking-wider text-muted">Hasil tes penempatan</p>
-      <p className="mt-2 font-display text-2xl font-bold">Level 1 — Membaca Lancar</p>
-      <p className="mt-1 text-sm text-muted">Huruf & harakat sudah dikenal. Fokus: bacaan bersambung dan panjang-pendek.</p>
+      <p className="mt-2 font-display text-2xl font-bold">Tahsin Pemula 2</p>
+      <p className="mt-1 text-sm text-muted">Huruf & harakat sudah dikenal. Fokus: huruf bersambung, tanwin, sukun, dan tasydid.</p>
       <ul className="mt-4 space-y-2 text-sm">
         {[["Pengenalan huruf", 4], ["Harakat", 3], ["Bacaan bersambung", 2]].map(([k, v]) => (
           <li key={k as string} className="flex items-center gap-3"><span className="w-36 shrink-0">{k}</span>
@@ -109,14 +108,14 @@ function PlacementCard() {
 function ClassCard() {
   return (
     <Mock>
-      <div className="flex flex-wrap gap-1.5 text-xs font-semibold"><span className="rounded-full bg-brand-soft px-2.5 py-0.5">Level 1</span><span className="rounded-full bg-brand-soft px-2.5 py-0.5">Kelompok · Ikhwan</span></div>
-      <p className="mt-2 font-display text-xl font-bold">Membaca Lancar — Malam</p>
-      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><IconCalendar size={16} /> Selasa & Kamis · 19.30 · 10 sesi</p>
+      <div className="flex flex-wrap gap-1.5 text-xs font-semibold"><span className="rounded-full bg-brand-soft px-2.5 py-0.5">Tahsin</span><span className="rounded-full bg-brand-soft px-2.5 py-0.5">Kelompok · Ikhwan</span></div>
+      <p className="mt-2 font-display text-xl font-bold">Pemula 2 — Malam</p>
+      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><IconCalendar size={16} /> Selasa & Kamis · 19.30 · 4 pertemuan</p>
       <div className="mt-4 flex items-center justify-between gap-3">
         <div className="flex -space-x-2">{["A", "R", "F", "D", "Y", "M"].map((c) => <span key={c} className="grid h-8 w-8 place-items-center rounded-full border-2 border-bg bg-sand text-xs font-bold">{c}</span>)}</div>
         <span className="rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">Sisa 4 kursi</span>
       </div>
-      <p className="mt-4 border-t border-line pt-3 text-sm text-muted">atau <b className="text-ink">Privat 1-on-1</b> — pilih slot pengajar sesuai jadwalmu.</p>
+      <p className="mt-4 border-t border-line pt-3 text-sm text-muted">atau <b className="text-ink">Privat 1-on-1</b> — materi sama, jadwal kamu yang pilih.</p>
     </Mock>
   );
 }
@@ -124,8 +123,8 @@ function ClassCard() {
 function LiveCard() {
   return (
     <Mock>
-      <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-muted">Sesi 4 dari 10</p><span className="flex items-center gap-1.5 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger"><span className="h-2 w-2 rounded-full bg-danger" />Live 19.30</span></div>
-      <p className="mt-2 font-display text-xl font-bold">Mad thabi&apos;i & mad wajib</p>
+      <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-muted">Pertemuan 2 dari 4</p><span className="flex items-center gap-1.5 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger"><span className="h-2 w-2 rounded-full bg-danger" />Live 19.30</span></div>
+      <p className="mt-2 font-display text-xl font-bold">Tanwin & sukun</p>
       <div className="mt-4 grid grid-cols-3 gap-2">
         {["Ustadz", "Kamu", "A", "R", "F", "D"].map((n, i) => (
           <div key={n} className={cx("grid aspect-video place-items-center rounded-xl text-xs font-bold", i === 1 ? "bg-cta text-cta-ink ring-2 ring-cta" : i === 0 ? "bg-deep text-deep-ink" : "bg-sand")}>{n}</div>
@@ -136,20 +135,27 @@ function LiveCard() {
   );
 }
 
-const WAVE = [6, 10, 16, 12, 22, 30, 18, 26, 34, 24, 14, 20, 28, 36, 30, 22, 16, 24, 32, 26, 18, 12, 20, 28, 22, 14, 10, 18, 24, 16, 10, 6];
-function RecorderMock() {
+function FeedbackCard() {
   return (
     <Mock>
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">Setoran · Al-Fātiḥah 1–4</p>
-      <div className="mt-4 flex h-20 items-center gap-[3px]" aria-hidden>
-        {WAVE.map((h, i) => <span key={i} className={cx("flex-1 rounded-full", i < 20 ? "bg-tajwid-red" : "bg-line")} style={{ height: `${h * 2}px` }} />)}
-      </div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="font-mono text-sm tabular-nums">00:42</span>
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-tajwid-red text-white shadow-lg"><IconMic size={26} /></span>
-        <span className="text-sm font-semibold text-brand">Selesai</span>
-      </div>
-      <p className="mt-4 flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-sm"><IconLock size={16} className="shrink-0 text-brand" /> Hanya pengajarmu yang mendengar rekaman ini.</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted">Catatan pengajar · Pertemuan 2</p>
+      <p className="mt-2 font-display text-xl font-bold">Contoh umpan balik</p>
+      <ul className="mt-4 space-y-2 text-sm">
+        <li className="flex gap-2 rounded-xl bg-ok-soft px-3 py-2"><IconCheck size={18} className="shrink-0 text-ok" /> Bacaan fathah dan kasrah sudah tepat.</li>
+        <li className="flex gap-2 rounded-xl bg-warn-soft px-3 py-2"><IconReplay size={18} className="shrink-0 text-warn" /> Ulangi perbedaan bunyi ha dan kha.</li>
+      </ul>
+      <p className="mt-4 border-t border-line pt-3 text-sm text-muted">Nilai sesi: <b className="text-ink">4 dari 5</b></p>
+    </Mock>
+  );
+}
+
+function OutcomeCard() {
+  return (
+    <Mock>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted">Uji capaian · Tahsin Pemula 1</p>
+      <p className="mt-2 font-display text-3xl font-bold tabular-nums">9 <span className="text-lg text-muted">dari 10 benar</span></p>
+      <div className="mt-4 flex gap-1" aria-hidden>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <span key={n} className={cx("h-2.5 flex-1 rounded-full", n <= 9 ? "bg-ok" : "bg-line")} />)}</div>
+      <p className="mt-4 flex items-center gap-2 text-sm"><IconCheck size={18} className="text-ok" /> Syarat lulus minimal 8 dari 10 terpenuhi.</p>
     </Mock>
   );
 }
@@ -160,16 +166,16 @@ function LevelUpCard() {
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-muted">Kemajuanmu</p>
         <ul className="mt-2 space-y-1.5 text-sm">
-          {[["Panjang-pendek", 2, 4], ["Pelafalan huruf", 2, 3], ["Kelancaran", 3, 4]].map(([k, a, b]) => (
+          {[["Huruf bersambung", 2, 4], ["Tanwin & sukun", 2, 3], ["Tasydid", 3, 4]].map(([k, a, b]) => (
             <li key={k as string} className="flex items-center justify-between gap-3"><span>{k}</span><span className="font-semibold tabular-nums"><span className="text-muted">{a}</span> → <span className="text-ok">{b}</span>/4</span></li>
           ))}
         </ul>
       </div>
       <div className="rounded-2xl bg-deep p-4 text-deep-ink">
-        <p className="text-xs font-bold uppercase tracking-wider opacity-75">Sertifikat penyelesaian level</p>
-        <p className="mt-1 font-display text-lg font-bold">Level 1 — Membaca Lancar ✓</p>
+        <p className="text-xs font-bold uppercase tracking-wider opacity-75">Sertifikat penyelesaian kelas</p>
+        <p className="mt-1 font-display text-lg font-bold">Tahsin Pemula 2 ✓</p>
       </div>
-      <p className="flex items-center gap-2 text-sm font-semibold text-brand"><IconReplay size={16} /> Siklus berlanjut di Level 2 — Tajwid Dasar</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-brand"><IconReplay size={16} /> Berlanjut ke Tahsin Menengah 1</p>
     </Mock>
   );
 }

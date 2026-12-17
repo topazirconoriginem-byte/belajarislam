@@ -26,7 +26,7 @@ const QUESTIONS: { key: string; ask: (name: string) => string; options: string[]
   {
     key: "tujuan",
     ask: () => "Apa yang paling ingin kamu capai?",
-    options: ["Bisa membaca Al-Qur'an", "Memperbaiki bacaan (tahsin & tajwid)", "Menambah hafalan", "Memahami dasar agama"],
+    options: ["Bisa membaca Al-Qur'an", "Memperbaiki bacaan (tahsin & tajwid)", "Memahami dasar agama"],
     reply: () => "Baik, kami catat supaya pengajar tahu arah belajarmu.",
   },
   {

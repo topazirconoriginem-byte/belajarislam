@@ -18,3 +18,18 @@ export async function settingBool(sb: SupabaseClient, key: string, fallback: boo
   const { data } = await sb.from("policy_settings").select("value").eq("key", key).maybeSingle();
   return typeof data?.value === "boolean" ? data.value : fallback;
 }
+
+/** Angka tunggal dari policy_settings (mis. pricing.group_per_session), dengan fallback bila belum ada. */
+export async function settingNumber(sb: SupabaseClient, key: string, fallback: number): Promise<number> {
+  const { data } = await sb.from("policy_settings").select("value").eq("key", key).maybeSingle();
+  return typeof data?.value === "number" ? data.value : fallback;
+}
+
+/** Teks dari policy_settings (mis. payment.manual_instructions), dengan fallback bila belum ada. */
+export async function settingText(sb: SupabaseClient, key: string, fallback = ""): Promise<string> {
+  const { data } = await sb.from("policy_settings").select("value").eq("key", key).maybeSingle();
+  return typeof data?.value === "string" ? data.value : fallback;
+}
+
+/** Pembayaran manual (transfer, dikonfirmasi admin) — bawaan selama MVP. */
+export const isManualPayment = async (sb: SupabaseClient) => (await settingText(sb, "payment.mode", "manual")) === "manual";

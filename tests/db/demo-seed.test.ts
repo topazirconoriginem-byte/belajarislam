@@ -4,8 +4,8 @@ import { createDb } from "./harness";
 
 /** supabase/demo/demo_seed.sql harus berjalan di atas akun demo dasar & idempoten. */
 describe("demo seed", () => {
-  it("membuat kelas demo lengkap dan aman dijalankan ulang", async () => {
-    const db = await createDb();
+  it("satu kelas per level silabus, aman dijalankan ulang, dan bisa direset", async () => {
+    const db = await createDb({ family: false });
     // Stub kolom auth yang dipakai seeder (harness hanya punya kolom minimal)
     await db.exec(`
       alter table auth.users add column instance_id uuid, add column aud text, add column role text,
@@ -17,46 +17,68 @@ describe("demo seed", () => {
     `);
     await db.exec(readFileSync("supabase/seed.sql", "utf8"));
     const ym = (y: number) => `${new Date().getFullYear() - y}-01`;
-    const base: [string, string, string, number, string?][] = [
+    const base: [string, string, string, number][] = [
       ["peserta@nahwa.test", "Ahmad Peserta", "ikhwan", 28], ["pesertaakhwat@nahwa.test", "Fatimah Peserta", "akhwat", 28],
       ["ustadz@nahwa.test", "Ustadz Fulan", "ikhwan", 25], ["ustadzah@nahwa.test", "Ustadzah Aisyah", "akhwat", 24],
       ["musyrif@nahwa.test", "Musyrif Hasan", "ikhwan", 32], ["dewan@nahwa.test", "Dewan", "ikhwan", 55],
-      ["admin@nahwa.test", "Admin", "ikhwan", 32], ["remaja@nahwa.test", "Remaja", "ikhwan", 15, "teen"],
+      ["musyrifah@nahwa.test", "Musyrifah Salamah", "akhwat", 33], ["admin@nahwa.test", "Admin", "ikhwan", 32],
     ];
     const id: Record<string, string> = {};
-    for (const [email, name, grp, age, flow] of base) {
-      id[email] = await db.signUp(email, { full_name: name, birth_ym: ym(age), learning_group: grp, ...(flow ? { flow } : {}) });
+    for (const [email, name, grp, age] of base) {
+      id[email] = await db.signUp(email, { full_name: name, birth_ym: ym(age), learning_group: grp });
     }
     await db.query(`update auth.users set encrypted_password = 'x' where email = 'peserta@nahwa.test'`);
     await db.exec(`
-      insert into teacher_profiles (user_id, display_name, status, can_teach_minors, safeguarding_trained_at)
-      values ('${id["ustadz@nahwa.test"]}', 'Ustadz Fulan', 'active', true, now()),
-             ('${id["ustadzah@nahwa.test"]}', 'Ustadzah Aisyah', 'active', true, now()),
-             ('${id["musyrif@nahwa.test"]}', 'Musyrif Hasan', 'active', true, now());
+      insert into teacher_profiles (user_id, display_name, status) values
+        ('${id["musyrif@nahwa.test"]}', 'Musyrif Hasan', 'active'), ('${id["musyrifah@nahwa.test"]}', 'Musyrifah Salamah', 'active');
+      insert into teacher_profiles (user_id, display_name, status, supervisor_id) values
+        ('${id["ustadz@nahwa.test"]}', 'Ustadz Fulan', 'active', '${id["musyrif@nahwa.test"]}'),
+        ('${id["ustadzah@nahwa.test"]}', 'Ustadzah Aisyah', 'active', '${id["musyrifah@nahwa.test"]}');
+      insert into user_roles (user_id, role) values
+        ('${id["ustadz@nahwa.test"]}', 'teacher'), ('${id["ustadzah@nahwa.test"]}', 'teacher'), ('${id["admin@nahwa.test"]}', 'admin'),
+        ('${id["musyrif@nahwa.test"]}', 'musyrif'), ('${id["musyrifah@nahwa.test"]}', 'musyrif');
     `);
     const seed = readFileSync("supabase/demo/demo_seed.sql", "utf8");
+    const reset = readFileSync("supabase/demo/demo_reset.sql", "utf8");
+    const one = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows[0];
+    const check = async () => {
+      const r = await db.query<{ k: string; status: string; sesi: number; peserta: number; materi: number; rp: number }>(
+        `select right(k.id::text, 4) k, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
+                (select count(*)::int from class_members m where m.class_id = k.id and m.status in ('active', 'completed')) peserta,
+                (select count(*)::int from class_session_plans p where p.class_id = k.id) materi, (p.price_idr / 1000)::int rp
+           from classes k join products p on p.id = k.price_product_id where k.id::text like 'dc000000-%' order by k.id`);
+      expect(Object.fromEntries(r.rows.map((x) => [x.k, [x.status, x.sesi, x.peserta, x.materi, x.rp]]))).toEqual({
+        a021: ["open", 4, 3, 4, 200], a022: ["open", 4, 4, 4, 200], a023: ["running", 4, 5, 4, 200],
+        a024: ["confirmed", 4, 4, 4, 200], a025: ["running", 6, 4, 6, 300], a026: ["draft", 0, 0, 8, 400],
+        b021: ["completed", 6, 5, 6, 300], b022: ["open", 6, 3, 6, 300], b023: ["confirmed", 6, 6, 6, 300],
+        b024: ["running", 6, 4, 6, 300], b025: ["running", 4, 4, 4, 200], b026: ["draft", 0, 0, 4, 200],
+      });
+      expect(await one(`select (select count(*)::int from certificates) sertifikat, (select count(*)::int from level_exams where status = 'scored') antre,
+          (select count(*)::int from orders where status = 'pending') pending, (select count(*)::int from orders where status = 'paid') lunas,
+          (select count(*)::int from credit_ledger) kredit, (select count(*)::int from notifications where sent_at is null) notif`))
+        .toEqual({ sertifikat: 3, antre: 4, pending: 1, lunas: 1, kredit: 0, notif: 0 });
+    };
     await db.exec(seed);
     await db.exec(seed);
-    const r = await db.query<{ k: string; status: string; sesi: number; peserta: number; materi: number }>(
-      `select right(k.id::text, 2) k, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
-              (select count(*)::int from class_members m where m.class_id = k.id and m.status = 'active') peserta,
-              (select count(*)::int from class_session_plans p where p.class_id = k.id) materi
-         from classes k where k.id::text like 'dc000000-%' order by k.id`);
-    const by = Object.fromEntries(r.rows.map((x) => [x.k, [x.status, x.sesi, x.peserta, x.materi]]));
-    expect(by).toEqual({
-      "0a": ["running", 8, 6, 8], "0b": ["confirmed", 8, 6, 8], "0c": ["open", 8, 3, 8], "0d": ["open", 8, 1, 8], "0e": ["draft", 0, 0, 8],
-      "0f": ["running", 8, 5, 8], "10": ["open", 8, 3, 8], "11": ["confirmed", 8, 6, 8], "12": ["open", 8, 3, 8], "13": ["running", 12, 6, 12],
-      "14": ["running", 4, 3, 8], "15": ["running", 8, 6, 8],
-    });
-    const att = await db.query<{ n: number; scored: number }>(`select count(*)::int n, count(score)::int scored from attendance`);
-    expect(att.rows[0].n).toBeGreaterThan(0);
-    expect(att.rows[0].scored).toBeGreaterThan(0);
-    const users = await db.query<{ n: number }>(`select count(*)::int n from profiles where email like '%@nahwa.test'`);
-    expect(users.rows[0].n).toBe(base.length + 14);
-    const kids = await db.query<{ n: number }>(
-      `select count(*)::int n from profiles p join guardian_links g on g.minor_user_id = p.id and g.status = 'active' where p.account_type = 'child'`);
-    expect(kids.rows[0].n).toBe(7);
-    const credit = await db.query<{ n: number }>(`select credit_balance_product(user_id, product_id) n from credit_ledger where id = 'dc200000-0000-4000-8000-000000000001'`);
-    expect(credit.rows[0].n).toBe(4);
-  });
+    await check();
+    expect((await one(`select count(*)::int n from profiles where email like '%@nahwa.test'`)).n).toBe(base.length + 21);
+
+    await db.exec(reset);
+    expect(await one(`select (select count(*)::int from classes) kelas, (select count(*)::int from orders) pesanan,
+        (select count(*)::int from demo_backup.classes) cadangan, (select count(*)::int from levels where status = 'published') terbit`))
+      .toEqual({ kelas: 0, pesanan: 0, cadangan: 12, terbit: 12 });
+    const taught = await db.as(null, (tx) => tx.query<{ code: string }>(`select code from syllabus_topics where id in (select rpc_taught_topics())`));
+    const codes = taught.rows.map((x) => x.code);
+    expect(codes).toContain("tahsin.tajwid.gharib");
+    expect(codes).not.toContain("pai.fiqh.ibadah.haji_umrah");
+    expect(codes).not.toContain("pai.hafalan.doa.kendaraan");
+
+    await db.exec(seed);
+    await check();
+
+    // Akun asli di kelas demo menggagalkan reset
+    const real = await db.signUp("asli@x.id", { full_name: "Asli", birth_ym: ym(30), learning_group: "akhwat" });
+    await db.query(`insert into class_members (class_id, user_id, status) values ('dc000000-0000-4000-8000-00000000a021', $1, 'active')`, [real]);
+    await expect(db.exec(reset)).rejects.toThrow(/akun atau order asli/);
+  }, 30_000);
 });

@@ -569,6 +569,6 @@ describe("Tes penempatan percakapan, retensi rekaman & peran admin (0027)", () =
       `select has_role('finance', $1) fin, has_role('privacy_admin', $1) priv,
               has_any_role(array['privacy_admin']::app_role[], $1) any, has_role('finance', $2) learner`, [ids.admin, ids.adult]);
     expect(r).toEqual({ fin: true, priv: true, any: true, learner: false });
-    expect(await one(`select value from policy_settings where key = 'payment.bypass'`)).toEqual({ value: true });
+    expect(await one(`select value from policy_settings where key = 'payment.bypass'`)).toEqual({ value: false });
   });
 });

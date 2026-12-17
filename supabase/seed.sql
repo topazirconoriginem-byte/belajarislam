@@ -100,7 +100,7 @@ update public.placement_passages set translit = v.translit, translation_id = v.t
 -- Level 0–4 Tahsin = kelas khusus berjenjang (track 'special').
 -- =============================================================================
 insert into public.programs (id, slug, title, summary, status, sort_order) values
-  ('00000000-0000-4000-8000-000000000002', 'pai', 'Pendidikan Agama Islam', 'Akidah, ibadah, akhlak, muamalah, hafalan, dan doa harian.', 'published', 2)
+  ('00000000-0000-4000-8000-000000000002', 'pai', 'Agama Islam', 'Akidah, fiqh, akhlak, muamalah, dan doa harian.', 'published', 2)
 on conflict (slug) do nothing;
 
 insert into public.levels (program_id, number, title, focus, typical_learner, duration_weeks, session_count, track, segment, status) values
@@ -317,38 +317,44 @@ select p.id, t.id
 on conflict do nothing;
 
 -- =============================================================================
--- Silabus dewasa (docs/SILABUS_Dewasa.md): Tahsin 12–14, Agama Islam 16–18.
--- Kurikulum dewasa lama (Tahsin 11, PAI 11–15) diarsipkan sekali saja, hanya bila belum pernah dipakai kelas.
+-- Silabus dewasa (docs/SILABUS_Dewasa.md): Tahsin 21–26, Agama Islam 21–26 (butuh migrasi 0030).
+-- Kurikulum dewasa lama (Tahsin 11–14, PAI 11–18) diarsipkan sekali saja, hanya bila belum pernah dipakai kelas.
 -- =============================================================================
 update public.levels l set status = 'archived'
   from public.programs pr
  where pr.id = l.program_id and l.status <> 'archived'
-   and ((pr.slug = 'tahsin' and l.number = 11 and l.title = 'Tahsin Dewasa')
-        or (pr.slug = 'pai' and l.number between 11 and 15 and l.title like 'PAI Dewasa%'))
+   and ((pr.slug = 'tahsin' and l.number between 11 and 14 and l.title like 'Tahsin Dewasa%')
+        or (pr.slug = 'pai' and l.number between 11 and 18 and (l.title like 'PAI Dewasa%' or l.title like 'Agama Islam Dewasa%')))
    and not exists (select 1 from public.classes c where c.level_id = l.id)
-   and not exists (select 1 from public.levels n where n.program_id = l.program_id and n.number = case pr.slug when 'tahsin' then 12 else 16 end);
+   and not exists (select 1 from public.levels n where n.program_id = l.program_id and n.number = 21);
 
 insert into public.levels (program_id, number, title, focus, typical_learner, duration_weeks, session_count, track, segment, status, outcomes)
 select pr.id, x.number, x.title, x.focus, x.learner, x.weeks, x.sessions, 'standard', 'adult', 'published', x.outcomes::jsonb
   from (values
-    ('tahsin', 12, 'Tahsin Dewasa · Pemula', 'Huruf hijaiyah, harakat, dasar makhraj & sifat huruf', 'Belum kenal huruf atau masih terbata-bata', 8, 8,
-     '[{"key":"bacaan","title":"Huruf, harakat & makhraj dasar","outcome":"Menyebut dan membedakan huruf hijaiyah serta harakat sesuai makhraj dan sifat dasarnya, lalu membaca kata dan ayat pendek.","method":"count","total":10,"min":8,"practice":false}]'),
-    ('tahsin', 13, 'Tahsin Dewasa · Menengah', 'Nun sukun & tanwin, mim sukun, ghunnah, lam ta''rif', 'Sudah bisa membaca, tajwid belum rapi', 8, 8,
-     '[{"key":"tajwid","title":"Tajwid terapan","outcome":"Mempraktikkan hukum nun sukun, tanwin, dan mim sukun, menjaga ghunnah, serta membedakan lam qamariyah dan syamsiyah.","method":"count","total":10,"min":8,"practice":false}]'),
-    ('tahsin', 14, 'Tahsin Dewasa · Akhir', 'Mad, qalqalah, ra'', lam jalalah, waqf & ibtida''', 'Sudah menguasai tajwid dasar', 10, 12,
-     '[{"key":"tartil","title":"Tajwid lanjutan & tartil","outcome":"Membedakan mad asli dan far''i, menerapkan qalqalah serta tebal-tipis ra'' dan lam jalalah, lalu menentukan waqf dan ibtida'' yang menjaga makna ayat.","method":"count","total":10,"min":8,"practice":false}]'),
-    ('pai', 16, 'Agama Islam Dewasa · Pemula', 'Akidah akhlak & fiqh ibadah: rukun iman, thaharah, shalat', 'Ingin memulai dari dasar', 10, 12,
-     '[{"key":"akidah","title":"Akidah akhlak","outcome":"Menjelaskan rukun Islam dan rukun iman, mengenali malaikat dan lima nabi Ulul Azmi, serta memahami sifat wajib dan mustahil bagi Allah.","method":"count","total":10,"min":8,"practice":false},
-       {"key":"ibadah","title":"Fiqh ibadah","outcome":"Mempraktikkan thaharah dan shalat dengan niat yang sah serta memahami ketentuan dasar puasa dan zakat.","method":"count","total":10,"min":8,"practice":true}]'),
-    ('pai', 17, 'Agama Islam Dewasa · Menengah', 'Asmaul husna & adab, jual beli, ijarah, hafalan, Isra Mi''raj', 'Sudah memahami dasar akidah dan ibadah', 10, 12,
-     '[{"key":"akhlak","title":"Akidah akhlak","outcome":"Menghubungkan asmaul husna dengan sikap hidup, mengenali dasar penanggalan Hijriah, serta mempraktikkan adab harian dan kalimat thayyibah.","method":"count","total":10,"min":8,"practice":false},
-       {"key":"muamalah","title":"Fiqh muamalah","outcome":"Menjelaskan prinsip dasar akad jual beli dan sewa-menyewa serta menghindari praktik terlarang seperti riba.","method":"count","total":10,"min":8,"practice":false},
-       {"key":"hafalan","title":"Tahfidz & doa harian","outcome":"Menghafal target surah atau ayat pendek dan doa harian terpilih dengan bacaan yang tertib.","method":"target","practice":false},
-       {"key":"tematik","title":"Qur''an, hadits & sirah","outcome":"Mengaitkan dalil puasa dan zakat dengan fiqh ibadah, larangan berkata \"uff\" dengan adab, serta menjelaskan ringkasan Isra Mi''raj.","method":"count","total":10,"min":8,"practice":false}]'),
-    ('pai', 18, 'Agama Islam Dewasa · Akhir', 'Qard, syirkah, wakaf & infak, hafalan lanjutan, asbabun nuzul', 'Sudah menyelesaikan tingkat Menengah', 8, 8,
-     '[{"key":"muamalah","title":"Fiqh muamalah","outcome":"Membedakan utang-piutang, kerja sama usaha, serta infak, sedekah, dan wakaf sesuai akad dan penyalurannya.","method":"count","total":10,"min":8,"practice":false},
-       {"key":"hafalan","title":"Tahfidz & doa harian","outcome":"Menambah dan menjaga hafalan surah atau ayat serta doa harian.","method":"target","practice":false},
-       {"key":"ulumul_quran","title":"Ulumul Qur''an & hadits","outcome":"Menjelaskan turunnya Al-Qur''an secara berangsur-angsur dan kegunaan asbabun nuzul dalam memahami konteks ayat.","method":"count","total":10,"min":8,"practice":false}]')
+    ('tahsin', 21, 'Tahsin Dewasa · Pemula 1', 'Huruf hijaiyah tunggal, fathah-kasrah-dhammah, dasar makhraj', 'Belum kenal huruf hijaiyah', 4, 4,
+     '[{"key":"bacaan","title":"Huruf tunggal & harakat dasar","outcome":"Menyebut dan membedakan huruf hijaiyah tunggal berharakat fathah, kasrah, dan dhammah sesuai dasar makhraj.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('tahsin', 22, 'Tahsin Dewasa · Pemula 2', 'Huruf bersambung, tanwin, sukun, tasydid, dasar sifat huruf', 'Kenal huruf, masih terbata-bata', 4, 4,
+     '[{"key":"bacaan","title":"Huruf bersambung & tanda baca","outcome":"Menyebut dan membedakan huruf bersambung serta tanwin, sukun, dan tasydid sesuai makhraj dan sifat dasarnya, lalu membaca kata dan ayat pendek.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('tahsin', 23, 'Tahsin Dewasa · Menengah 1', 'Nun sukun & tanwin, ghunnah musyaddadah', 'Sudah bisa membaca, tajwid belum rapi', 4, 4,
+     '[{"key":"tajwid","title":"Tajwid terapan I","outcome":"Mempraktikkan izhar, idgham, iqlab, dan ikhfa'' pada nun sukun dan tanwin, serta ghunnah musyaddadah dengan dengung sekitar dua harakat pada ayat.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('tahsin', 24, 'Tahsin Dewasa · Menengah 2', 'Mim sukun, lam ta''rif, latihan gabungan', 'Sudah menguasai hukum nun sukun & tanwin', 4, 4,
+     '[{"key":"tajwid","title":"Tajwid terapan II","outcome":"Mempraktikkan ikhfa'' syafawi dan idgham mimi dengan dengung sekitar dua harakat, izhar syafawi dengan jelas, serta membedakan lam qamariyah dan syamsiyah pada ayat.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('tahsin', 25, 'Tahsin Dewasa · Akhir 1', 'Mad asli & far''i, qalqalah', 'Sudah menguasai tajwid terapan', 5, 6,
+     '[{"key":"tartil","title":"Mad & qalqalah","outcome":"Membedakan mad asli dan mad far''i serta menjaga kadar harakatnya, dan menerapkan qalqalah sughra, kubra, dan akbar secara tartil.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('tahsin', 26, 'Tahsin Dewasa · Akhir 2', 'Ra'' & lam jalalah, waqf & ibtida'', gharib, musykilat', 'Sudah menguasai mad dan qalqalah', 8, 8,
+     '[{"key":"tartil","title":"Tajwid lanjutan, gharib & musykilat","outcome":"Menerapkan ra'' tebal-tipis dan lam jalalah, menentukan waqf dan ibtida'' yang menjaga makna ayat, serta membaca contoh gharib dan musykilat secara tartil.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('pai', 21, 'Agama Islam Dewasa · Pemula 1', 'Rukun Islam & iman, rasul & malaikat, sifat Allah, dasar bersuci', 'Ingin memulai dari dasar', 5, 6,
+     '[{"key":"akidah_thaharah","title":"Akidah & dasar bersuci","outcome":"Menjelaskan rukun Islam dan rukun iman, mengenali malaikat dan lima nabi Ulul Azmi, memahami sifat wajib, mustahil, dan jaiz bagi Allah, serta mempraktikkan bersuci dari najis dan dasar wudhu.","method":"count","total":10,"min":8,"practice":true}]'),
+    ('pai', 22, 'Agama Islam Dewasa · Pemula 2', 'Tayamum, mandi wajib, shalat, dasar puasa & zakat', 'Sudah mengenal rukun iman dan dasar wudhu', 5, 6,
+     '[{"key":"ibadah","title":"Fiqh ibadah","outcome":"Mempraktikkan thaharah dan shalat dengan niat yang sah serta memahami ketentuan dasar ibadah pokok, termasuk puasa dan zakat.","method":"count","total":10,"min":8,"practice":true}]'),
+    ('pai', 23, 'Agama Islam Dewasa · Menengah 1', 'Asmaul husna, adab, kalimat thayyibah, halal-haram & jual beli', 'Sudah memahami dasar akidah dan ibadah', 5, 6,
+     '[{"key":"akhlak_muamalah","title":"Akhlak & jual beli","outcome":"Menghubungkan asmaul husna dengan sikap hidup, mengenali dasar penanggalan Hijriah, mempraktikkan adab harian dan kalimat thayyibah, serta menjelaskan prinsip dasar akad jual beli.","method":"count","total":10,"min":8,"practice":false}]'),
+    ('pai', 24, 'Agama Islam Dewasa · Menengah 2', 'Riba & ijarah, hafalan Juz ''Amma, doa harian, Isra Mi''raj', 'Sudah memahami adab harian dan dasar jual beli', 5, 6,
+     '[{"key":"muamalah_dalil","title":"Muamalah, dalil & sirah","outcome":"Menghindari praktik riba, menerapkan prinsip ijarah, serta mengaitkan ketentuan puasa dan zakat, larangan berkata \"uff\", dan ringkasan Isra Mi''raj dengan rujukannya.","method":"count","total":10,"min":8,"practice":false},{"key":"hafalan","title":"Tahfidz & doa harian","outcome":"Menghafal target surah atau ayat pendek Juz ''Amma dan doa harian terpilih dengan tertib.","method":"target","practice":false}]'),
+    ('pai', 25, 'Agama Islam Dewasa · Akhir 1', 'Qard, syirkah & mudharabah, infak-sedekah-wakaf, awal hafalan pilihan', 'Sudah menyelesaikan tingkat Menengah', 4, 4,
+     '[{"key":"muamalah","title":"Muamalah lanjutan","outcome":"Membedakan utang-piutang, kerja sama usaha, serta infak, sedekah, dan wakaf sesuai akad dan penyalurannya.","method":"count","total":10,"min":8,"practice":false},{"key":"hafalan","title":"Tahfidz & doa harian","outcome":"Memulai hafalan surah atau ayat pilihan dan doa perlindungan sesuai target modul.","method":"target","practice":false}]'),
+    ('pai', 26, 'Agama Islam Dewasa · Akhir 2', 'Hafalan lanjutan, dzikir pagi-petang, kodifikasi Al-Qur''an, asbabun nuzul', 'Sudah menyelesaikan Akhir 1', 4, 4,
+     '[{"key":"ulumul_quran","title":"Ulumul Qur''an & hadits","outcome":"Menjelaskan turunnya Al-Qur''an secara berangsur-angsur, kodifikasinya, dan kegunaan asbabun nuzul dalam memahami konteks ayat.","method":"count","total":10,"min":8,"practice":false},{"key":"hafalan","title":"Tahfidz & doa harian","outcome":"Menambah dan menjaga hafalan surah atau ayat serta dzikir pagi-petang sesuai target modul.","method":"target","practice":false}]')
   ) as x(prog, number, title, focus, learner, weeks, sessions, outcomes)
   join public.programs pr on pr.slug = x.prog
 on conflict (program_id, number) do nothing;
@@ -356,66 +362,68 @@ on conflict (program_id, number) do nothing;
 -- Rencana sesi + topik. Topik hanya ditautkan saat rencana baru dibuat, agar suntingan admin tidak tertimpa.
 create temp table _sp (prog text, num int, seq int, title text, summary text, topics text[]);
 insert into _sp values
-  ('tahsin', 12, 1, 'Pemetaan bacaan & huruf tunggal', 'Memetakan bacaan awal, lalu mengenal huruf hijaiyah satu per satu.', '{tahsin.hijaiyah.bentuk,tahsin.hijaiyah.bunyi}'),
-  ('tahsin', 12, 2, 'Huruf bersambung', 'Bentuk huruf di awal, tengah, dan akhir kata serta huruf yang mirip.', '{tahsin.hijaiyah.mirip,tahsin.harakat.bersambung}'),
-  ('tahsin', 12, 3, 'Fathah, kasrah, dhammah', 'Membaca tiga harakat dasar dengan tepat.', '{tahsin.harakat.harakat_tanwin}'),
-  ('tahsin', 12, 4, 'Tanwin & sukun', 'Membaca tanwin dan huruf mati dalam kata.', '{tahsin.harakat.harakat_tanwin,tahsin.harakat.sukun_tasydid}'),
-  ('tahsin', 12, 5, 'Tasydid & membaca kata', 'Membaca huruf bertasydid, lalu merangkai kata.', '{tahsin.harakat.sukun_tasydid,tahsin.harakat.bersambung}'),
-  ('tahsin', 12, 6, 'Dasar makhraj', 'Tempat keluar huruf dan latihan per huruf.', '{tahsin.makhraj.tempat}'),
-  ('tahsin', 12, 7, 'Dasar sifat huruf', 'Karakter bunyi huruf dan membedakan huruf yang berdekatan.', '{tahsin.makhraj.sifat,tahsin.makhraj.tebal_tipis}'),
-  ('tahsin', 12, 8, 'Uji capaian', 'Sepuluh uji bacaan langsung dan rencana belajar berikutnya.', '{}'),
-  ('tahsin', 13, 1, 'Izhar halqi', 'Nun sukun dan tanwin yang dibaca jelas.', '{tahsin.tajwid.nun_sukun}'),
-  ('tahsin', 13, 2, 'Idgham bighunnah & bilaghunnah', 'Melebur nun sukun dan tanwin, dengan dan tanpa dengung.', '{tahsin.tajwid.nun_sukun}'),
-  ('tahsin', 13, 3, 'Iqlab & ikhfa'' haqiqi', 'Mengganti dan menyamarkan bunyi nun sukun dan tanwin.', '{tahsin.tajwid.nun_sukun}'),
-  ('tahsin', 13, 4, 'Latihan nun sukun & tanwin', 'Mengenali dan membaca semua hukumnya dalam potongan ayat.', '{tahsin.tajwid.nun_sukun}'),
-  ('tahsin', 13, 5, 'Hukum mim sukun', 'Ikhfa'' syafawi, idgham mimi, dan izhar syafawi.', '{tahsin.tajwid.mim_sukun}'),
-  ('tahsin', 13, 6, 'Ghunnah musyaddadah', 'Dengung pada nun dan mim bertasydid.', '{tahsin.tajwid.ghunnah}'),
-  ('tahsin', 13, 7, 'Lam ta''rif', 'Alif lam qamariyah dan syamsiyah.', '{tahsin.tajwid.lam_tarif}'),
-  ('tahsin', 13, 8, 'Uji capaian', 'Sepuluh contoh bacaan pada potongan ayat dan rencana belajar berikutnya.', '{}'),
-  ('tahsin', 14, 1, 'Mad thabi''i', 'Mad asli dan panjang dua harakat.', '{tahsin.tajwid.mad}'),
-  ('tahsin', 14, 2, 'Mad far''i karena hamzah', 'Mad yang bertemu hamzah dan kadar panjangnya.', '{tahsin.tajwid.mad}'),
-  ('tahsin', 14, 3, 'Mad far''i karena sukun', 'Mad yang bertemu sukun dan kadar panjangnya.', '{tahsin.tajwid.mad}'),
-  ('tahsin', 14, 4, 'Latihan kadar mad', 'Menjaga panjang mad secara konsisten dalam ayat.', '{tahsin.tajwid.mad}'),
-  ('tahsin', 14, 5, 'Qalqalah', 'Pantulan sughra, kubra, dan akbar.', '{tahsin.tajwid.qalqalah}'),
-  ('tahsin', 14, 6, 'Ra'' tebal & tipis', 'Kaidah tafkhim dan tarqiq pada huruf ra''.', '{tahsin.tajwid.ra_lam}'),
-  ('tahsin', 14, 7, 'Latihan hukum ra''', 'Mengenali dan membaca ra'' dalam potongan ayat.', '{tahsin.tajwid.ra_lam}'),
-  ('tahsin', 14, 8, 'Lam jalalah', 'Tebal-tipis lafaz Allah.', '{tahsin.tajwid.ra_lam}'),
-  ('tahsin', 14, 9, 'Waqf tamm, kafi & hasan', 'Memilih tempat berhenti yang menjaga makna.', '{tahsin.tajwid.waqaf}'),
-  ('tahsin', 14, 10, 'Ibtida''', 'Memulai kembali bacaan dari tempat yang tepat.', '{tahsin.tajwid.waqaf}'),
-  ('tahsin', 14, 11, 'Tartil maqra'' pendek', 'Menerapkan semua kaidah dalam satu maqra'' pendek.', '{tahsin.tajwid.mad,tahsin.tajwid.qalqalah,tahsin.tajwid.ra_lam,tahsin.tajwid.waqaf}'),
-  ('tahsin', 14, 12, 'Uji capaian', 'Sepuluh titik uji pada potongan ayat atau maqra'' pendek.', '{}'),
-  ('pai', 16, 1, 'Rukun Islam', 'Makna dan kedudukan lima rukun Islam.', '{pai.akidah.rukun_islam}'),
-  ('pai', 16, 2, 'Rukun iman', 'Enam rukun iman beserta dalilnya.', '{pai.akidah.rukun_iman}'),
-  ('pai', 16, 3, 'Malaikat & tugasnya', 'Mengenal malaikat-malaikat utama dan tugasnya.', '{pai.akidah.nabi_malaikat}'),
-  ('pai', 16, 4, '25 rasul & Ulul Azmi', 'Mengenal para rasul dan lima nabi Ulul Azmi.', '{pai.akidah.nabi_malaikat,pai.sejarah.ulul_azmi}'),
-  ('pai', 16, 5, 'Sifat-sifat Allah', 'Sifat wajib, mustahil, dan jaiz bagi Allah.', '{pai.akidah.sifat_allah}'),
-  ('pai', 16, 6, 'Najis & wudhu', 'Membersihkan najis dan praktik wudhu.', '{pai.fiqh.ibadah.thaharah}'),
-  ('pai', 16, 7, 'Tayamum & mandi wajib', 'Sebab dan tata cara tayamum serta mandi wajib.', '{pai.fiqh.ibadah.thaharah}'),
-  ('pai', 16, 8, 'Syarat, rukun & niat shalat', 'Syarat sah, rukun, dan niat shalat fardhu.', '{pai.fiqh.ibadah.shalat}'),
-  ('pai', 16, 9, 'Bacaan & pembatal shalat', 'Bacaan shalat dan hal yang membatalkannya.', '{pai.fiqh.ibadah.shalat}'),
-  ('pai', 16, 10, 'Praktik shalat fardhu', 'Praktik lengkap dengan koreksi langsung.', '{pai.fiqh.ibadah.shalat}'),
-  ('pai', 16, 11, 'Dasar puasa & zakat', 'Dasar kewajiban puasa Ramadan dan rukun zakat.', '{pai.fiqh.ibadah.puasa,pai.fiqh.ibadah.zakat}'),
-  ('pai', 16, 12, 'Uji capaian', 'Uji akidah dan ibadah, termasuk praktik thaharah dan shalat.', '{}'),
-  ('pai', 17, 1, 'Asmaul husna', 'Makna nama-nama Allah dan penerapannya dalam sikap sehari-hari.', '{pai.akidah.asmaul_husna}'),
-  ('pai', 17, 2, 'Penanggalan Hijriah', 'Dasar dan makna penanggalan Hijriah (QS. Al-Isra'' 12).', '{pai.sejarah.bulan_hijriyah}'),
-  ('pai', 17, 3, 'Adab kepada orang tua', 'Birrul walidain dan larangan berkata "uff" (QS. Al-Isra'' 23).', '{pai.akidah.adab_harian,pai.tematik.birrul_walidain}'),
-  ('pai', 17, 4, 'Kalimat thayyibah', 'Makna dan pembiasaan tasbih, tahmid, tahlil, dan hauqalah.', '{pai.akidah.kalimat_thayyibah}'),
-  ('pai', 17, 5, 'Prinsip halal-haram', 'Prinsip halal dan haram dalam perniagaan modern.', '{pai.fiqh.muamalah.halal_haram}'),
-  ('pai', 17, 6, 'Jual beli', 'Rukun akad, syarat objek transaksi, dan hak khiyar.', '{pai.fiqh.muamalah.jual_beli}'),
-  ('pai', 17, 7, 'Larangan riba', 'Mengenali dan menghindari riba (QS. Al-Baqarah 275).', '{pai.fiqh.muamalah.jual_beli}'),
-  ('pai', 17, 8, 'Sewa-menyewa (ijarah)', 'Ketentuan upah, batas pemanfaatan barang, dan jasa tenaga kerja.', '{pai.fiqh.muamalah.sewa}'),
-  ('pai', 17, 9, 'Hafalan surah pendek', 'Surah pilihan Juz ''Amma dengan makhraj yang benar.', '{pai.hafalan.tahfidz.juz_30}'),
-  ('pai', 17, 10, 'Doa harian', 'Doa tidur dan bangun, keluar rumah, masuk masjid, dan sesudah shalat.', '{pai.hafalan.doa.tidur,pai.hafalan.doa.rumah,pai.hafalan.doa.masjid,pai.hafalan.doa.setelah_shalat}'),
-  ('pai', 17, 11, 'Dalil puasa-zakat & Isra Mi''raj', 'Dalil puasa Ramadan dan zakat, serta hikmah Isra Mi''raj.', '{pai.tematik.wajib_puasa,pai.tematik.wajib_zakat,pai.tematik.isra_miraj}'),
-  ('pai', 17, 12, 'Uji capaian', 'Uji tiap bidang dan pemeriksaan target hafalan.', '{}'),
-  ('pai', 18, 1, 'Utang piutang (qard)', 'Ketentuan utang piutang dan menghindari riba pinjaman.', '{pai.fiqh.muamalah.utang}'),
-  ('pai', 18, 2, 'Syirkah & mudharabah', 'Pembagian keuntungan dan penanggungan risiko.', '{pai.fiqh.muamalah.syirkah}'),
-  ('pai', 18, 3, 'Infak, sedekah & wakaf', 'Batasan, penyaluran, dan pengelolaan wakaf berkelanjutan.', '{pai.fiqh.muamalah.ziswaf}'),
-  ('pai', 18, 4, 'Hafalan surah pilihan', 'Melanjutkan hafalan, misalnya Al-Mulk atau ayat tematik.', '{pai.hafalan.tahfidz.surat_pilihan}'),
-  ('pai', 18, 5, 'Doa perlindungan & dzikir', 'Doa perlindungan, doa keselamatan, dan dzikir pagi-petang.', '{pai.hafalan.doa.perlindungan,pai.hafalan.doa.dzikir_pagi_petang}'),
-  ('pai', 18, 6, 'Kodifikasi & turunnya Al-Qur''an', 'Sejarah pembukuan dan hikmah turunnya wahyu berangsur-angsur (QS. Al-Furqan 32).', '{pai.tematik.nuzulul_quran,pai.tematik.kodifikasi}'),
-  ('pai', 18, 7, 'Asbabun nuzul', 'Latar belakang turunnya ayat untuk memahami konteks hukum.', '{pai.tematik.asbabun_nuzul}'),
-  ('pai', 18, 8, 'Uji capaian', 'Uji tiap bidang dan pemeriksaan target hafalan.', '{}');
+  ('tahsin', 21, 1, 'Huruf hijaiyah tunggal', 'Memetakan bacaan awal, lalu mengenal huruf alif sampai ya dan membedakan huruf yang mirip.', '{tahsin.hijaiyah.bentuk,tahsin.hijaiyah.bunyi,tahsin.hijaiyah.mirip}'),
+  ('tahsin', 21, 2, 'Fathah, kasrah, dhammah', 'Membaca huruf tunggal dengan tiga harakat dasar.', '{tahsin.harakat.harakat_tanwin}'),
+  ('tahsin', 21, 3, 'Dasar makhraj', 'Tempat keluar huruf, dilatih bertahap dengan talaqqi dan takrar.', '{tahsin.makhraj.tempat}'),
+  ('tahsin', 21, 4, 'Takrar & uji capaian', 'Mengulang semua huruf berharakat, lalu sepuluh uji bacaan langsung.', '{tahsin.hijaiyah.bunyi,tahsin.harakat.harakat_tanwin,tahsin.makhraj.tempat}'),
+  ('tahsin', 22, 1, 'Huruf bersambung', 'Bentuk huruf di awal, tengah, dan akhir kata.', '{tahsin.hijaiyah.bentuk,tahsin.harakat.bersambung}'),
+  ('tahsin', 22, 2, 'Tanwin, sukun & tasydid', 'Membaca tanwin, huruf mati, dan huruf bertasydid dalam kata.', '{tahsin.harakat.harakat_tanwin,tahsin.harakat.sukun_tasydid}'),
+  ('tahsin', 22, 3, 'Dasar sifat huruf', 'Karakter bunyi huruf dan latihan membaca kata.', '{tahsin.makhraj.sifat,tahsin.makhraj.tebal_tipis,tahsin.harakat.bersambung}'),
+  ('tahsin', 22, 4, 'Membaca ayat pendek & uji capaian', 'Membaca kata dan ayat pendek, lalu sepuluh uji bacaan langsung.', '{tahsin.harakat.bersambung,tahsin.makhraj.tempat,tahsin.makhraj.sifat}'),
+  ('tahsin', 23, 1, 'Izhar halqi & idgham', 'Izhar halqi, idgham bighunnah, dan idgham bilaghunnah.', '{tahsin.tajwid.nun_sukun}'),
+  ('tahsin', 23, 2, 'Iqlab & ikhfa'' haqiqi', 'Mengganti dan menyamarkan bunyi nun sukun dan tanwin.', '{tahsin.tajwid.nun_sukun}'),
+  ('tahsin', 23, 3, 'Ghunnah musyaddadah', 'Dengung nun dan mim bertasydid, sekitar dua harakat.', '{tahsin.tajwid.ghunnah}'),
+  ('tahsin', 23, 4, 'Latihan ayat & uji capaian', 'Menerapkan semua hukum pada ayat, lalu sepuluh contoh bacaan.', '{tahsin.tajwid.nun_sukun,tahsin.tajwid.ghunnah}'),
+  ('tahsin', 24, 1, 'Hukum mim sukun', 'Ikhfa'' syafawi, idgham mimi, dan izhar syafawi.', '{tahsin.tajwid.mim_sukun}'),
+  ('tahsin', 24, 2, 'Lam ta''rif', 'Alif lam qamariyah (izhar) dan syamsiyah (idgham).', '{tahsin.tajwid.lam_tarif}'),
+  ('tahsin', 24, 3, 'Latihan gabungan', 'Menerapkan semua hukum tajwid terapan pada ayat.', '{tahsin.tajwid.nun_sukun,tahsin.tajwid.mim_sukun,tahsin.tajwid.ghunnah,tahsin.tajwid.lam_tarif}'),
+  ('tahsin', 24, 4, 'Uji capaian', 'Sepuluh contoh bacaan pada ayat dan rencana belajar berikutnya.', '{}'),
+  ('tahsin', 25, 1, 'Mad thabi''i', 'Mad asli dan panjang dua harakat.', '{tahsin.tajwid.mad}'),
+  ('tahsin', 25, 2, 'Mad far''i karena hamzah', 'Mad yang bertemu hamzah dan kadar panjangnya.', '{tahsin.tajwid.mad}'),
+  ('tahsin', 25, 3, 'Mad far''i karena sukun', 'Mad yang bertemu sukun dan kadar panjangnya.', '{tahsin.tajwid.mad}'),
+  ('tahsin', 25, 4, 'Qalqalah', 'Pantulan sughra, kubra, dan akbar.', '{tahsin.tajwid.qalqalah}'),
+  ('tahsin', 25, 5, 'Latihan tartil', 'Menjaga kadar mad dan qalqalah dalam potongan ayat.', '{tahsin.tajwid.mad,tahsin.tajwid.qalqalah}'),
+  ('tahsin', 25, 6, 'Uji capaian', 'Sepuluh titik uji pada potongan ayat atau maqra'' pendek.', '{}'),
+  ('tahsin', 26, 1, 'Ra'' tebal & tipis', 'Kaidah tafkhim dan tarqiq pada huruf ra''.', '{tahsin.tajwid.ra_lam}'),
+  ('tahsin', 26, 2, 'Lam jalalah & latihan ra''', 'Tebal-tipis lafaz Allah dan latihan ra'' dalam ayat.', '{tahsin.tajwid.ra_lam}'),
+  ('tahsin', 26, 3, 'Waqf tamm, kafi & hasan', 'Memilih tempat berhenti yang menjaga makna.', '{tahsin.tajwid.waqaf}'),
+  ('tahsin', 26, 4, 'Ibtida''', 'Memulai kembali bacaan dari tempat yang tepat.', '{tahsin.tajwid.waqaf}'),
+  ('tahsin', 26, 5, 'Bacaan gharib I', 'Imalah, isymam, tas-hil, dan naql.', '{tahsin.tajwid.gharib}'),
+  ('tahsin', 26, 6, 'Bacaan gharib II', 'Badal dan shilah khusus, saktah, serta nun wiqayah.', '{tahsin.tajwid.gharib}'),
+  ('tahsin', 26, 7, 'Musykilat', 'Lafal yang rawan tertukar dan perubahan bacaan saat washal dan waqf.', '{tahsin.tajwid.musykilat}'),
+  ('tahsin', 26, 8, 'Uji capaian', 'Sepuluh titik uji pada potongan ayat atau maqra'' pendek.', '{}'),
+  ('pai', 21, 1, 'Rukun Islam & rukun iman', 'Makna lima rukun Islam dan enam rukun iman.', '{pai.akidah.rukun_islam,pai.akidah.rukun_iman}'),
+  ('pai', 21, 2, 'Malaikat & tugasnya', 'Mengenal malaikat-malaikat utama dan tugasnya.', '{pai.akidah.nabi_malaikat}'),
+  ('pai', 21, 3, '25 rasul & Ulul Azmi', 'Mengenal para rasul dan lima nabi Ulul Azmi.', '{pai.akidah.nabi_malaikat,pai.sejarah.ulul_azmi}'),
+  ('pai', 21, 4, 'Sifat-sifat Allah', 'Sifat wajib, mustahil, dan jaiz bagi Allah.', '{pai.akidah.sifat_allah}'),
+  ('pai', 21, 5, 'Najis & dasar wudhu', 'Bersuci dari najis dan praktik dasar wudhu.', '{pai.fiqh.ibadah.thaharah}'),
+  ('pai', 21, 6, 'Uji capaian', 'Uji akidah dan praktik bersuci.', '{}'),
+  ('pai', 22, 1, 'Tayamum & mandi wajib', 'Sebab dan tata cara tayamum serta mandi wajib.', '{pai.fiqh.ibadah.thaharah}'),
+  ('pai', 22, 2, 'Syarat, rukun & niat shalat', 'Syarat sah, rukun, dan niat shalat fardhu.', '{pai.fiqh.ibadah.shalat}'),
+  ('pai', 22, 3, 'Bacaan & pembatal shalat', 'Bacaan shalat dan hal yang membatalkannya.', '{pai.fiqh.ibadah.shalat}'),
+  ('pai', 22, 4, 'Praktik shalat fardhu', 'Praktik lengkap dengan koreksi langsung.', '{pai.fiqh.ibadah.shalat}'),
+  ('pai', 22, 5, 'Dasar puasa & zakat', 'Dasar kewajiban puasa Ramadan dan rukun zakat.', '{pai.fiqh.ibadah.puasa,pai.fiqh.ibadah.zakat}'),
+  ('pai', 22, 6, 'Uji capaian', 'Uji kasus ibadah serta praktik thaharah dan shalat.', '{}'),
+  ('pai', 23, 1, 'Asmaul husna', 'Makna nama-nama Allah dan penerapannya dalam emosi dan kepribadian.', '{pai.akidah.asmaul_husna}'),
+  ('pai', 23, 2, 'Penanggalan Hijriah', 'Dasar dan makna penanggalan Hijriah (QS. Al-Isra'' 12).', '{pai.sejarah.bulan_hijriyah}'),
+  ('pai', 23, 3, 'Adab harian & kalimat thayyibah', 'Birrul walidain, larangan berkata "uff" (QS. Al-Isra'' 23), serta tasbih, tahmid, tahlil, dan hauqalah.', '{pai.akidah.adab_harian,pai.akidah.kalimat_thayyibah,pai.tematik.birrul_walidain}'),
+  ('pai', 23, 4, 'Prinsip halal-haram', 'Prinsip halal dan haram dalam perniagaan modern.', '{pai.fiqh.muamalah.halal_haram}'),
+  ('pai', 23, 5, 'Jual beli', 'Rukun akad, syarat objek transaksi, dan hak khiyar.', '{pai.fiqh.muamalah.jual_beli}'),
+  ('pai', 23, 6, 'Uji capaian', 'Sepuluh skenario harian atau transaksi.', '{}'),
+  ('pai', 24, 1, 'Larangan riba', 'Mengenali dan menghindari riba (QS. Al-Baqarah 275).', '{pai.fiqh.muamalah.jual_beli}'),
+  ('pai', 24, 2, 'Sewa-menyewa (ijarah)', 'Ketentuan upah, batas pemanfaatan barang, dan jasa tenaga kerja.', '{pai.fiqh.muamalah.sewa}'),
+  ('pai', 24, 3, 'Hafalan surah pendek', 'Surah pilihan Juz ''Amma dengan makhraj yang benar.', '{pai.hafalan.tahfidz.juz_30}'),
+  ('pai', 24, 4, 'Doa harian', 'Doa tidur dan bangun, keluar rumah, masuk masjid, dan sesudah shalat.', '{pai.hafalan.doa.tidur,pai.hafalan.doa.rumah,pai.hafalan.doa.masjid,pai.hafalan.doa.setelah_shalat}'),
+  ('pai', 24, 5, 'Dalil ibadah, adab & Isra Mi''raj', 'Dalil puasa dan zakat, adab berucap kepada orang tua, serta hikmah Isra Mi''raj.', '{pai.tematik.wajib_puasa,pai.tematik.wajib_zakat,pai.tematik.birrul_walidain,pai.tematik.isra_miraj}'),
+  ('pai', 24, 6, 'Uji capaian', 'Sepuluh butir uji dan pemeriksaan target hafalan.', '{}'),
+  ('pai', 25, 1, 'Utang piutang (qard)', 'Ketentuan utang piutang dan menghindari riba pinjaman.', '{pai.fiqh.muamalah.utang}'),
+  ('pai', 25, 2, 'Syirkah & mudharabah', 'Pembagian keuntungan dan penanggungan risiko.', '{pai.fiqh.muamalah.syirkah}'),
+  ('pai', 25, 3, 'Infak, sedekah, wakaf & awal hafalan', 'Penyaluran harta dan wakaf berkelanjutan, lalu memulai hafalan surah pilihan.', '{pai.fiqh.muamalah.ziswaf,pai.hafalan.tahfidz.surat_pilihan}'),
+  ('pai', 25, 4, 'Doa perlindungan & uji capaian', 'Doa perlindungan dan keselamatan, sepuluh kasus uji, serta pemeriksaan target hafalan.', '{pai.hafalan.doa.perlindungan,pai.hafalan.tahfidz.surat_pilihan}'),
+  ('pai', 26, 1, 'Hafalan lanjutan & dzikir pagi-petang', 'Melanjutkan hafalan, misalnya Al-Mulk atau ayat tematik, dan dzikir ma''tsur.', '{pai.hafalan.tahfidz.surat_pilihan,pai.hafalan.doa.dzikir_pagi_petang}'),
+  ('pai', 26, 2, 'Turunnya & kodifikasi Al-Qur''an', 'Hikmah wahyu turun berangsur-angsur (QS. Al-Furqan 32) dan sejarah pembukuannya.', '{pai.tematik.nuzulul_quran,pai.tematik.kodifikasi}'),
+  ('pai', 26, 3, 'Asbabun nuzul', 'Latar belakang turunnya ayat untuk memahami konteks hukum.', '{pai.tematik.asbabun_nuzul}'),
+  ('pai', 26, 4, 'Uji capaian', 'Sepuluh kasus atau contoh penerapan dan pemeriksaan target hafalan.', '{}');
 
 with ins as (
   insert into public.level_session_plans (level_id, seq, title, summary)
@@ -440,12 +448,18 @@ select l.id, c.id, x.required, x.min_score, x.ord
   from (values
     ('tahsin', 10, 'huruf_harakat', true, 2, 1), ('tahsin', 10, 'makharij', false, 2, 2),
     ('tahsin', 11, 'makharij', true, 3, 1), ('tahsin', 11, 'huruf_harakat', true, 3, 2), ('tahsin', 11, 'tajwid', true, 3, 3), ('tahsin', 11, 'mad', true, 3, 4),
-    ('tahsin', 12, 'huruf_harakat', true, 3, 1), ('tahsin', 12, 'makharij', true, 3, 2), ('tahsin', 12, 'sifat', true, 3, 3),
-    ('tahsin', 13, 'tj_nun_sukun', true, 3, 1), ('tahsin', 13, 'tj_mim_sukun', true, 3, 2), ('tahsin', 13, 'tj_ghunnah', true, 3, 3), ('tahsin', 13, 'tj_lam_tarif', true, 3, 4),
-    ('tahsin', 14, 'mad', true, 3, 1), ('tahsin', 14, 'tj_qalqalah', true, 3, 2), ('tahsin', 14, 'tj_ra_lam', true, 3, 3), ('tahsin', 14, 'waqaf', true, 3, 4),
-    ('pai', 16, 'pai_pemahaman', true, 3, 1), ('pai', 16, 'pai_praktik', true, 3, 2),
-    ('pai', 17, 'pai_pemahaman', true, 3, 1), ('pai', 17, 'pai_hafalan', true, 3, 2), ('pai', 17, 'pai_adab', false, 2, 3),
-    ('pai', 18, 'pai_pemahaman', true, 3, 1), ('pai', 18, 'pai_hafalan', true, 3, 2),
+    ('tahsin', 21, 'huruf_harakat', true, 3, 1), ('tahsin', 21, 'makharij', true, 3, 2),
+    ('tahsin', 22, 'huruf_harakat', true, 3, 1), ('tahsin', 22, 'makharij', true, 3, 2), ('tahsin', 22, 'sifat', true, 3, 3),
+    ('tahsin', 23, 'tj_nun_sukun', true, 3, 1), ('tahsin', 23, 'tj_ghunnah', true, 3, 2),
+    ('tahsin', 24, 'tj_mim_sukun', true, 3, 1), ('tahsin', 24, 'tj_lam_tarif', true, 3, 2),
+    ('tahsin', 25, 'mad', true, 3, 1), ('tahsin', 25, 'tj_qalqalah', true, 3, 2),
+    ('tahsin', 26, 'tj_ra_lam', true, 3, 1), ('tahsin', 26, 'waqaf', true, 3, 2), ('tahsin', 26, 'tj_gharib', true, 3, 3),
+    ('pai', 21, 'pai_pemahaman', true, 3, 1), ('pai', 21, 'pai_praktik', true, 3, 2),
+    ('pai', 22, 'pai_pemahaman', true, 3, 1), ('pai', 22, 'pai_praktik', true, 3, 2),
+    ('pai', 23, 'pai_pemahaman', true, 3, 1), ('pai', 23, 'pai_adab', false, 2, 2),
+    ('pai', 24, 'pai_pemahaman', true, 3, 1), ('pai', 24, 'pai_hafalan', true, 3, 2),
+    ('pai', 25, 'pai_pemahaman', true, 3, 1), ('pai', 25, 'pai_hafalan', true, 3, 2),
+    ('pai', 26, 'pai_pemahaman', true, 3, 1), ('pai', 26, 'pai_hafalan', true, 3, 2),
     ('pai', 1, 'pai_pemahaman', true, 2, 1), ('pai', 1, 'pai_adab', false, 1, 2),
     ('pai', 2, 'pai_hafalan', true, 2, 1), ('pai', 2, 'pai_adab', false, 1, 2),
     ('pai', 3, 'pai_pemahaman', true, 2, 1), ('pai', 3, 'pai_adab', false, 1, 2),
@@ -560,15 +574,18 @@ insert into _qb values
   (15, 9, 'tf', 'Zakat sering disebut bersamaan dengan shalat di dalam Al-Qur''an.', null, 'benar', 'Mis. "dirikanlah shalat dan tunaikanlah zakat".', 'pai.tematik.wajib_zakat'),
   (15, 10, 'mc', 'Penyeragaman mushaf (mushaf Utsmani) dilakukan pada masa khalifah…', 'Utsman bin Affan|Ali bin Abi Thalib', 'a', 'Pada masa Utsman bin Affan.', 'pai.sejarah.khulafaur_rasyidin');
 
--- Silabus dewasa (16–18): soal yang topiknya diajarkan di tingkat itu dipakai ulang dari bank soal 11–15
+-- Silabus dewasa (21–26): soal yang topiknya diajarkan di kelas itu dipakai ulang dari bank soal 11–15
 insert into _qb (num, ord, kind, prompt, opts, ans, expl, topic)
 select x.num, row_number() over (partition by x.num order by b.num, b.ord), b.kind, b.prompt, b.opts, b.ans, b.expl, b.topic
-  from (values (16, 11, '{1,2,3,4,5,9,10}'::int[]), (16, 12, '{1,2,3,7,8,9,10}'), (16, 13, '{1,9,10}'),
-               (17, 11, '{8}'), (17, 14, '{1,2,3,4,8}'), (17, 15, '{4,5,6,9}'),
-               (18, 14, '{5,6,7,9,10}'), (18, 15, '{1,2,3,10}')) as x(num, src, ords)
+  from (values (21, 11, '{1,2,3,4,5,9,10}'::int[]), (21, 12, '{2}'),
+               (22, 12, '{1,3,7,8,9,10}'), (22, 13, '{1,9,10}'),
+               (23, 11, '{8}'), (23, 14, '{1,3,8}'), (23, 15, '{5}'),
+               (24, 14, '{2,4}'), (24, 15, '{4,5,6,9}'),
+               (25, 14, '{2,5,6,7,9,10}'), (26, 15, '{1,2,3,10}')) as x(num, src, ords)
   join _qb b on b.num = x.src and b.ord = any (x.ords);
-update _qb set topic = 'pai.tematik.kodifikasi' where num = 18 and topic = 'pai.sejarah.khulafaur_rasyidin';
-update _qb set topic = 'pai.fiqh.muamalah.halal_haram' where num = 17 and prompt like 'Hukum asal muamalah%';
+update _qb set topic = 'pai.tematik.kodifikasi' where num = 26 and topic = 'pai.sejarah.khulafaur_rasyidin';
+update _qb set topic = 'pai.fiqh.muamalah.halal_haram' where num = 23 and prompt like 'Hukum asal muamalah%';
+update _qb set topic = 'pai.fiqh.muamalah.utang' where num = 25 and prompt like 'Tambahan yang disyaratkan%';
 
 insert into public.modules (level_id, title, sort_order, status)
 select l.id, 'Kuis pemahaman', 90, 'draft'
@@ -577,7 +594,7 @@ select l.id, 'Kuis pemahaman', 90, 'draft'
    and not exists (select 1 from public.modules m where m.level_id = l.id and m.title = 'Kuis pemahaman');
 
 insert into public.quizzes (level_id, title, pass_pct)
-select l.id, 'Kuis pemahaman — ' || l.title, case when l.number >= 16 then 80 else 70 end
+select l.id, 'Kuis pemahaman — ' || l.title, case when l.number >= 21 then 80 else 70 end
   from public.levels l join public.programs pr on pr.id = l.program_id and pr.slug = 'pai'
  where l.number in (select distinct num from _qb)
    and not exists (select 1 from public.quizzes q where q.level_id = l.id and q.title like 'Kuis pemahaman%');
@@ -612,3 +629,20 @@ select distinct ls.id, t.id
 on conflict do nothing;
 
 drop table _qb;
+
+-- =============================================================================
+-- Privat 1-1 per kelas silabus dewasa (21–26): jumlah sesi = jumlah pertemuan kelas,
+-- harga = pricing.private_per_session × pertemuan. Paket umum lama dihentikan sekali saja.
+-- =============================================================================
+update public.products set active = false
+ where kind = 'private_credits' and level_id is null
+   and name in ('Privat 4 sesi', 'Privat 8 sesi', 'Privat 12 sesi', 'Privat Anak 1-1 · 8 sesi', 'Privat Keluarga · 8 sesi', 'Privat Instansi · 12 sesi')
+   and not exists (select 1 from public.products x where x.kind = 'private_credits' and x.level_id is not null);
+
+insert into public.products (kind, name, description, credits, validity_days, price_idr, audience, max_participants, session_minutes, segment, program_id, level_id)
+select 'private_credits', 'Privat ' || l.title, 'Materi sama dengan kelas kelompok, berdua dengan pengajar.',
+       l.session_count, l.session_count * 7 + 45, l.session_count * (public.setting('pricing.private_per_session'))::bigint,
+       'individual', 1, 60, 'adult', pr.id, l.id
+  from public.levels l join public.programs pr on pr.id = l.program_id and pr.slug in ('tahsin', 'pai')
+ where l.number between 21 and 26
+   and not exists (select 1 from public.products x where x.kind = 'private_credits' and x.level_id = l.id);

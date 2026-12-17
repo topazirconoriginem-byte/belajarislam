@@ -12,7 +12,7 @@ const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh",
 export const metadata: Metadata = {
   title: { default: "ilmuone — Belajar Al-Qur'an dan Islam, lebih mudah & terarah", template: "%s · ilmuone" },
   description:
-    "Platform belajar Al-Qur'an dan Islam yang modern: tahsin & tajwid, akidah, fiqh ibadah, doa harian, dan hafalan juz 30 untuk dewasa, bersama pengajar yang lolos seleksi bacaan.",
+    "Platform belajar Al-Qur'an dan Islam yang modern: tahsin & tajwid, akidah, fiqh, akhlak, dan doa harian untuk dewasa, bersama pengajar yang lolos seleksi bacaan.",
   manifest: "/manifest.webmanifest",
 };
 

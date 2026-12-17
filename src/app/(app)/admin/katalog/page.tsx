@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { pickTab, Tabs } from "@/components/tabs";
-import { FAMILY_ENABLED, segmentOn } from "@/lib/features";
+import { FAMILY_ENABLED, PRIVATE_CREDITS_ENABLED, PRIVATE_GROUP_ENABLED, segmentOn } from "@/lib/features";
 import { AUDIENCE_LABEL, idr, label, levelLabel } from "@/lib/format";
 import { createProduct, createPromo, updateLevel, updateProduct, updateProgram, updatePromo, updateSetting } from "../actions";
 
@@ -107,21 +107,21 @@ async function Prices({ sb }: { sb: SB }) {
       .order("kind").order("price_idr"),
     sb.from("programs").select("id, title").order("sort_order"),
   ]);
-  const priv = (products ?? []).filter((p) => p.kind === "private_credits" && segmentOn(p.segment));
+  const priv = (products ?? []).filter((p) => p.kind === "private_credits" && segmentOn(p.segment) && (PRIVATE_GROUP_ENABLED || p.max_participants === 1));
   const other = (products ?? []).filter((p) => p.kind !== "private_credits");
   return (
     <div className="space-y-4">
       <Notice>Perubahan harga hanya berlaku untuk checkout berikutnya. Order yang sudah dibuat (termasuk yang menunggu pembayaran) tetap memakai harga lamanya.</Notice>
       <Card>
-        <h2 className="mb-1 font-semibold">Paket kelas privat (kredit)</h2>
-        <p className="mb-3 text-xs text-muted">Privat 1-1, {FAMILY_ENABLED && "keluarga/"}grup kecil (beberapa peserta dalam satu sesi, kredit dipotong per sesi), atau instansi. Kelas instansi berjadwal tetap dibuat dari menu Kelas → &quot;Buat kelas privat instansi&quot;.</p>
+        <h2 className="mb-1 font-semibold">Harga kelas privat</h2>
+        <p className="mb-3 text-xs text-muted">{PRIVATE_GROUP_ENABLED ? <>Privat 1-1, {FAMILY_ENABLED && "keluarga/"}grup kecil (beberapa peserta dalam satu sesi, kredit dipotong per sesi), atau instansi. Kelas instansi berjadwal tetap dibuat dari menu Kelas → &quot;Buat kelas privat instansi&quot;.</> : "Privat 1-1 per kelas silabus. Matikan \"Dijual\" untuk kelas yang tidak dibuka privat."}</p>
         <div className="space-y-3">
           {priv.map((p) => (
             <ActionForm key={p.id} action={updateProduct} className="grid items-end gap-2 rounded-2xl border border-line p-3 sm:grid-cols-4">
               <input type="hidden" name="id" value={p.id} />
               <Field label="Nama paket"><input name="name" defaultValue={p.name} required className={inputClass} /></Field>
               <Field label="Jumlah sesi"><input name="credits" type="number" min={1} defaultValue={p.credits ?? 1} className={inputClass} /></Field>
-              <Field label="Berlaku (hari)"><input name="validity_days" type="number" min={1} defaultValue={p.validity_days ?? 90} className={inputClass} /></Field>
+              {PRIVATE_CREDITS_ENABLED && <Field label="Berlaku (hari)"><input name="validity_days" type="number" min={1} defaultValue={p.validity_days ?? 90} className={inputClass} /></Field>}
               <Field label="Harga (Rp)"><input name="price_idr" type="number" min={0} step={1000} defaultValue={p.price_idr} className={inputClass} /></Field>
               <PkgFields p={p} programs={programs ?? []} />
               <div className="flex items-center gap-3 sm:col-span-4">
@@ -134,9 +134,9 @@ async function Prices({ sb }: { sb: SB }) {
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-semibold text-brand">+ Tambah paket privat</summary>
           <ActionForm action={createProduct} className="mt-3 grid items-end gap-2 sm:grid-cols-4">
-            <Field label="Nama paket"><input name="name" required placeholder="Privat Grup 8 sesi" className={inputClass} /></Field>
+            <Field label="Nama paket"><input name="name" required placeholder="Privat Tahsin 4 sesi" className={inputClass} /></Field>
             <Field label="Jumlah sesi"><input name="credits" type="number" required min={1} defaultValue={8} className={inputClass} /></Field>
-            <Field label="Berlaku (hari)"><input name="validity_days" type="number" defaultValue={90} className={inputClass} /></Field>
+            {PRIVATE_CREDITS_ENABLED && <Field label="Berlaku (hari)"><input name="validity_days" type="number" defaultValue={90} className={inputClass} /></Field>}
             <Field label="Harga (Rp)"><input name="price_idr" type="number" required min={0} step={1000} className={inputClass} /></Field>
             <PkgFields programs={programs ?? []} />
             <div className="sm:col-span-4"><SubmitButton variant="secondary">Tambah paket</SubmitButton></div>

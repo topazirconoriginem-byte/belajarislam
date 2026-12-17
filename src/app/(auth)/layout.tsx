@@ -4,9 +4,9 @@ import { IconLock, IconMushaf, IconUser, Logo } from "@/components/icons";
 import { LearnerFemale, LearnerMale } from "@/components/illustrations";
 
 const points = [
-  [IconMushaf, "Tahsin & Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, hafalan, dan doa harian."],
+  [IconMushaf, "Tahsin & Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, akhlak, dan doa harian."],
   [IconUser, "Pengajar sesama jenis", "Privat atau kelompok kecil maks. 10 orang."],
-  [IconLock, "Rekamanmu privat", "Hanya didengar pengajarmu, bukan teman sekelas."],
+  [IconLock, "Syarat lulus jelas", "Capaian tiap kelas diuji langsung bersama pengajar."],
 ] as const;
 
 /** Split layout: panel brand di kiri (desktop), formulir di kanan. */

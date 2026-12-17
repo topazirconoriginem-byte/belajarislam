@@ -8,7 +8,7 @@ import { TableToolbar } from "@/components/table-toolbar";
 import { pickTab, Tabs } from "@/components/tabs";
 import { fmtDateTime, idr, label } from "@/lib/format";
 import { parseTableParams, safeLike } from "@/lib/table-params";
-import { decideRefund, executeRefund, generateHonor, honorAdjust, honorAdjustApprove, honorTransition, requestRefund } from "../actions";
+import { confirmManualPayment, decideRefund, executeRefund, generateHonor, honorAdjust, honorAdjustApprove, honorTransition, requestRefund } from "../actions";
 
 /** FR-PAY-07/08 & FR-HON: transaksi, refund maker-checker, honor, produk, promo. */
 export default async function Keuangan({ searchParams }: PageProps<"/admin/keuangan">) {
@@ -48,7 +48,17 @@ export default async function Keuangan({ searchParams }: PageProps<"/admin/keuan
               <td className={`${cell} tabular-nums`}>{idr(o.total_idr)}</td>
               <td className={cell}><Badge tone={o.status === "paid" ? "ok" : ["failed", "expired", "cancelled"].includes(o.status) ? "danger" : "neutral"}>{label(o.status)}</Badge></td>
               <td className={`${cell} whitespace-nowrap text-muted`}>{fmtDateTime(o.created_at, v.profile.timezone)}</td>
-              <td className={cell}>{["paid", "partially_refunded"].includes(o.status) && (
+              <td className={cell}>{["pending", "expired"].includes(o.status) && (
+                <details className="relative">
+                  <summary className="cursor-pointer list-none rounded-lg border border-line px-3 py-1 text-xs font-semibold hover:bg-brand-soft">Konfirmasi bayar</summary>
+                  <ActionForm action={confirmManualPayment} className="absolute right-0 z-20 mt-1 w-72 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+                    <input type="hidden" name="order_id" value={o.id} />
+                    <p className="text-sm">Pastikan transfer <b>{idr(o.total_idr)}</b> sudah masuk rekening.</p>
+                    <input name="note" placeholder="Catatan, mis. bank & jam transfer" aria-label="Catatan" className={inputClass} />
+                    <SubmitButton className="w-full">Tandai lunas</SubmitButton>
+                  </ActionForm>
+                </details>
+              )}{["paid", "partially_refunded"].includes(o.status) && (
                 <details className="relative">
                   <summary className="cursor-pointer list-none rounded-lg border border-line px-3 py-1 text-xs font-semibold hover:bg-brand-soft">Ajukan refund</summary>
                   <ActionForm action={requestRefund} className="absolute right-0 z-20 mt-1 w-72 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-xl">

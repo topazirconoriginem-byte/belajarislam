@@ -17,9 +17,9 @@ describe("seed", () => {
     await db.exec(seed);
     await db.exec(seed);
     const r = await db.query<{ n: number }>(`select count(*)::int n from levels`);
-    expect(r.rows[0].n).toBe(22); // 5 level khusus Tahsin + Tahsin Anak/Dewasa + PAI Anak 1–4 + PAI Dewasa 1–5 (lama) + silabus dewasa 3 Tahsin & 3 Agama Islam
+    expect(r.rows[0].n).toBe(28); // kurikulum lama & anak + 12 kelas dewasa (Tahsin 21–26, Agama Islam 21–26)
     const p = await db.query<{ n: number }>(`select count(*)::int n from products`);
-    expect(p.rows[0].n).toBe(6);
+    expect(p.rows[0].n).toBe(18); // 6 paket lama (nonaktif) + 12 privat per kelas silabus
     const pp = await db.query<{ n: number }>(`select count(*)::int n from placement_passages`);
     expect(pp.rows[0].n).toBe(6); // 5 potongan bertingkat + Surat Al-Fatihah (0027)
   });

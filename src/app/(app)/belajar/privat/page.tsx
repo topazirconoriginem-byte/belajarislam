@@ -1,21 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, buttonClass, Card, cx, Empty, Field, inputClass, Notice, PageHeader } from "@/components/ui";
 import { Stepper } from "@/components/tabs";
 import { AUDIENCE_LABEL, fmtDateTime, label, levelLabel, nowMs, WEEKDAYS } from "@/lib/format";
-import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
+import { FAMILY_ENABLED, PRIVATE_CREDITS_ENABLED } from "@/lib/features";
 import { settingNumbers } from "@/lib/settings";
 import { bookPrivate, cancelBooking } from "../actions";
 
-type Pkg = { product_id: string; name: string; audience: string; max_participants: number; session_minutes: number | null; remaining: number; expires_at: string | null };
+type Pkg = { product_id: string; level_id: string | null; name: string; audience: string; max_participants: number; session_minutes: number | null; remaining: number; expires_at: string | null };
 
 /**
  * §5.4 / FR-BKG: wizard 3 langkah — pilih pengajar (aturan §5.5 di DB) → pilih waktu per hari → konfirmasi.
  * Paket privat dinamis: durasi dari paket; paket keluarga/grup dapat memilih beberapa peserta (diri sendiri + anak).
  */
 export default async function PrivatPage({ searchParams }: PageProps<"/belajar/privat">) {
+  if (!PRIVATE_CREDITS_ENABLED) redirect("/program?format=privat");
   const v = await requireViewer();
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
@@ -28,12 +30,11 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   const { data: learner } = await sb.from("profiles").select("id, full_name, learning_group, timezone, account_type").eq("id", learnerId).single();
   const tz = learner?.timezone ?? v.profile.timezone;
 
-  const [{ data: balance }, { data: teachers }, { data: levels }, { data: bookings }, { data: products }, durations] = await Promise.all([
+  const [{ data: balance }, { data: teachers }, { data: levels }, { data: bookings }, durations] = await Promise.all([
     sb.rpc("credit_balance", { p_user: learnerId }),
     sb.from("teacher_profiles").select("user_id, display_name, bio, profiles!teacher_profiles_user_id_fkey!inner(learning_group)").eq("status", "active").eq("profiles.learning_group", learner?.learning_group ?? "ikhwan"),
-    sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").eq("status", "published").order("track", { ascending: false }).order("number"),
+    sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").eq("status", "published").neq("outcomes", "[]").order("number"),
     sb.from("bookings").select("id, status, sessions(start_at, end_at), teacher_profiles(display_name)").eq("learner_id", learnerId).order("created_at", { ascending: false }).limit(20),
-    sb.from("products").select("id, name, credits, price_idr").eq("kind", "private_credits").eq("active", true).or(`segment.is.null,segment.in.(${SEGMENTS.join(",")})`).order("credits"),
     settingNumbers(sb, "private.session_minutes", [60]),
   ]);
   // Kurikulum sesuai usia peserta, dikelompokkan per program (remaja memakai kurikulum dewasa)
@@ -46,7 +47,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   }
   const { data: pkData } = await sb.rpc("rpc_my_private_packages", { p_learner: learnerId });
   const pkgs = (pkData ?? []) as Pkg[];
-  const pkg = pkgs.find((p) => p.product_id === one("paket")) ?? (pkgs.length === 1 ? pkgs[0] : null);
+  const pkg = pkgs.find((p) => p.product_id === one("paket")) ?? pkgs[0] ?? null;
   const minutes = pkg?.session_minutes ?? (durations.includes(Number(one("durasi"))) ? Number(one("durasi")) : durations.includes(60) ? 60 : durations[0]);
   // Calon peserta tambahan (paket > 1 orang): diri sendiri (bila booking atas nama anak) + anak/remaja yang diwakili
   const extra = [
@@ -77,13 +78,15 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
   };
   const time = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const credits = pkg ? pkg.remaining : (balance as number) ?? 0;
-  const buyHref = products?.[0] ? `/belajar/beli/${products[0].id}${learnerId !== v.userId ? `?peserta=${learnerId}` : ""}` : "/program";
+  const buyHref = `/program?format=privat${learnerId !== v.userId ? `&peserta=${learnerId}` : ""}`;
+  // Paket terikat satu kelas silabus → kelas tidak perlu dipilih lagi (ditegakkan di rpc_book_private)
+  const pkgLevel = pkg?.level_id ? ((levels ?? []) as unknown as LvlOpt[]).find((l) => l.id === pkg.level_id) : undefined;
   const now = nowMs();
 
   return (
     <div className="space-y-6">
       <PageHeader title="Kelas privat" subtitle={<>{learner && learnerId !== v.userId ? `Untuk ${learner.full_name} · ` : ""}{pkg ? `${pkg.name} · ` : ""}Sisa kredit: <b>{credits} sesi</b></>}
-        action={<Link href={buyHref} className={buttonClass("secondary")}>Beli kredit</Link>} />
+        action={<Link href={buyHref} className={buttonClass("secondary")}>Beli paket privat</Link>} />
       {!!minors?.length && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/belajar/privat" className={buttonClass(learnerId === v.userId ? "primary" : "secondary")}>Saya</Link>
@@ -95,7 +98,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
           {pkgs.map((p) => <Link key={p.product_id} href={qs({ paket: p.product_id, hari: null, slot: null })} className={buttonClass(pkg?.product_id === p.product_id ? "primary" : "secondary")}>{p.name} · sisa {p.remaining}</Link>)}
         </div>
       )}
-      {credits <= 0 && <Notice tone="warn">Kredit habis. <Link href={buyHref} className="font-semibold underline">Beli paket</Link> dulu agar bisa booking.</Notice>}
+      {credits <= 0 && <Notice tone="warn">Belum ada sisa sesi privat. <Link href={buyHref} className="font-semibold underline">Pilih kelas untuk privat</Link> dulu agar bisa booking.</Notice>}
 
       <Card className="space-y-5">
         <Stepper steps={["Pilih pengajar", "Pilih waktu", "Konfirmasi"]} current={step} />
@@ -155,7 +158,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
               <p className="text-sm text-muted">{minutes} menit bersama {teacher.display_name} · memakai 1 kredit</p>
               <Link href={qs({ slot: null })} className="text-sm text-brand underline">ganti waktu</Link>
             </div>
-            <Field label="Kurikulum yang dipelajari"><select name="level_id" className={inputClass}>{[...byProgram].map(([program, ls]) => <optgroup key={program} label={program}>{ls.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)} ({l.session_count} sesi)</option>)}</optgroup>)}</select></Field>
+            {pkg?.level_id ? <><input type="hidden" name="level_id" value={pkg.level_id} />{pkgLevel && <p className="text-sm">Kelas yang dipelajari: <b>{levelLabel(pkgLevel)}</b></p>}</> : <Field label="Kelas yang dipelajari"><select name="level_id" className={inputClass}>{[...byProgram].map(([program, ls]) => <optgroup key={program} label={program}>{ls.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)} ({l.session_count} sesi)</option>)}</optgroup>)}</select></Field>}
             {pkg && pkg.max_participants > 1 && (
               <fieldset className="rounded-2xl border border-line p-3">
                 <legend className="px-1 text-sm font-semibold">Peserta lain ({AUDIENCE_LABEL[pkg.audience] ?? pkg.audience}, maks {pkg.max_participants} orang termasuk {learner?.full_name})</legend>

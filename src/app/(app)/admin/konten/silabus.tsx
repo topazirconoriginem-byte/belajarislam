@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, cx, Empty, Field, inputClass, Notice, Table, td } from "@/components/ui";
-import { FAMILY_ENABLED, segmentOn } from "@/lib/features";
+import { FAMILY_ENABLED, MEMORIZATION_ENABLED, segmentOn } from "@/lib/features";
 import { label, segmentLabel } from "@/lib/format";
 import { deleteTopic, reviewMemoText, saveTopic } from "./actions";
 
@@ -53,7 +53,7 @@ export async function Syllabus({ sb, sp, isOps, isReviewer }: { sb: SB; sp: Reco
             <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
               <span className={cx("size-2.5 shrink-0 rounded-full", dot[h.tone])} aria-hidden />
               <span className={cx("font-medium", !n.active && "text-muted line-through")}>{n.title}</span>
-              <span className="text-xs text-muted">{n.plans} sesi · {n.lessons_published}/{n.lessons_total} materi terbit{n.quizzes ? ` · ${n.quizzes} kuis` : ""}{n.memorization ? ` · ${n.memorization} hafalan` : ""}</span>
+              <span className="text-xs text-muted">{n.plans} sesi · {n.lessons_published}/{n.lessons_total} materi terbit{n.quizzes ? ` · ${n.quizzes} kuis` : ""}{MEMORIZATION_ENABLED && n.memorization ? ` · ${n.memorization} hafalan` : ""}</span>
               <span className="sr-only">Status: {h.text}</span>
               {FAMILY_ENABLED && n.segments.length > 0 && <Badge>{n.segments.map(segmentLabel).join(", ")}</Badge>}
             </summary>
@@ -104,7 +104,7 @@ export async function Syllabus({ sb, sp, isOps, isReviewer }: { sb: SB; sp: Reco
       {rows.length ? <ul className="space-y-3">{kids(null).map((p) => <Node key={p.topic_id} n={p} depth={0} />)}</ul> : <Empty>Belum ada topik.</Empty>}
       <Card><h3 className="mb-2 font-semibold">+ Topik/komponen baru</h3><TopicForm parents={parents} /></Card>
 
-      {pendingDoa?.length ? (
+      {MEMORIZATION_ENABLED && pendingDoa?.length ? (
         <section className="space-y-2">
           <h3 className="text-lg font-semibold">Teks doa menunggu tinjauan ({pendingDoa.length})</h3>
           <p className="text-sm text-muted">Peserta melihat label &quot;menunggu tinjauan&quot; sampai peninjau akhir memeriksa teks Arab, latin, arti, dan sumbernya.</p>
