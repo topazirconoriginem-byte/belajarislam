@@ -83,7 +83,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
         <div className="relative border-t border-white/10">
-          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">© ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam {FAMILY_ENABLED ? "untuk semua" : "untuk dewasa"}</p>
+          <p className="mx-auto max-w-7xl px-4 py-5 text-xs opacity-70 sm:px-6 lg:px-8">© ilmuone · Platform belajar Al-Qur&apos;an &amp; Islam</p>
         </div>
       </footer>
     </div>
