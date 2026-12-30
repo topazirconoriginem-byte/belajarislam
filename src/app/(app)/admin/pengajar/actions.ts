@@ -90,7 +90,7 @@ export async function saveCredential(_: unknown, fd: FormData): Promise<ActionSt
   }
   await audit(id ? "CREDENTIAL_UPDATED" : "CREDENTIAL_ADDED", "teacher_certifications", cid, teacher, { title: row.title, kind: row.kind, document: !!doc });
   revalidate(teacher);
-  return { ok: true, message: id ? "Kredensial diperbarui — menunggu verifikasi ulang bila isinya berubah." : "Kredensial ditambahkan — menunggu verifikasi." };
+  return { ok: true, message: id ? "Kredensial diperbarui, menunggu verifikasi ulang bila isinya berubah." : "Kredensial ditambahkan, menunggu verifikasi." };
 }
 
 export async function reviewCredential(_: unknown, fd: FormData): Promise<ActionState> {

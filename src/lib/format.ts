@@ -52,7 +52,7 @@ export const AUDIENCE_LABEL: Record<string, string> = { individual: "Privat 1-1"
 /** Nama kurikulum: kurikulum standar memakai judul; kelas khusus berjenjang "Level N — judul". */
 export function levelLabel(l: { number?: number | null; title?: string | null; track?: string | null } | null | undefined) {
   if (!l) return "-";
-  return l.track === "standard" ? (l.title ?? "-") : `Level ${l.number ?? "?"}${l.title ? ` — ${l.title}` : ""}`;
+  return l.track === "standard" ? (l.title ?? "-") : `Level ${l.number ?? "?"}${l.title ? `: ${l.title}` : ""}`;
 }
 
 /** Waktu saat ini (server component: dirender per request). */

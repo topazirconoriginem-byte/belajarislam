@@ -45,7 +45,7 @@ export async function signUp(_: ActionState, fd: FormData): Promise<ActionState>
     ok: true,
     message:
       flow === "teen"
-        ? "Cek email untuk verifikasi. Setelah masuk, kirim permintaan persetujuan ke orang tua/wali — akunmu aktif setelah wali menyetujui."
+        ? "Cek email untuk verifikasi. Setelah masuk, kirim permintaan persetujuan ke orang tua/wali. Akunmu aktif setelah wali menyetujui."
         : "Cek email untuk verifikasi akun, lalu masuk.",
   };
 }

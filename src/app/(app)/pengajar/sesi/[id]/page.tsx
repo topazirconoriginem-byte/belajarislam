@@ -31,7 +31,7 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
   const gradeBy = new Map((att ?? []).map((a) => [a.user_id, a]));
   const recitationOn = !!(await sb.rpc("recitation_enabled_for", { p_class: s.class_id })).data;
   const cls = s.classes as unknown as { title: string; segment: string };
-  // Stepper: (1) link meeting → (2) presensi → (3) catatan & tutup. Default melanjutkan dari langkah yang belum selesai.
+  // Stepper: (1) link meeting → (2) presensi (3) catatan & tutup. Default melanjutkan dari langkah yang belum selesai.
   const auto = s.status !== "scheduled" ? 2 : att?.length ? 2 : 0;
   const step = ["1", "2", "3"].includes(String(sp.langkah)) ? Number(sp.langkah) - 1 : auto;
   const go = (n: number) => `/pengajar/sesi/${id}?langkah=${n + 1}`;
@@ -65,14 +65,14 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
           <input type="hidden" name="session_id" value={id} />
           <input name="join_url" type="url" required placeholder="https://zoom.us/j/..." className={inputClass} />
           <input name="host_url" type="url" placeholder="Link host (opsional)" className={inputClass} />
-          <div className="flex flex-wrap gap-2"><SubmitButton variant="secondary">Simpan link</SubmitButton><Link href={go(1)} className={buttonClass("primary")}>Lanjut: presensi →</Link></div>
+          <div className="flex flex-wrap gap-2"><SubmitButton variant="secondary">Simpan link</SubmitButton><Link href={go(1)} className={buttonClass("primary")}>Lanjut: presensi</Link></div>
         </ActionForm>
       </Card>
       </>}
       {step === 1 && <>
       <Card>
         <h2 className="mb-1 font-semibold">Presensi & nilai sesi</h2>
-        <p className="mb-3 text-xs text-muted">Semua sudah ditandai &quot;Hadir&quot;. Beri nilai 1–5 (1 perlu banyak bimbingan · 5 sangat baik) dan catatan singkat — tampil untuk peserta{FAMILY_ENABLED && "/orang tua"}.</p>
+        <p className="mb-3 text-xs text-muted">Semua sudah ditandai &quot;Hadir&quot;. Beri nilai 1–5 (1 perlu banyak bimbingan · 5 sangat baik) dan catatan singkat. Keduanya tampil untuk peserta{FAMILY_ENABLED && "/orang tua"}.</p>
         <ActionForm action={markAttendance}>
           <input type="hidden" name="session_id" value={id} />
           <ul className="divide-y divide-line">
@@ -90,14 +90,14 @@ export default async function SesiPage({ params, searchParams }: PageProps<"/pen
                 </div>
                 <div className="grid gap-2 sm:grid-cols-[8rem_1fr]">
                   <select name={`score:${m.user_id}`} defaultValue={gradeBy.get(m.user_id)?.score ?? ""} aria-label="Nilai sesi" className={inputClass}>
-                    <option value="">Nilai —</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+                    <option value="">Nilai</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                   <input name={`note:${m.user_id}`} defaultValue={gradeBy.get(m.user_id)?.teacher_note ?? ""} maxLength={1000} placeholder={FAMILY_ENABLED ? "Catatan untuk peserta/orang tua (opsional)" : "Catatan untuk peserta (opsional)"} aria-label="Catatan" className={inputClass} />
                 </div>
               </li>
             ))}
           </ul>
-          <SubmitButton>Simpan presensi & nilai</SubmitButton>{!!att?.length && <Link href={go(2)} className={buttonClass("secondary", "ml-2")}>Lanjut: tutup sesi →</Link>}
+          <SubmitButton>Simpan presensi & nilai</SubmitButton>{!!att?.length && <Link href={go(2)} className={buttonClass("secondary", "ml-2")}>Lanjut: tutup sesi</Link>}
         </ActionForm>
       </Card>
       </>}

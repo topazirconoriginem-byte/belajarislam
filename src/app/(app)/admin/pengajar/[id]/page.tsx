@@ -36,7 +36,7 @@ export default async function AdminPengajarDetail({ params }: PageProps<"/admin/
       <Link href="/admin/pengajar" className="text-sm text-brand underline">← Semua pengajar</Link>
       <PageHeader title={t.display_name} subtitle={<>{prof.email} · {prof.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}{t.can_teach_minors && ` · lulus safeguarding${FAMILY_ENABLED ? " (boleh mengajar remaja)" : ""}`}</>}
         action={<div className="flex flex-wrap items-center gap-2">
-          {t.profile_verified_at && <Link href={`/profil-pengajar/${id}`} target="_blank" className={buttonClass("secondary")}>Lihat profil publik ↗</Link>}
+          {t.profile_verified_at && <Link href={`/profil-pengajar/${id}`} target="_blank" className={buttonClass("secondary")}>Lihat profil publik</Link>}
           <ActionForm action={setProfileVerified} className="inline">
             <input type="hidden" name="user_id" value={id} /><input type="hidden" name="verified" value={t.profile_verified_at ? "0" : "1"} />
             <SubmitButton variant={t.profile_verified_at ? "secondary" : "primary"}>{t.profile_verified_at ? "Sembunyikan dari publik" : "Verifikasi & tampilkan publik"}</SubmitButton>
@@ -87,7 +87,7 @@ export default async function AdminPengajarDetail({ params }: PageProps<"/admin/
                 {c.description && <p className="mt-1 text-sm">{c.description}</p>}
                 {c.status === "rejected" && c.review_note && <p className="mt-1 text-sm text-danger">Alasan ditolak: {c.review_note}</p>}
               </div>
-              {c.document_path ? <a href={`/api/media/kredensial/${c.id}`} target="_blank" rel="noopener" className={buttonClass("secondary")}>Buka dokumen ({c.document_mime === "application/pdf" ? "PDF" : "gambar"}) ↗</a>
+              {c.document_path ? <a href={`/api/media/kredensial/${c.id}`} target="_blank" rel="noopener" className={buttonClass("secondary")}>Buka dokumen ({c.document_mime === "application/pdf" ? "PDF" : "gambar"})</a>
                 : <Badge tone="warn">Tanpa dokumen</Badge>}
             </div>
             <div className="mt-3 flex flex-wrap gap-3">
@@ -132,7 +132,7 @@ function CredentialForm({ teacherId, c }: { teacherId: string; c?: Cred }) {
     <ActionForm action={saveCredential} className="mt-3 grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="teacher_id" value={teacherId} />
       {c && <input type="hidden" name="id" value={c.id} />}
-      <Field label="Jenis"><select name="kind" defaultValue={c?.kind ?? "sanad"} className={inputClass}>{Object.entries(CRED_KIND).map(([k, v]) => <option key={k} value={k}>{v.label} — {v.hint}</option>)}</select></Field>
+      <Field label="Jenis"><select name="kind" defaultValue={c?.kind ?? "sanad"} className={inputClass}>{Object.entries(CRED_KIND).map(([k, v]) => <option key={k} value={k}>{v.label} ({v.hint})</option>)}</select></Field>
       <Field label="Judul"><input name="title" required defaultValue={c?.title} placeholder="mis. Ijazah Al-Qur'an riwayat Hafs 'an 'Ashim" className={inputClass} /></Field>
       <Field label="Diberikan oleh"><input name="issuer" defaultValue={c?.issuer ?? ""} placeholder="Nama guru / pesantren / penyelenggara" className={inputClass} /></Field>
       <Field label="Nomor dokumen (opsional)"><input name="credential_number" defaultValue={c?.credential_number ?? ""} className={inputClass} /></Field>

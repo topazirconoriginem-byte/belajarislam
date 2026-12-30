@@ -47,7 +47,7 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
         <Notice tone="warn">Kelas ini untuk anak usia 3–6 tahun. <a href="/wali#tambah-anak" className="font-semibold underline">Tambahkan profil anak</a> terlebih dahulu, lalu kembali ke halaman ini.</Notice>
       ) : (
         <>
-        {bypass && p.price_idr > 0 && <Notice tone="info">Mode simulasi: pembayaran dilewati — order langsung tercatat lunas tanpa tagihan.</Notice>}
+        {bypass && p.price_idr > 0 && <Notice tone="info">Mode simulasi: pembayaran dilewati, order langsung tercatat lunas tanpa tagihan.</Notice>}
         <ActionForm action={checkout}>
           <input type="hidden" name="product_id" value={p.id} />
           <input type="hidden" name="class_id" value={classId} />

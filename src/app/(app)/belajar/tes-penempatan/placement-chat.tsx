@@ -21,7 +21,7 @@ const QUESTIONS: { key: string; ask: (name: string) => string; options: string[]
     key: "pengalaman",
     ask: () => "Sebelumnya, sudah pernah belajar mengaji?",
     options: ["Belum pernah, mulai dari nol", "Pernah, masih terbata-bata", "Sudah lancar, ingin memperbaiki tajwid"],
-    reply: (a) => a.startsWith("Belum") ? "Tidak apa-apa — semua orang mulai dari huruf pertama. Di sini kamu belajar tanpa malu." : "Masya Allah, bagus. Kita cari titik yang pas supaya belajarnya tidak terlalu mudah atau terlalu sulit.",
+    reply: (a) => a.startsWith("Belum") ? "Tidak apa-apa. Semua orang mulai dari huruf pertama. Di sini kamu belajar tanpa malu." : "Masya Allah, bagus. Kita cari titik yang pas supaya belajarnya tidak terlalu mudah atau terlalu sulit.",
   },
   {
     key: "tujuan",
@@ -126,14 +126,14 @@ export function PlacementChat({
         )}
         {test.status === "scored" && result && (
           <Bot>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Rekomendasi pengajar</p>
+            <p className="text-xs font-semibold text-muted">Rekomendasi pengajar</p>
             <p className="mt-1 text-lg font-bold">{result.level}</p>
             {result.notes && <p className="mt-1 text-sm text-ink-2">“{result.notes}”</p>}
             {result.classTitle ? <p className="mt-2 text-sm">Kelas yang disarankan: <b>{result.classTitle}</b></p>
               : result.format === "private" ? <p className="mt-2 text-sm">Disarankan mulai dari <b>kelas privat 1-on-1</b>.</p> : null}
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href={result.classId ? `/kelas/${result.classId}` : result.format === "private" ? "/program?format=privat" : "/program"} className={buttonClass("cta")}>
-                {result.classId ? "Lihat kelas rekomendasi" : "Pilih kelas"} →
+                {result.classId ? "Lihat kelas rekomendasi" : "Pilih kelas"}
               </Link>
             </div>
             <p className="mt-2 text-xs text-muted">Kamu juga boleh memilih satu tingkat di bawahnya.</p>
@@ -148,7 +148,7 @@ export function PlacementChat({
       {error && <Notice tone="danger">{error}</Notice>}
       <Bot>
         <p className="font-semibold">Assalamu&apos;alaikum, {firstName}! 👋</p>
-        <p className="mt-1">Aku akan menemanimu menemukan titik mulai belajar. Cukup ngobrol sebentar lalu bacakan <b>Surat Al-Fatihah</b> — sekitar 5 menit, tanpa malu.</p>
+        <p className="mt-1">Aku akan menemanimu menemukan titik mulai belajar. Cukup ngobrol sebentar lalu bacakan <b>Surat Al-Fatihah</b>, sekitar 5 menit.</p>
       </Bot>
       {!testId && (
         <div className="flex justify-end pl-10">
@@ -176,7 +176,7 @@ export function PlacementChat({
         <div className="space-y-3">
           <Bot>
             {beginner ? (
-              <p>Sekarang bacakan <b>Surat Al-Fatihah</b> sebisanya — dari hafalan pun boleh. Kalau belum bisa sama sekali, sebutkan saja huruf hijaiyah yang kamu kenal. Pengajar justru perlu tahu titik mulaimu.</p>
+              <p>Sekarang bacakan <b>Surat Al-Fatihah</b> sebisanya, dari hafalan pun boleh. Kalau belum bisa sama sekali, sebutkan saja huruf hijaiyah yang kamu kenal. Pengajar justru perlu tahu titik mulaimu.</p>
             ) : (
               <p>Sekarang bacakan <b>Surat Al-Fatihah</b> ayat 1–7 dengan tenang, seperti biasa kamu membaca. Tidak perlu sempurna.</p>
             )}

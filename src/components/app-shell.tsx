@@ -29,7 +29,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const recitation = learnerOnly && v ? !!(await (await createClient()).rpc("recitation_available_for", { p_user: v.userId })).data : false;
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="mr-2 flex shrink-0 items-center" aria-label="ilmuone, beranda"><span className="sm:hidden"><LogoMark size={32} /></span><span className="hidden sm:block"><Logo size={30} /></span></Link>
           <nav className={`-mx-1 min-w-0 flex-1 gap-1 overflow-x-auto text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] md:[mask-image:none] ${learnerOnly ? "hidden md:flex" : "flex"}`} aria-label="Navigasi utama">
@@ -39,7 +39,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           <ThemeToggle />
           {v && (
             <form action={signOut}>
-              <button className="min-h-10 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-muted hover:bg-brand-soft hover:text-ink">Keluar</button>
+              <button className="min-h-11 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-muted hover:bg-brand-soft hover:text-ink">Keluar</button>
             </form>
           )}
         </div>

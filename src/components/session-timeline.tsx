@@ -63,7 +63,7 @@ export function SessionTimeline({
             </span>
             <div className={cx("rounded-2xl border p-3", ph === "now" || ph === "next" ? "border-brand bg-brand-soft/40" : "border-line bg-surface", ph === "cancelled" && "opacity-60")}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted">Sesi {r.seq}</span>
+                <span className="text-xs font-semibold text-muted">Sesi {r.seq}</span>
                 {ph === "now" && <Badge tone="ok">Berlangsung</Badge>}
                 {ph === "next" && mode === "member" && <Badge tone="warn">Berikutnya</Badge>}
                 {ph === "cancelled" && <Badge tone="danger">Dibatalkan</Badge>}
@@ -92,7 +92,7 @@ export function SessionTimeline({
               {mode === "member" && grade?.teacher_note && <p className="mt-2 rounded-xl bg-accent-soft/40 p-2 text-sm">Catatan untuk peserta: {grade.teacher_note}</p>}
               {mode === "member" && note && <p className="mt-2 text-xs text-muted">Materi dibahas: {note}</p>}
               {mode === "member" && r.session_id && r.status === "scheduled" && (ph === "now" || ph === "next") && (
-                <a href={`/api/sesi/${r.session_id}/masuk`} className="mt-2 inline-block text-sm font-semibold text-brand">Masuk sesi →</a>
+                <a href={`/api/sesi/${r.session_id}/masuk`} className="mt-2 inline-block text-sm font-semibold text-brand">Masuk sesi</a>
               )}
             </div>
           </li>

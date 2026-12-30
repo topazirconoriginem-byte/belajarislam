@@ -64,7 +64,7 @@ export default async function MusyrifPage() {
                   {e.submission_id && <Link href={`/pengajar/koreksi/${e.submission_id}`} className="text-brand underline">Dengar & lihat skor</Link>}
                 </div>
                 {!!outcomes.get(e.id)?.length && <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-brand">Hasil uji capaian</summary><div className="mt-2"><OutcomeList items={outcomes.get(e.id)!} /></div></details>}
-                {e.scored_by === v.userId ? <p className="mt-2 text-xs text-muted">Anda penilai ujian ini — persetujuan oleh musyrif lain.</p> : (
+                {e.scored_by === v.userId ? <p className="mt-2 text-xs text-muted">Anda penilai ujian ini. Persetujuan dilakukan oleh musyrif lain.</p> : (
                   <ActionForm action={decideExam} className="mt-2 space-y-2">
                     <input type="hidden" name="exam_id" value={e.id} />
                     <textarea name="remedial_plan" rows={2} placeholder="Rencana perbaikan (bila belum lulus)" className={`${inputClass} py-2`} />
@@ -94,7 +94,7 @@ export default async function MusyrifPage() {
             <h2 className="mb-3 font-semibold">Sampel acak koreksi (QA)</h2>
             {picks.map((r) => (
               <ActionForm key={r.id} action={qaReview} className="mb-3 space-y-2 rounded-xl border border-line p-3">
-                <p className="text-sm"><Link href={`/belajar/setoran/${r.submission_id}`} className="text-brand underline">Setoran</Link> · {(r.recitation_submissions as unknown as { classes: { title: string } }).classes.title} · {r.outcome} — “{r.summary}”</p>
+                <p className="text-sm"><Link href={`/belajar/setoran/${r.submission_id}`} className="text-brand underline">Setoran</Link> · {(r.recitation_submissions as unknown as { classes: { title: string } }).classes.title} · {r.outcome}: “{r.summary}”</p>
                 <input type="hidden" name="teacher_id" value={r.reviewer_id} /><input type="hidden" name="submission_id" value={r.submission_id} />
                 <div className="flex flex-wrap gap-2">
                   <select name="verdict" className={`${inputClass} max-w-xs`}><option value="sesuai">Sesuai</option><option value="perlu_perbaikan">Perlu perbaikan</option><option value="tidak_sesuai">Tidak sesuai</option></select>

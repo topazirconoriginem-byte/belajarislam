@@ -72,7 +72,7 @@ async function Programs({ sb }: { sb: SB }) {
                   <Field label="Cocok untuk"><input name="typical_learner" defaultValue={l.typical_learner ?? ""} className={inputClass} /></Field>
                   <div className="flex flex-wrap items-center gap-3">
                     <SubmitButton variant="secondary">Simpan level</SubmitButton>
-                    <Link href="/admin/konten" className="text-sm text-brand underline">Atur rubrik & materi →</Link>
+                    <Link href="/admin/konten" className="text-sm text-brand underline">Atur rubrik & materi</Link>
                   </div>
                 </ActionForm>
               </details>

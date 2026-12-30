@@ -11,7 +11,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <button type="button" onClick={reset} className={buttonClass("cta")}>Coba Lagi</button>
       <Link href="/" className={buttonClass("secondary")}>Ke Beranda</Link>
     </div>}>
-      Halaman ini belum dapat dimuat. Coba lagi beberapa saat{error.digest ? <> — kode bantuan <span className="font-mono text-xs">{error.digest}</span></> : null}.
+      Halaman ini belum dapat dimuat. Coba lagi beberapa saat{error.digest ? <> (kode bantuan <span className="font-mono text-xs">{error.digest}</span>)</> : null}.
     </ErrorState>
   );
 }

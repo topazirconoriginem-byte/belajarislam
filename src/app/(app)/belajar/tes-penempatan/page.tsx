@@ -44,7 +44,7 @@ export default async function TesPenempatan({ searchParams }: PageProps<"/belaja
         test={test ? { id: test.id, status: test.status, intake: (test.intake ?? null) as Record<string, string> | null, recorded: ((test.placement_recordings ?? []) as unknown[]).length > 0 } : null}
         passageId={passage?.id ?? null}
         ayat={(ayat ?? []).map((a) => ({ ayah: a.ayah, text: a.text_ar }))}
-        sourceLabel={src ? `${src.name} (${src.version})${src.tashih_status === "terkonfirmasi_lpmq" ? "" : " — teks belum terkonfirmasi tashih"}` : null}
+        sourceLabel={src ? `${src.name} (${src.version})${src.tashih_status === "terkonfirmasi_lpmq" ? "" : ", teks belum terkonfirmasi tashih"}` : null}
         result={result}
         retentionDays={Number(retention?.value ?? 7)}
         err={typeof sp.err === "string" ? sp.err : undefined}

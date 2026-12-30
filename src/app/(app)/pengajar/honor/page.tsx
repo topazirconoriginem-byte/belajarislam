@@ -27,7 +27,7 @@ export default async function HonorPage() {
               <tr key={i}><td className={td}>{fmtDate(l.occurred_at, v.profile.timezone)}</td><td className={td}>{l.kind}</td><td className={td}>{l.description}</td><td className={td}>{idr(l.amount_idr)}</td></tr>
             ))}
             {(s.honor_adjustments as { amount_idr: number; reason: string; approved_by: string | null }[]).filter((a) => a.approved_by).map((a, i) => (
-              <tr key={`a${i}`}><td className={td}>—</td><td className={td}>penyesuaian</td><td className={td}>{a.reason}</td><td className={td}>{idr(a.amount_idr)}</td></tr>
+              <tr key={`a${i}`}><td className={td}>-</td><td className={td}>penyesuaian</td><td className={td}>{a.reason}</td><td className={td}>{idr(a.amount_idr)}</td></tr>
             ))}
           </Table>
           {s.status === "teacher_review" && (

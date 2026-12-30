@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, buttonClass, Card } from "@/components/ui";
+import { buttonClass, Card } from "@/components/ui";
 import { criteriaText, type Outcome } from "@/components/outcomes";
 import { LessonArt } from "@/components/scenes";
+import { IfTrial } from "@/components/trial-cta";
 import { getCurriculum, levelHref, levelName, type CurriculumSession } from "@/lib/curriculum";
 import { FAMILY_ENABLED, segmentOn } from "@/lib/features";
 import { fmtDate, fmtDateTime, groupLabel, idr, levelLabel, segmentLabel, WEEKDAYS } from "@/lib/format";
@@ -34,15 +35,15 @@ export default async function KelasDetail({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       {silabus && <LessonArt program={slug} title={coverTitle(slug, levelName(lvl.title), silabus.sessions)} hint={lvl.focus} className="mb-6 h-48 rounded-4xl sm:h-64" />}
-      <div className="flex flex-wrap gap-1.5">{lvl.programs && <Badge>{lvl.programs.title}</Badge>}<Badge>{levelLabel(lvl)}</Badge>{FAMILY_ENABLED && <Badge tone="warn">{segmentLabel(c.segment)}</Badge>}<Badge>{groupLabel(c.learning_group)}</Badge></div>
-      <h1 className="mt-3 text-3xl font-bold">{c.title}</h1>
+      <h1 className="text-3xl font-bold sm:text-4xl">{c.title}</h1>
+      <p className="mt-2 font-semibold text-brand">{[lvl.programs?.title, levelLabel(lvl), FAMILY_ENABLED && segmentLabel(c.segment), groupLabel(c.learning_group)].filter(Boolean).join(", ")}</p>
       <p className="mt-2 text-lg text-ink-2">{lvl.focus}</p>
       {lvl.typical_learner && <p className="mt-1 text-muted">Cocok untuk: {lvl.typical_learner.charAt(0).toLowerCase() + lvl.typical_learner.slice(1)}.</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <Card>
           <h2 className="font-semibold">Jadwal</h2>
           <ul className="mt-2 text-sm">{((c.schedule ?? []) as Slot[]).map((s, i) => <li key={i}>{WEEKDAYS[s.weekday]}, {s.time} WIB ({s.minutes ?? 90} menit)</li>)}</ul>
-          {c.starts_on && <p className="mt-2 text-sm text-muted">{c.session_count ? <><b className="text-ink">{c.session_count} sesi</b> · </> : null}Mulai {fmtDate(c.starts_on)}{c.ends_on && ` – selesai ${fmtDate(c.ends_on)}`}</p>}
+          {c.starts_on && <p className="mt-2 text-sm text-muted">{c.session_count ? <><b className="text-ink">{c.session_count} sesi</b> · </> : null}Mulai {fmtDate(c.starts_on)}{c.ends_on && `, selesai ${fmtDate(c.ends_on)}`}</p>}
         </Card>
         <Card>
           <h2 className="font-semibold">Pengajar</h2>
@@ -70,7 +71,7 @@ export default async function KelasDetail({ params, searchParams }: PageProps<"/
           <Link href={`/belajar/daftar-tunggu/${c.id}`} className={buttonClass("secondary")}>Masuk daftar tunggu</Link>
         )}
       </Card>
-      <p className="mt-4 text-sm">Ragu ini kelas yang pas? <Link href="/belajar/trial" className="font-semibold text-brand hover:underline">Ikuti trial dulu</Link>{lvl.outcomes.length > 0 && lvl.programs && <>, atau <Link href={levelHref(lvl.programs.slug, lvl.title)} className="font-semibold text-brand hover:underline">lihat jadwal lain</Link></>}.</p>
+      <IfTrial><p className="mt-4 text-sm">Ragu ini kelas yang pas? <Link href="/belajar/trial" className="font-semibold text-brand hover:underline">Ikuti trial dulu</Link>{lvl.outcomes.length > 0 && lvl.programs && <>, atau <Link href={levelHref(lvl.programs.slug, lvl.title)} className="font-semibold text-brand hover:underline">lihat jadwal lain</Link></>}.</p></IfTrial>
       <p className="mt-4 text-xs text-muted">Kelas dikonfirmasi bila minimal {c.min_quota} peserta terdaftar paling lambat H-3; daftar teman sekelas tampil setelah kelas dikonfirmasi. Bila tidak terpenuhi: penggabungan kelas, jadwal ulang, atau refund. Lihat <Link href="/kebijakan/refund" className="underline">kebijakan refund</Link>.</p>
     </div>
   );

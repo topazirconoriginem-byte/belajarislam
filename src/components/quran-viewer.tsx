@@ -33,7 +33,7 @@ export function QuranViewer({ ayahs }: { ayahs: Ayah[] }) {
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs text-muted">Latin hanya bantu pelafalan — tetap ikuti bacaan pengajar, karena beberapa bunyi Arab tidak ada padanannya.</p>
+      <p className="mt-2 text-xs text-muted">Latin hanya bantu pelafalan. Tetap ikuti bacaan pengajar, karena beberapa bunyi Arab tidak ada padanannya.</p>
       {active != null && ayahs.find((a) => a.ayah === active)?.audio_path && (
         <div className="mt-3"><AudioPlayer key={active} label={`Murattal ayat ${active}`} autoPlay src={`/api/media/murattal/${ayahs[0].surah}-${active}`} /></div>
       )}

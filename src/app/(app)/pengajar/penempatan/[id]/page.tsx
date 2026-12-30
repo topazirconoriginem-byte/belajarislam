@@ -36,7 +36,7 @@ export default async function PenempatanPage({ params }: PageProps<"/pengajar/pe
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title={`Tes penempatan — ${learner.full_name}`} subtitle={t.submitted_at ? `Dikirim ${fmtDateTime(t.submitted_at)}` : undefined} />
+      <PageHeader title={`Tes penempatan ${learner.full_name}`} subtitle={t.submitted_at ? `Dikirim ${fmtDateTime(t.submitted_at)}` : undefined} />
       {Object.keys(intake).length > 0 && (
         <Card>
           <h2 className="text-sm font-semibold">Jawaban percakapan pembuka</h2>
@@ -65,7 +65,7 @@ export default async function PenempatanPage({ params }: PageProps<"/pengajar/pe
             <input type="hidden" name="test_id" value={id} />
             <div className="grid gap-2 sm:grid-cols-2">
               {comps?.map((c) => (
-                <Field key={c.id} label={c.name}><select name={`score:${c.id}`} className={inputClass}><option value="">—</option>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></Field>
+                <Field key={c.id} label={c.name}><select name={`score:${c.id}`} className={inputClass}><option value="">Belum dinilai</option>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></Field>
               ))}
             </div>
             <Field label="Level rekomendasi"><select name="level_id" required className={inputClass}>{levels?.map((l) => <option key={l.id} value={l.id}>{levelLabel(l)}</option>)}</select></Field>

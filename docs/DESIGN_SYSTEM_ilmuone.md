@@ -19,13 +19,24 @@ Token primitif (--navy, --blue, --gold, --cream, --neutral-*, --success/--warnin
       → kategori   src/components/category.tsx   (CategoryBadge, categoryFor, categoryStyle)
       → belajar    src/components/learning.tsx   (CourseCover, CourseCard, LessonList, ProgressRing, StatusLegend)
       → konten     src/components/content.tsx    (AyatCard, HadisCard, DoaCard, QuoteCard, SourceNote)
-      → ilustrasi  src/components/illustrations.tsx (LearnerMale/Female, QuranRehal, MosqueSkyline, HeroMosqueArch)
+      → ilustrasi  src/components/illustrations.tsx (QuranRehal, MosqueSkyline)
       → audio      src/components/audio-player.tsx
-        → pola (primary-action.tsx, tabs.tsx, nav-links.tsx, bottom-nav.tsx, hero-quiz.tsx) → halaman
+        → pola (primary-action.tsx, tabs.tsx, nav-links.tsx, bottom-nav.tsx, letter-board.tsx) → halaman
 ```
 
 Halaman **tidak** memakai hex. Hex hanya boleh di token (`globals.css`), aset vektor (`icons.tsx`, `illustrations.tsx`,
 `brand.ts`), template email, gambar OG/apple-icon, `themeColor`, dan logo pihak ketiga (tombol Google).
+
+## Arah desain & aturan anti-slop
+
+Skill `antislop*` ada di `.claude/skills` (sumber: github.com/miqdadbadjuber/anti-slop, v4.1.10); baca sebelum mengubah UI atau copy.
+Dial: ENERGY 2, RHYTHM 2–3, MOTION 1 (hangat, tenang, untuk orang dewasa yang malu mulai belajar mengaji).
+
+- Motif identitas: huruf hijaiyah, nuqta (belah ketupat), dan lengkung mihrab (`.arch`, bentuknya di `public/arch.svg`). Gambar harus mengajarkan atau menunjukkan sesuatu; tanpa orang clip-art, jendela Zoom tiruan, atau kilau.
+- Label ditulis biasa, bukan huruf kapital berjarak. Tanpa eyebrow di atas judul, kecuali status di `PrimaryAction`.
+- Tanpa kotak ikon, panah hias di tombol, blur, dan denyut. Daftar setara memakai garis pemisah, bukan deretan kartu berikon.
+- Teks pengguna tidak memakai em dash.
+- Janji trial di halaman publik dibungkus `IfTrial` (`trial-cta.tsx`), jadi hanya tampil bila trial tersedia.
 
 ## Warna (palet board)
 

@@ -17,7 +17,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
         const on = n.href === active;
         return (
           <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-                className={cx("flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 font-medium transition-colors",
+                className={cx("flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 font-medium transition-colors",
                   on ? "bg-brand-soft text-brand" : "text-ink-2 hover:bg-brand-soft/60 hover:text-ink")}>
             <Icon name={n.icon} size={18} className={on ? "text-brand" : "text-muted"} />{n.label}
           </Link>

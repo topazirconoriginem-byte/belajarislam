@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { IconLock, IconMushaf, IconUser, Logo } from "@/components/icons";
-import { LearnerFemale, LearnerMale } from "@/components/illustrations";
+import { Logo } from "@/components/icons";
 
 const points = [
-  [IconMushaf, "Tahsin & Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, akhlak, dan doa harian."],
-  [IconUser, "Pengajar sesama jenis", "Privat atau kelompok kecil maks. 10 orang."],
-  [IconLock, "Syarat lulus jelas", "Capaian tiap kelas diuji langsung bersama pengajar."],
+  ["Tahsin dan Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, akhlak, dan doa harian."],
+  ["Pengajar sesama jenis", "Privat, atau kelompok kecil maksimal 10 orang."],
+  ["Syarat lulus jelas", "Capaian tiap kelas diuji langsung bersama pengajar."],
 ] as const;
 
 /** Split layout: panel brand di kiri (desktop), formulir di kanan. */
@@ -16,25 +15,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <aside className="relative hidden overflow-hidden bg-deep p-10 text-deep-ink lg:flex lg:flex-col">
         <div className="khatam pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black)]" aria-hidden />
         <Link href="/" className="relative self-start" aria-label="ilmuone, beranda"><Logo size={40} tone="light" /></Link>
-        <div className="relative my-auto max-w-md">
-          <h2 className="text-4xl font-extrabold leading-tight">Belajar Al-Qur&apos;an dan Islam, lebih mudah &amp; terarah.</h2>
-          <ul className="mt-8 space-y-4">
-            {points.map(([I, t, b]) => (
-              <li key={t} className="flex gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent"><I size={22} /></span>
-                <div><p className="font-bold">{t}</p><p className="text-sm opacity-80">{b}</p></div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="relative mb-8 flex items-end gap-2" aria-hidden>
-          <LearnerFemale className="h-32 w-32" />
-          <LearnerMale className="h-32 w-32" />
-        </div>
-        <figure className="relative">
-          <p className="quran !text-left text-2xl text-accent" lang="ar">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
-          <figcaption className="mt-1 text-sm opacity-75">“Dan bacalah Al-Qur&apos;an itu dengan tartil.” — QS Al-Muzzammil: 4</figcaption>
+        <figure className="relative my-auto py-10">
+          <p className="quran !text-left text-accent [--quran-scale:1.75]" lang="ar">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
+          <figcaption className="mt-3 max-w-md font-display text-2xl font-bold leading-snug">“Dan bacalah Al-Qur&apos;an itu dengan tartil.”<span className="mt-2 block font-sans text-sm font-normal text-deep-ink/80">QS Al-Muzzammil: 4</span></figcaption>
         </figure>
+        <ul className="relative max-w-md divide-y divide-white/15 border-t border-white/15">
+          {points.map(([t, b]) => <li key={t} className="py-3.5"><p className="font-semibold">{t}</p><p className="text-sm text-deep-ink/80">{b}</p></li>)}
+        </ul>
       </aside>
       <div className="flex flex-col px-4 py-8 sm:px-8">
         <Link href="/" className="mb-8 self-start lg:hidden" aria-label="ilmuone, beranda"><Logo size={34} /></Link>

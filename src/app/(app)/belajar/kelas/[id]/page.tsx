@@ -138,7 +138,7 @@ export default async function KelasSaya({ params, searchParams }: PageProps<"/be
           <h2 className="font-semibold">Teman sekelas</h2>
           {/* §11.2: hanya nama depan; tampil setelah kelas dikonfirmasi */}
           {mateVisible
-            ? <p className="mt-2 text-sm">{(mates as { first_name: string }[] | null)?.map((m) => m.first_name).join(", ") || "—"}</p>
+            ? <p className="mt-2 text-sm">{(mates as { first_name: string }[] | null)?.map((m) => m.first_name).join(", ") || "Belum ada teman sekelas."}</p>
             : <p className="mt-2 text-sm text-muted">Daftar teman sekelas tampil setelah kelas dikonfirmasi. Saat ini {filled} dari minimal {c.min_quota} peserta sudah mendaftar.</p>}
         </Card>
       )}

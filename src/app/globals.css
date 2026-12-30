@@ -232,6 +232,10 @@
   }
   h1 { letter-spacing: -0.02em; }
 
+  /* Kursor menandai kontrol yang bisa dipakai (Tailwind v4 tidak menyetelnya) */
+  a[href], button, summary, select, label[for], label:has(input[type="checkbox"], input[type="radio"]), input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"] { cursor: pointer; }
+  :disabled, [aria-disabled="true"], label:has(input:disabled) { cursor: not-allowed; }
+
   /* Fokus terlihat (WCAG 2.2 AA): biru brand ≥3:1 di latar terang & gelap */
   :focus-visible {
     outline: 2px solid var(--brand);
@@ -270,6 +274,10 @@
   .khatam {
     background-image: var(--pattern);
     background-size: 72px 72px;
+  }
+  /* Bidang berbentuk mihrab (puncak lancip). Motif identitas: dipakai sekali, di hero beranda. */
+  .arch {
+    mask: url("/arch.svg") center / 100% 100% no-repeat;
   }
   /* Kartu aksi utama (board: kartu "Lanjutkan Belajar") — Knowledge Blue → navy; pakai bersama .bg-deep */
   .bg-brand-deep {

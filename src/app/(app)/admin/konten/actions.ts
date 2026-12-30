@@ -240,7 +240,7 @@ export async function duplicateTemplate(_: ActionState, fd: FormData): Promise<A
   if (error) return { error: friendlyError(error) };
   const items = (t.rubric_template_items as { competency_id: string; required: boolean; min_score: number; sort_order: number }[]).map((i) => ({ ...i, template_id: n.id }));
   if (items.length) await sb.from("rubric_template_items").insert(items);
-  return done("RUBRIC_TEMPLATE_CREATED", "rubric_templates", n.id, { from: src }, "Template diduplikat — silakan ubah salinannya.");
+  return done("RUBRIC_TEMPLATE_CREATED", "rubric_templates", n.id, { from: src }, "Template diduplikat. Silakan ubah salinannya.");
 }
 
 export async function deleteTemplate(_: ActionState, fd: FormData): Promise<ActionState> {

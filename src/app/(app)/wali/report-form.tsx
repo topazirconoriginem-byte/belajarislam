@@ -7,7 +7,7 @@ export function ReportForm({ minors = [] }: { minors?: { id: string; name: strin
   return (
     <ActionForm action={reportConcern} className="mt-3 space-y-3">
       {minors.length > 0 && (
-        <Field label="Terkait"><select name="subject_user_id" className={inputClass}><option value="">—</option>{minors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+        <Field label="Terkait"><select name="subject_user_id" className={inputClass}><option value="">Tidak terkait anak tertentu</option>{minors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
       )}
       <Field label="Kategori">
         <select name="category" required className={inputClass}>

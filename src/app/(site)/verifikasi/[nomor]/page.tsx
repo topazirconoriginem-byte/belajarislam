@@ -19,7 +19,7 @@ export default async function VerifikasiPage({ params }: PageProps<"/verifikasi/
           <div className="mt-6 space-y-1">
             <p className={c.valid ? "text-lg font-bold text-ok" : "text-lg font-bold text-danger"}>{c.valid ? "✓ Valid" : "Dicabut"}</p>
             <p className="text-lg font-semibold">{c.learner_name}</p>
-            <p>{c.program_title} — {c.level_title}</p>
+            <p>{c.program_title}, {c.level_title}</p>
             <p className="text-sm text-muted">Terbit {fmtDate(c.issued_at)}</p>
           </div>
         )}

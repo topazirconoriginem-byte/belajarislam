@@ -20,7 +20,7 @@ export function ClassFilter({ groups, current, onlyOpen, count, total }: {
     <form action="/program" role="search" aria-label="Saring kelas" onChange={(e) => apply(e.currentTarget)}
       // key: samakan isi formulir dengan URL saat menekan "Hapus filter" atau tombol kembali
       key={JSON.stringify([current, onlyOpen])}
-      className="rounded-3xl border border-line bg-surface p-4 shadow-md sm:p-5">
+      className="rounded-3xl border border-line bg-surface p-4 shadow-sm sm:p-5">
       {current.peserta && <input type="hidden" name="peserta" value={current.peserta} />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {groups.map((g) => (

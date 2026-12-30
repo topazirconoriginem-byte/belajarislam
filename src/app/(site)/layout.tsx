@@ -8,6 +8,7 @@ import { buttonClass, Skeleton } from "@/components/ui";
 const NAV = [["/program", "Kelas"], ["/#materi", "Isi Pelajaran"], ["/#cara-mulai", "Cara Mulai"], ["/#pengajar", "Pengajar"], ["/#faq", "FAQ"]] as const;
 import { IconWhatsApp, Logo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { IfTrial } from "@/components/trial-cta";
 
 async function AuthButtons() {
   const v = await getViewer();
@@ -25,13 +26,13 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent("Assalamu'alaikum, saya ingin bertanya tentang belajar di ilmuone.")}`;
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" aria-label="ilmuone, beranda" className="py-1"><Logo size={34} /></Link>
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 lg:px-8">
+          <Link href="/" aria-label="ilmuone, beranda" className="py-1 max-[359px]:[zoom:0.85]"><Logo size={34} /></Link>
           <nav className="ml-6 hidden gap-1 whitespace-nowrap text-[0.9375rem] font-medium text-ink-2 lg:flex" aria-label="Navigasi utama">
             {NAV.map(([href, label]) => <Link key={href} href={href} className="rounded-lg px-3 py-2 transition-colors hover:bg-brand-soft/60 hover:text-ink">{label}</Link>)}
           </nav>
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex items-center gap-0.5 min-[360px]:gap-1.5 sm:gap-2">
             <ThemeToggle />
             {/* Menu mobile/tablet: navigasi utama tersembunyi di < lg */}
             <details className="group relative lg:hidden">
@@ -50,36 +51,35 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <main className="flex-1"><Suspense fallback={<div className="mx-auto max-w-7xl space-y-4 px-4 py-10 sm:px-6 lg:px-8" aria-hidden><Skeleton className="h-10 w-2/3" /><Skeleton className="h-5 w-1/2" /><Skeleton className="mt-6 h-64" /></div>}>{children}</Suspense></main>
       <footer className="relative overflow-hidden bg-deep text-deep-ink">
         <div className="khatam pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,transparent,black)]" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="space-y-4">
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-16 lg:px-8">
+          <div className="space-y-5 sm:max-lg:col-span-2">
             <Logo size={36} tone="light" />
-            <p className="max-w-xs leading-relaxed opacity-80">Belajar Al-Qur&apos;an dan Islam, lebih mudah dan terarah. Tahsin, tajwid, akidah, fiqh, akhlak, dan doa harian bersama pengajar pilihan.</p>
+            <p className="max-w-sm font-display text-xl font-bold leading-snug">Belajar Al-Qur&apos;an dan Islam, lebih mudah dan terarah.</p>
+            {/* FR-PUB-06: konsultasi ke admin, bukan ke pengajar */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <a href={wa} target="_blank" rel="noopener" className={buttonClass("cta")}><IconWhatsApp /> Tanya admin via WhatsApp</a>
+              <Link href="/kebijakan/kontak" className="inline-flex min-h-11 items-center font-semibold hover:underline">Kontak lain</Link>
+            </div>
           </div>
           <div>
             <p className="mb-3 font-display font-bold">Belajar</p>
-            <ul className="space-y-2 opacity-85">
+            <ul className="opacity-85 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center sm:[&_a]:min-h-8">
               <li><Link href="/program" className="hover:underline">Daftar Kelas</Link></li>
               <li><Link href="/program?program=tahsin" className="hover:underline">Tahsin Al-Qur&apos;an</Link></li>
               <li><Link href="/program?program=pai" className="hover:underline">Agama Islam</Link></li>
-              <li><Link href="/belajar/trial" className="hover:underline">Trial kelas</Link></li>
+              <IfTrial><li><Link href="/belajar/trial" className="hover:underline">Trial kelas</Link></li></IfTrial>
               {FAMILY_ENABLED && <li><Link href="/daftar?sebagai=wali" className="hover:underline">Daftar sebagai orang tua</Link></li>}
               <li><Link href="/istilah" className="hover:underline">Kamus istilah</Link></li>
             </ul>
           </div>
           <div>
             <p className="mb-3 font-display font-bold">Kebijakan</p>
-            <ul className="space-y-2 opacity-85">
+            <ul className="opacity-85 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center sm:[&_a]:min-h-8">
               <li><Link href="/kebijakan/privasi" className="hover:underline">Pemberitahuan Privasi</Link></li>
               <li><Link href="/kebijakan/syarat" className="hover:underline">Syarat & Ketentuan</Link></li>
               <li><Link href="/kebijakan/refund" className="hover:underline">Pembatalan & Refund</Link></li>
               <li><Link href="/kebijakan/safeguarding" className="hover:underline">{FAMILY_ENABLED ? "Kode Etik & Perlindungan Anak" : "Kode Etik"}</Link></li>
             </ul>
-          </div>
-          <div className="space-y-3">
-            <p className="font-display font-bold">Ada pertanyaan?</p>
-            {/* FR-PUB-06: konsultasi ke admin, bukan ke pengajar */}
-            <a href={wa} target="_blank" rel="noopener" className={buttonClass("cta", "w-full")}><IconWhatsApp /> Tanya admin via WhatsApp</a>
-            <Link href="/kebijakan/kontak" className="block opacity-85 hover:underline">Kontak lain</Link>
           </div>
         </div>
         <div className="relative border-t border-white/10">

@@ -2,9 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { ProgramDetail } from "@/components/program-detail";
-import { ClassWindow } from "@/components/scenes";
 import { KELOMPOK, matchSchedule, ScheduleCard, SCHEDULE_SELECT, WAKTU, type ScheduleRow } from "@/components/schedule-card";
-import { TrialCta } from "@/components/trial-cta";
+import { IfTrial, TrialCta } from "@/components/trial-cta";
 import { buttonClass, Empty } from "@/components/ui";
 import { getCurriculum, levelName } from "@/lib/curriculum";
 import { FAMILY_ENABLED, SEGMENTS } from "@/lib/features";
@@ -80,16 +79,17 @@ export default async function DaftarKelas({ searchParams }: PageProps<"/program"
         )}
       </div>
 
-      <section className="bg-brand-soft">
-        <div className={`${wrap} grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2`}>
+      <IfTrial>
+      <section className="border-t border-line">
+        <div className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-12 sm:py-16`}>
           <div>
             <h2 className="text-3xl font-bold sm:text-4xl">Belum yakin mulai dari kelas mana?</h2>
             <p className="mt-3 max-w-[48ch] text-lg text-ink-2">Ikuti trial. Kamu membaca atau belajar sedikit bersama pengajar, lalu pengajar menyarankan kelas yang pas.</p>
-            <TrialCta className="mt-6 min-h-13 px-7 text-base" />
           </div>
-          <ClassWindow className="mx-auto w-full max-w-lg" />
+          <TrialCta className="min-h-13 px-7 text-base" />
         </div>
       </section>
+      </IfTrial>
     </>
   );
 }

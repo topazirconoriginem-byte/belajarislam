@@ -55,7 +55,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
     !phoneVerified ? { kind: "consent", title: "Verifikasi nomor WhatsApp Anda", body: "Wajib sebelum memberi persetujuan atau membuat profil remaja. Kode dikirim via WhatsApp.", href: "#verifikasi-wa", cta: "Verifikasi sekarang" }
     : unpaid[0] ? { kind: "pay", title: "Selesaikan pembayaran", body: `${unpaid[0].number} · ${idr(unpaid[0].total_idr)}${unpaid.length > 1 ? ` · +${unpaid.length - 1} tagihan lain` : ""}. Kursi kelas ditahan sementara.`, href: `/belajar/transaksi/${unpaid[0].id}`, cta: "Bayar sekarang" }
     : !minors.length ? { kind: "setup", title: "Tambahkan profil anak", body: "Anak 3–12 tahun tidak perlu akun. Remaja 13–17 mendapat undangan login dengan persetujuan Anda.", href: "#tambah-anak", cta: "Tambah profil anak" }
-    : upcoming[0] ? { kind: "next", title: `Sesi ${upcoming[0].who} berikutnya`, body: `${fmtDateTime(upcoming[0].start_at, tz)} — dampingi anak bergabung 5 menit sebelum mulai.`, href: `/wali/anak/${upcoming[0].mid}`, cta: "Lihat sesi" }
+    : upcoming[0] ? { kind: "next", title: `Sesi ${upcoming[0].who} berikutnya`, body: `${fmtDateTime(upcoming[0].start_at, tz)}. Dampingi anak bergabung 5 menit sebelum mulai.`, href: `/wali/anak/${upcoming[0].mid}`, cta: "Lihat sesi" }
     : noClass ? { kind: "setup", title: `Daftarkan ${nameOf(noClass.l)} ke kelas`, body: "Pilih kelas kelompok sesuai usia atau booking sesi privat.", href: `/program?segmen=${(noClass.l.profiles as unknown as { account_type: string }).account_type === "child" ? "child" : "minor"}&peserta=${noClass.l.minor_user_id}`, cta: "Pilih kelas" }
     : { kind: "idle", title: "Semua beres. Alhamdulillah!", body: "Tidak ada sesi terjadwal dalam waktu dekat. Pantau kemajuan anak di bawah.", href: "/program", cta: "Lihat kelas lain" };
   const todo: ActionItem[] = [
@@ -176,7 +176,7 @@ export default async function WaliPage({ searchParams }: PageProps<"/wali">) {
             {!orders?.length && <p className="text-sm text-muted">Belum ada transaksi.</p>}
           </RailCard>
                 <section id="lapor"><RailCard title="Laporkan kekhawatiran">
-        <p className="text-sm text-muted">Langsung ke tim perlindungan ilmuone — tidak terlihat oleh pengajar.</p>
+        <p className="text-sm text-muted">Langsung ke tim perlindungan ilmuone, tidak terlihat oleh pengajar.</p>
         <ReportForm minors={minors.map((m) => ({ id: m.l.minor_user_id, name: (m.l.profiles as unknown as { full_name: string }).full_name }))} />
       </RailCard></section>
         </>}

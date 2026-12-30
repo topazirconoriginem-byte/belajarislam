@@ -52,7 +52,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
         </dl>
         <ul className="mt-4 divide-y divide-line border-y border-line text-sm">
           {(o.order_items as { unit_price_idr: number; quantity: number; products: { name: string }; classes: { title: string } | null }[]).map((i, k) => (
-            <li key={k} className="flex justify-between py-2"><span>{i.products.name}{i.classes && !isTrial && ` — ${i.classes.title}`}</span><span>{idr(i.unit_price_idr * i.quantity)}</span></li>
+            <li key={k} className="flex justify-between py-2"><span>{i.products.name}{i.classes && !isTrial && `, ${i.classes.title}`}</span><span>{idr(i.unit_price_idr * i.quantity)}</span></li>
           ))}
         </ul>
         <dl className="mt-2 grid grid-cols-2 text-sm">

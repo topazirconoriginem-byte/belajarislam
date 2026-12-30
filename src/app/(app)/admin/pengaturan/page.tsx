@@ -29,7 +29,7 @@ export default async function Pengaturan() {
       <PageHeader title="Kebijakan" subtitle="Perubahan aturan penugasan sesama jenis sebaiknya dikonsultasikan dengan tim peninjau materi (§5.5). Semua perubahan tercatat di audit log." />
       {[...groups].map(([g, items]) => (
         <Card key={g} className="space-y-1">
-          <h2 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted">{g}</h2>
+          <h2 className="mb-2 font-mono text-xs font-semibold text-muted">{g}</h2>
           <div className="divide-y divide-line">
             {items.map((s) => {
               const kind = kindOf(s.value);

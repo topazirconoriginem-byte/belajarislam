@@ -42,7 +42,7 @@ export default async function PrivacyAdmin({ searchParams }: PageProps<"/privasi
             <ActionForm action={handleSafeguarding} className="mt-2 grid gap-2 sm:grid-cols-4">
               <input type="hidden" name="id" value={r.id} />
               <select name="status" defaultValue={r.status} className={inputClass}>{["baru", "ditangani", "investigasi", "selesai"].map((s) => <option key={s}>{s}</option>)}</select>
-              <select name="assigned_to" defaultValue={r.assigned_to ?? ""} className={inputClass}><option value="">— petugas —</option>{officers?.map((o) => <option key={o.user_id} value={o.user_id}>{(o.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
+              <select name="assigned_to" defaultValue={r.assigned_to ?? ""} className={inputClass}><option value="">Pilih petugas</option>{officers?.map((o) => <option key={o.user_id} value={o.user_id}>{(o.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
               <input name="resolution" placeholder="Tindakan/resolusi" className={inputClass} />
               <SubmitButton variant="secondary">Simpan</SubmitButton>
             </ActionForm>

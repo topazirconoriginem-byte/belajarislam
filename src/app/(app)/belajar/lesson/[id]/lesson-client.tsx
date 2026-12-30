@@ -74,11 +74,11 @@ export function QuizRunner({ quizId, lessonId, questions }: { quizId: string; le
               </label>
             ))}
           </div>
-          {result && <p className={`mt-2 text-sm ${result.results[q.id]?.correct ? "text-ok" : "text-danger"}`}>{result.results[q.id]?.correct ? "Benar" : "Belum tepat"}{result.results[q.id]?.explanation && ` — ${result.results[q.id].explanation}`}</p>}
+          {result && <p className={`mt-2 text-sm ${result.results[q.id]?.correct ? "text-ok" : "text-danger"}`}>{result.results[q.id]?.correct ? "Benar" : "Belum tepat"}{result.results[q.id]?.explanation && `. ${result.results[q.id].explanation}`}</p>}
         </Card>
       ))}
       {error && <Notice tone="danger">{error}</Notice>}
-      {result ? <Notice tone={result.passed ? "ok" : "warn"}>Skor {result.score_pct}% — {result.passed ? "lulus" : "coba ulangi materinya"}</Notice>
+      {result ? <Notice tone={result.passed ? "ok" : "warn"}>Skor {result.score_pct}%, {result.passed ? "lulus" : "coba ulangi materinya"}</Notice>
         : <Button onClick={submit} disabled={Object.keys(answers).length < questions.length}>Kirim jawaban</Button>}
     </div>
   );

@@ -90,7 +90,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
       <details id="buat" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold">Buat kelas kelompok baru</summary>
         <ActionForm action={createClass} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin Pemula 1 — Malam Ikhwan" /></Field>
+          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin Pemula 1, Malam Ikhwan" /></Field>
           <Field label="Kurikulum" hint="Materi sesi disalin dari kurikulum ini"><select name="level_id" required className={inputClass}>{levelOptions}</select></Field>
           <Field label="Pengajar" hint="Aturan sesama jenis & safeguarding ditegakkan otomatis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2">
@@ -133,7 +133,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
 
       {PRIVATE_GROUP_ENABLED && <details id="instansi" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold">Buat kelas privat instansi / perusahaan</summary>
-        <p className="mt-2 text-sm text-muted">Kelas khusus satu klien: jadwal tetap, kuota peserta, tagihan di luar sistem. Setelah dibuat, bagikan kode/tautan gabung ke peserta (karyawan) — mereka mendaftar akun lalu bergabung tanpa pembayaran.</p>
+        <p className="mt-2 text-sm text-muted">Kelas khusus satu klien: jadwal tetap, kuota peserta, tagihan di luar sistem. Setelah dibuat, bagikan kode/tautan gabung ke peserta (karyawan). Mereka mendaftar akun lalu bergabung tanpa pembayaran.</p>
         <ActionForm action={createPrivateClass} className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field label="Nama instansi"><input name="client_name" required className={inputClass} placeholder="PT Contoh Sejahtera" /></Field>
           <Field label="Judul kelas"><input name="title" required className={inputClass} placeholder="Tahsin Karyawan PT Contoh" /></Field>

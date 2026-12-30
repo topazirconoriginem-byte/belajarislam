@@ -41,7 +41,7 @@ export default async function GabungPage({ params }: PageProps<"/gabung/[code]">
             <p className="text-xs text-muted">Sisa kuota {c.seats_left}</p>
           </Card>
           {c.already ? (
-            <Link href={`/belajar/kelas/${c.class_id}`} className={buttonClass("primary")}>Anda sudah terdaftar — buka kelas</Link>
+            <Link href={`/belajar/kelas/${c.class_id}`} className={buttonClass("primary")}>Anda sudah terdaftar, buka kelas</Link>
           ) : c.seats_left <= 0 ? (
             <Notice tone="warn">Kuota kelas sudah penuh. Hubungi penyelenggara.</Notice>
           ) : (
@@ -55,7 +55,7 @@ export default async function GabungPage({ params }: PageProps<"/gabung/[code]">
                   </select>
                 </Field>
               )}
-              <p className="text-xs text-muted">Tidak ada pembayaran di sini — biaya diatur penyelenggara. Data Anda hanya terlihat oleh pengajar & admin ilmuone.</p>
+              <p className="text-xs text-muted">Tidak ada pembayaran di sini, biaya diatur penyelenggara. Data Anda hanya terlihat oleh pengajar & admin ilmuone.</p>
               <SubmitButton className="w-full">Gabung kelas</SubmitButton>
             </ActionForm>
           )}

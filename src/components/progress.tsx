@@ -34,7 +34,7 @@ export function ProgressPanel({ p, descriptions = {} }: { p: Progress; descripti
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-3">
-        <h3 className="font-semibold">Keterlibatan <span className="text-sm font-normal text-muted">— seberapa rajin belajar</span></h3>
+        <h3 className="font-semibold">Keterlibatan <span className="text-sm font-normal text-muted">seberapa rajin belajar</span></h3>
         <Meter label="Keterlibatan level" value={p.engagement.pct} />
         <ul className="space-y-1 text-sm text-muted">
           <li>Kehadiran: {p.engagement.attendance.done}/{p.engagement.attendance.total} sesi</li>
@@ -43,7 +43,7 @@ export function ProgressPanel({ p, descriptions = {} }: { p: Progress; descripti
         </ul>
       </div>
       <div className="space-y-3">
-        <h3 className="font-semibold">Penguasaan <span className="text-sm font-normal text-muted">— seberapa baik bacaan</span></h3>
+        <h3 className="font-semibold">Penguasaan <span className="text-sm font-normal text-muted">seberapa baik bacaan</span></h3>
         <Meter label={masteryLabel(p)} value={p.mastery.pct} />
         <CompetencyRadar competencies={p.mastery.competencies} />
         <ul className="space-y-2">

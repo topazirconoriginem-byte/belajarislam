@@ -36,16 +36,13 @@ export function PrimaryAction({ action }: { action: Primary }) {
   const Icon = ICONS[action.kind];
   return (
     <section
-      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-7", done ? "border border-line bg-surface shadow-sm" : "bg-deep bg-brand-deep text-deep-ink shadow-md")}
+      className={cx("relative overflow-hidden rounded-3xl p-5 sm:p-7", done ? "border border-line bg-surface" : "bg-deep bg-brand-deep text-deep-ink")}
       aria-labelledby="primary-title">
       {!done && <div className="khatam pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />}
       <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
-        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl sm:h-14 sm:w-14", done ? "bg-brand-soft text-brand" : "bg-white/10 text-accent")}><Icon size={26} /></span>
+        <Icon size={32} className={cx("shrink-0 max-sm:hidden", done ? "text-brand" : "text-accent")} />
         <div className="min-w-0 flex-1">
-          <p className={cx("flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]", done ? "text-muted" : "text-deep-ink/75")}>
-            {urgent ? <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden /> : <span className="h-1.5 w-1.5 rotate-45 bg-accent" aria-hidden />}
-            {action.eyebrow ?? (urgent ? "Perlu segera" : "Langkah berikutnya")}
-          </p>
+          {(action.eyebrow || !done) && <p className={cx("text-sm", done ? "font-semibold text-muted" : urgent ? "font-bold text-deep-ink" : "font-semibold text-deep-ink/80")}>{action.eyebrow ?? (urgent ? "Perlu segera" : "Langkah berikutnya")}</p>}
           <h2 id="primary-title" className="mt-1 text-xl font-extrabold sm:text-2xl">{action.title}</h2>
           <p className={cx("mt-1 text-sm sm:text-base", done ? "text-muted" : "text-deep-ink/80")}>{action.body}</p>
         </div>
@@ -53,7 +50,7 @@ export function PrimaryAction({ action }: { action: Primary }) {
           {action.secondary && (
             <Link href={action.secondary.href} className={cx("text-center text-sm font-semibold underline-offset-4 hover:underline sm:order-first sm:mr-2", done ? "text-brand" : "text-deep-ink")}>{action.secondary.label}</Link>
           )}
-          <Go href={action.href} external={action.external} className={buttonClass("cta", "w-full sm:w-auto")}>{action.cta} →</Go>
+          <Go href={action.href} external={action.external} className={buttonClass("cta", "w-full sm:w-auto")}>{action.cta}</Go>
         </div>
       </div>
     </section>
@@ -71,34 +68,33 @@ export type ActionItem = {
 };
 
 /** Daftar "Perlu dikerjakan" yang padat — sisa tugas setelah aksi utama. */
-export function ActionList({ title = "Perlu dikerjakan", items, empty = "Tidak ada tugas lain. Alhamdulillah!", max = 6, moreHref }: {
+export function ActionList({ title = "Perlu dikerjakan", items, empty = "Tidak ada tugas lain.", max = 6, moreHref }: {
   title?: string; items: ActionItem[]; empty?: string; max?: number; moreHref?: string;
 }) {
   const shown = items.slice(0, max);
   return (
-    <section className="rounded-3xl border border-line bg-surface shadow-sm" aria-label={title}>
+    <section className="rounded-3xl border border-line bg-surface" aria-label={title}>
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="font-bold">{title}</h2>
         {items.length > 0 && <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold tabular-nums">{items.length}</span>}
       </header>
       {shown.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 py-5 text-sm text-muted sm:px-5"><span className="grid h-6 w-6 place-items-center rounded-full bg-ok-soft text-ok" aria-hidden>✓</span>{empty}</p>
+        <p className="px-4 py-5 text-sm text-muted sm:px-5">{empty}</p>
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((it) => (
             <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
-              <span className={cx("h-2 w-2 shrink-0", it.tone === "urgent" ? "rounded-full bg-danger" : "rotate-45 bg-accent")} aria-hidden />
               <div className="min-w-0 flex-1 basis-40">
-                <p className="font-semibold leading-snug sm:truncate">{it.title}</p>
+                <p className="font-semibold leading-snug sm:truncate">{it.tone === "urgent" && <span className="mr-1.5 text-danger">Segera:</span>}{it.title}</p>
                 {it.meta && <p className="line-clamp-2 text-xs text-muted sm:truncate">{it.meta}</p>}
               </div>
-              <Go href={it.href} external={it.external} className={buttonClass("secondary", "min-h-10 shrink-0 px-3.5 text-sm max-sm:ml-5")}>{it.cta}</Go>
+              <Go href={it.href} external={it.external} className={buttonClass("secondary", "shrink-0 px-3.5 text-sm")}>{it.cta}</Go>
             </li>
           ))}
         </ul>
       )}
       {moreHref && items.length > max && (
-        <Link href={moreHref} className="block border-t border-line px-5 py-2.5 text-sm font-semibold text-brand hover:bg-brand-soft">Lihat semua ({items.length}) →</Link>
+        <Link href={moreHref} className="block border-t border-line px-5 py-2.5 text-sm font-semibold text-brand hover:bg-brand-soft">Lihat semua ({items.length})</Link>
       )}
     </section>
   );
@@ -117,7 +113,7 @@ export function DashboardGrid({ main, rail }: { main: ReactNode; rail: ReactNode
 /** Kartu ringkas di rail. */
 export function RailCard({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-bold">{title}</h2>
         {action}

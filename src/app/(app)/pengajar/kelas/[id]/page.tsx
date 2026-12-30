@@ -79,7 +79,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-1 font-semibold">Nilai kompetensi saat sesi</h2>
-          <p className="mb-3 text-sm text-muted">Untuk praktik wudhu/shalat, hafalan, pemahaman, atau bab tajwid yang didengar langsung — tanpa rekaman. Skor 1–4; kosongkan yang tidak dinilai.</p>
+          <p className="mb-3 text-sm text-muted">Untuk praktik wudhu/shalat, hafalan, pemahaman, atau bab tajwid yang didengar langsung, tanpa rekaman. Skor 1–4; kosongkan yang tidak dinilai.</p>
           {!scorable.length ? <Notice>Rubrik level ini belum punya kompetensi.</Notice> : !sessions?.length ? <Notice>Belum ada sesi yang berlangsung.</Notice> : (
             <ActionForm action={scoreLive}>
               <input type="hidden" name="class_id" value={classId} />
@@ -90,7 +90,7 @@ async function Grades({ classId, levelId, members, name, tz }: { classId: string
               <div className="grid gap-2 sm:grid-cols-2">
                 {scorable.map((x) => (
                   <Field key={x.id} label={x.parent_id ? `↳ ${x.name}` : x.name}>
-                    <select name={`c:${x.id}`} defaultValue="" className={inputClass}><option value="">—</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {SCALE[n]}</option>)}</select>
+                    <select name={`c:${x.id}`} defaultValue="" className={inputClass}><option value="">Belum dinilai</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} · {SCALE[n]}</option>)}</select>
                   </Field>
                 ))}
               </div>
@@ -199,7 +199,7 @@ async function Memo({ classId, segment, members, name, group }: { classId: strin
       <p className="text-sm text-muted">Ubah status setelah mendengar hafalan peserta. &quot;Lancar&quot; dan &quot;Mutqin&quot; tercatat atas nama Anda dan terlihat {FAMILY_ENABLED ? "orang tua" : "peserta"}.</p>
       <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
         <table className="w-full min-w-[480px] text-sm">
-          <thead className="bg-brand-soft text-left text-xs uppercase tracking-wide text-muted">
+          <thead className="bg-brand-soft text-left text-xs text-muted">
             <tr><th className="sticky left-0 bg-brand-soft px-3 py-2">Hafalan</th>{members.map((m) => <th key={m.user_id} className="px-2 py-2">{name(m).split(" ")[0]}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -208,7 +208,7 @@ async function Memo({ classId, segment, members, name, group }: { classId: strin
                 <td className="sticky left-0 bg-surface px-3 py-2 font-medium">{i.title}</td>
                 {members.map((m) => (
                   <td key={m.user_id} className="px-2 py-1.5">
-                    <MemoCell learnerId={m.user_id} itemId={i.id} status={st.get(`${m.user_id}:${i.id}`) ?? "belum"} label={`${i.title} — ${name(m)}`} />
+                    <MemoCell learnerId={m.user_id} itemId={i.id} status={st.get(`${m.user_id}:${i.id}`) ?? "belum"} label={`${i.title}, ${name(m)}`} />
                   </td>
                 ))}
               </tr>

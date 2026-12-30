@@ -32,7 +32,7 @@ export function TableToolbar({ filters = [], placeholder = "Cari…" }: { filter
   }, [q]);
 
   const active = filters.filter((f) => sp.get(f.key));
-  const field = "min-h-10 rounded-xl border border-line bg-surface px-3 text-sm";
+  const field = "min-h-11 rounded-lg border border-line bg-surface px-3 text-sm";
 
   return (
     <div className="space-y-2" aria-busy={pending}>

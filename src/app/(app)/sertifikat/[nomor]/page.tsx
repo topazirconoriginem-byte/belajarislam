@@ -36,7 +36,7 @@ export default async function Sertifikat({ params }: PageProps<"/sertifikat/[nom
           <p className="mt-5 text-ink-2">telah menyelesaikan <b className="text-ink">{c.program_title}</b></p>
           <p className="text-lg font-semibold text-brand">{c.level_title}</p>
           <p className="mt-2 text-sm text-muted">{fmtDate(c.issued_at)}</p>
-          {c.revoked_at && <p className="mt-4 font-bold text-danger">DICABUT — {c.revoked_reason}</p>}
+          {c.revoked_at && <p className="mt-4 font-bold text-danger">Dicabut: {c.revoked_reason}</p>}
           <div className="mt-10 grid grid-cols-3 items-end gap-4 text-sm">
             <div><div className="border-t border-ink/20 pt-1.5 font-semibold">{c.teacher_name}</div><div className="text-xs text-muted">Pengajar</div></div>
             {/* eslint-disable-next-line @next/next/no-img-element */}

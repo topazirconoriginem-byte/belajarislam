@@ -10,7 +10,7 @@ const amiri = Amiri({ subsets: ["arabic"], variable: "--font-amiri", display: "s
 const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-naskh", display: "swap", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "ilmuone — Belajar Al-Qur'an dan Islam, lebih mudah & terarah", template: "%s · ilmuone" },
+  title: { default: "ilmuone: Belajar Al-Qur'an dan Islam, lebih mudah & terarah", template: "%s · ilmuone" },
   description:
     "Platform belajar Al-Qur'an dan Islam yang modern: tahsin & tajwid, akidah, fiqh, akhlak, dan doa harian untuk dewasa, bersama pengajar yang lolos seleksi bacaan.",
   manifest: "/manifest.webmanifest",

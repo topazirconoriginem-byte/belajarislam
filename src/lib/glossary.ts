@@ -12,7 +12,7 @@ export const GLOSSARY = {
   musyrif: { term: "Musyrif / Musyrifah", ar: "مُشْرِف", meaning: "Pengajar senior yang mengawasi mutu pengajar dan menyetujui kelulusan." },
   ustadz: { term: "Ustadz / Ustadzah", ar: "أُسْتَاذ", meaning: "Sebutan untuk guru laki-laki (ustadz) atau perempuan (ustadzah)." },
   munaqasyah: { term: "Munaqasyah", ar: "مُنَاقَشَة", meaning: "Ujian kenaikan level: kamu membaca, pengajar menilai, musyrif menyetujui." },
-  makhraj: { term: "Makhraj (makharijul huruf)", ar: "مَخْرَج", meaning: "Tempat keluarnya bunyi huruf — dari tenggorokan, lidah, bibir, atau hidung." },
+  makhraj: { term: "Makhraj (makharijul huruf)", ar: "مَخْرَج", meaning: "Tempat keluarnya bunyi huruf: dari tenggorokan, lidah, bibir, atau hidung." },
   sifat: { term: "Sifat huruf", ar: "صِفَات", meaning: "Karakter bunyi huruf, misalnya tebal-tipis, berdesis, atau memantul." },
   mad: { term: "Mad", ar: "مَدّ", meaning: "Bacaan panjang. Mad thabi'i dibaca dua ketukan." },
   ghunnah: { term: "Ghunnah", ar: "غُنَّة", meaning: "Dengung dari rongga hidung, biasanya pada huruf nun dan mim." },
