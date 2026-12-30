@@ -28,7 +28,7 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
           <h1 className="font-display text-3xl font-bold">{t.display_name}</h1>
           {t.headline && <p className="mt-1 text-lg text-muted">{t.headline}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {(creds?.length ?? 0) > 0 && <Badge tone="ok">✓ {creds!.length} kredensial terverifikasi</Badge>}
+            {(creds?.length ?? 0) > 0 && <Badge tone="ok">{creds!.length} kredensial terverifikasi</Badge>}
             {t.experience_years != null && <Badge>{t.experience_years} tahun mengajar</Badge>}
             {!!levels.length && <Badge>Mengajar Level {levels.join(", ")}</Badge>}
           </div>
@@ -37,7 +37,7 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
 
       {t.bio && <section><h2 className="mb-2 text-lg font-semibold">Tentang</h2><p className="whitespace-pre-line leading-relaxed">{t.bio}</p></section>}
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-x-8 gap-y-5 border-y border-line py-6 empty:hidden sm:grid-cols-2">
         {t.method_sanad && <Info label="Metode & sanad">{t.method_sanad}</Info>}
         {t.education && <Info label="Pendidikan">{t.education}</Info>}
         {t.teaching_since && <Info label="Mengajar sejak">{t.teaching_since}</Info>}
@@ -45,35 +45,31 @@ export default async function ProfilPengajar({ params }: PageProps<"/profil-peng
         {!!(t.specialties as string[]).length && <div className="sm:col-span-2"><Info label="Keahlian"><span className="flex flex-wrap gap-1.5">{(t.specialties as string[]).map((s) => <Badge key={s}>{s}</Badge>)}</span></Info></div>}
       </section>
 
-      <section>
+      {!!creds?.length && <section>
         <h2 className="mb-1 text-lg font-semibold">Kredensial terverifikasi</h2>
         <p className="mb-3 text-sm text-muted">Dokumen asli telah diperiksa tim ilmuone. Dokumen tidak dipublikasikan untuk melindungi data pribadi.</p>
-        {!creds?.length ? <p className="text-sm text-muted">Belum ada kredensial yang ditampilkan.</p> : (
           <ul className="space-y-3">
             {creds.map((c) => (
               <li key={c.id} className="rounded-2xl border border-line bg-surface p-4">
                 <p className="font-semibold">{c.title}</p>
                 <p className="text-sm text-muted">{CRED_KIND[c.kind]?.label ?? c.kind}{c.issuer && ` · ${c.issuer}`}{c.issued_on && ` · ${fmtDate(c.issued_on)}`}</p>
                 {c.description && <p className="mt-1 text-sm">{c.description}</p>}
-                {c.verified_at && <p className="mt-1 text-xs text-ok">✓ Diverifikasi {fmtDate(c.verified_at)}</p>}
+                {c.verified_at && <p className="mt-1 text-xs text-ok">Diverifikasi {fmtDate(c.verified_at)}</p>}
               </li>
             ))}
           </ul>
-        )}
-      </section>
+      </section>}
 
       </div>
       <aside className="space-y-3 rounded-3xl bg-deep p-5 text-deep-ink lg:sticky lg:top-20">
-        <p className="text-xs font-bold uppercase tracking-wider opacity-75">Belajar bersama {t.display_name.split(" ")[0]}</p>
-        <p className="text-lg font-bold leading-snug">Mulai dari kelas kelompok atau sesi privat 1-on-1.</p>
-        <Link href="/program" className={buttonClass("cta", "w-full")}>Pilih kelas →</Link>
-        <Link href="/program" className="grid min-h-11 place-items-center text-sm font-semibold underline-offset-4 hover:underline">Lihat jadwal kelas</Link>
-        {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center text-sm font-semibold underline-offset-4 hover:underline">Tonton video perkenalan ↗</a>}
+        <p className="text-lg font-bold leading-snug">Belajar di kelas kelompok atau privat 1-on-1.</p>
+        <Link href="/program" className={buttonClass("cta", "w-full")}>Pilih kelas</Link>
+        {t.intro_video_url && <a href={t.intro_video_url} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center text-sm font-semibold underline-offset-4 hover:underline">Tonton video perkenalan</a>}
       </aside>
     </div>
   );
 }
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-line bg-surface p-4"><p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p><div className="mt-1">{children}</div></div>;
+  return <div><p className="text-sm text-muted">{label}</p><div className="mt-1">{children}</div></div>;
 }

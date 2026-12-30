@@ -48,7 +48,7 @@ export function SessionPlanEditor({
                 <ActionForm action={action} className="mt-3 grid gap-2 sm:grid-cols-2">
                   {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
                   <input type="hidden" name="seq" value={seq} />
-                  <Field label="Judul sesi"><input name="title" defaultValue={p?.title ?? ""} placeholder={`mis. Makharijul huruf — tenggorokan`} className={inputClass} /></Field>
+                  <Field label="Judul sesi"><input name="title" defaultValue={p?.title ?? ""} placeholder={`mis. Makharijul huruf: tenggorokan`} className={inputClass} /></Field>
                   <Field label="Ringkasan" hint="Terlihat murid sejak awal"><input name="summary" defaultValue={p?.summary ?? ""} className={inputClass} /></Field>
                   <div className="sm:col-span-2"><Field label="Tujuan/target sesi"><textarea name="objectives" rows={2} defaultValue={p?.objectives ?? ""} className={`${inputClass} py-2`} /></Field></div>
                   <div className="sm:col-span-2"><Field label="Materi sesi" hint="Terbuka bagi murid menjelang sesi dimulai"><textarea name="body" rows={5} defaultValue={p?.body_md ?? ""} className={`${inputClass} py-2`} /></Field></div>
@@ -72,7 +72,7 @@ export function SessionPlanEditor({
                       <div className="max-h-56 space-y-2 overflow-y-auto rounded-xl border border-line p-2">
                         {groups.map((g) => (
                           <div key={g}>
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{g}</p>
+                            <p className="text-xs font-semibold text-muted">{g}</p>
                             <div className="grid gap-1 sm:grid-cols-2">
                               {topics.filter((t) => t.group === g).map((t) => (
                                 <label key={t.id} className="flex items-start gap-2 text-sm">

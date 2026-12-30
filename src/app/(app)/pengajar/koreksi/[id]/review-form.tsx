@@ -60,7 +60,7 @@ export function ReviewForm({ submissionId, reviewerId, audioSrc, competencies, i
         </Card>
       )}
       <Card className="space-y-3">
-        <h2 className="font-semibold">Rubrik {isExam && <span className="text-sm font-normal text-muted">— ujian: semua kompetensi wajib harus dinilai</span>}</h2>
+        <h2 className="font-semibold">Rubrik {isExam && <span className="text-sm font-normal text-muted">Ujian: semua kompetensi wajib harus dinilai</span>}</h2>
         {competencies.map((c) => (
           <fieldset key={c.id}>
             <legend className="text-sm font-medium">{c.name}{c.required && <span className="text-muted"> · wajib ≥{c.min_score}</span>}</legend>

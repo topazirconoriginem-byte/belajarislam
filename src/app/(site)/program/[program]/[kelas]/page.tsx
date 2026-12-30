@@ -6,7 +6,7 @@ import { LessonExplorer } from "@/components/lesson-explorer";
 import { criteriaText } from "@/components/outcomes";
 import { KELOMPOK, matchSchedule, ScheduleCard, SCHEDULE_SELECT, WAKTU, type ScheduleRow } from "@/components/schedule-card";
 import { LessonArt } from "@/components/scenes";
-import { TrialCta } from "@/components/trial-cta";
+import { IfTrial, TrialCta } from "@/components/trial-cta";
 import { buttonClass, cx, Empty } from "@/components/ui";
 import { getCurriculum, levelHref, levelName, levelSlug } from "@/lib/curriculum";
 import { FAMILY_ENABLED } from "@/lib/features";
@@ -92,7 +92,7 @@ export default async function KelasSilabus({ params, searchParams }: PageProps<"
           <p className="mt-1 text-muted">4–10 peserta, lewat Zoom.</p>
           {all.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{filters("kelompok", kelompok, KELOMPOK)}{filters("waktu", waktu, WAKTU)}</div>}
           {shown.length > 0 ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((c) => <ScheduleCard key={c.id} c={c} peserta={peserta} />)}</div>
-            : <div className="mt-5"><Empty title={all.length ? "Tidak ada jadwal yang cocok." : "Jadwal segera dibuka."} action={all.length ? <Link href={href({ waktu: "", kelompok: "" })} scroll={false} className={buttonClass("secondary")}>Lihat semua jadwal</Link> : undefined}>{all.length ? "Coba waktu atau kelompok lain, atau ambil privat." : "Kamu bisa mengambil kelas ini secara privat, atau ikut trial dulu."}</Empty></div>}
+            : <div className="mt-5"><Empty title={all.length ? "Tidak ada jadwal yang cocok." : "Jadwal segera dibuka."} action={all.length ? <Link href={href({ waktu: "", kelompok: "" })} scroll={false} className={buttonClass("secondary")}>Lihat semua jadwal</Link> : undefined}>{all.length ? "Coba waktu atau kelompok lain, atau ambil privat." : "Kelas ini sudah bisa diambil secara privat."}</Empty></div>}
 
           {level.private && (
             <div id="privat" className="mt-6 flex scroll-mt-24 flex-wrap items-center justify-between gap-5 rounded-3xl border border-line bg-surface p-6">
@@ -109,10 +109,10 @@ export default async function KelasSilabus({ params, searchParams }: PageProps<"
         </div>
       </section>
 
-      <section className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-12`}>
+      <IfTrial><section className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-12`}>
         <div><h2 className="text-2xl font-bold">Ragu ini kelas yang pas?</h2><p className="mt-1 text-muted">Ikuti trial. Pengajar mengenali kondisimu dan menyarankan kelasnya.</p></div>
         <TrialCta variant="secondary" />
-      </section>
+      </section></IfTrial>
       {(prev || next) && (
         <nav aria-label="Kelas lain" className={`${wrap} flex flex-wrap justify-between gap-x-6 border-t border-line py-4 font-semibold text-brand`}>
           {prev ? <Link href={levelHref(program.slug, prev.title)} className="inline-flex min-h-11 items-center hover:underline">← {levelName(prev.title)}</Link> : <span />}

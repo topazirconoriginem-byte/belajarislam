@@ -57,9 +57,9 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
       {tab === "ringkas" && <>
       {c.join_code && (
         <Card className="space-y-2">
-          <h2 className="font-semibold">Kode gabung {c.client_name ? `— ${c.client_name}` : "(privat grup)"}</h2>
+          <h2 className="font-semibold">Kode gabung {c.client_name ? `untuk ${c.client_name}` : "(privat grup)"}</h2>
           <p className="text-sm">Bagikan ke peserta: <span className="rounded-lg bg-brand-soft px-2 py-1 font-mono text-lg font-bold tracking-widest">{c.join_code}</span></p>
-          <p className="text-sm text-muted">Tautan: <span className="font-mono">/gabung/{c.join_code}</span> — peserta login/daftar lalu bergabung tanpa pembayaran, sampai kuota {c.capacity} terisi.</p>
+          <p className="text-sm text-muted">Tautan: <span className="font-mono">/gabung/{c.join_code}</span>. Peserta login/daftar lalu bergabung tanpa pembayaran, sampai kuota {c.capacity} terisi.</p>
           {c.contract_note && <p className="text-sm text-muted">Catatan kontrak: {c.contract_note}</p>}
           <ActionForm action={regenerateJoinCode}><input type="hidden" name="class_id" value={id} /><SubmitButton variant="secondary">Buat kode baru</SubmitButton></ActionForm>
         </Card>
@@ -76,7 +76,7 @@ export default async function AdminKelasDetail({ params, searchParams }: PagePro
       </Card>
       <Card>
         <h2 className="mb-1 font-semibold">Ubah detail kelas</h2>
-        {!editable && <Notice tone="warn">Kelas {label(c.status).toLowerCase()} — hanya judul yang bisa diubah. Ganti pengajar per sesi lewat tab Sesi.</Notice>}
+        {!editable && <Notice tone="warn">Kelas {label(c.status).toLowerCase()}: hanya judul yang bisa diubah. Ganti pengajar per sesi lewat tab Sesi.</Notice>}
         <ActionForm action={updateClass} className="mt-3 grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="class_id" value={id} />
           <Field label="Judul"><input name="title" required defaultValue={c.title} className={inputClass} /></Field>

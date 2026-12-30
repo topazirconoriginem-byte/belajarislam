@@ -18,8 +18,8 @@ export function SourceNote({ children, className }: { children: ReactNode; class
 
 function Shell({ icon, kind, children, className }: { icon: ReactNode; kind: string; children: ReactNode; className?: string }) {
   return (
-    <figure className={cx("rounded-2xl border border-line bg-surface p-5 shadow-sm", className)}>
-      <figcaption className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+    <figure className={cx("rounded-2xl border border-line bg-surface p-5", className)}>
+      <figcaption className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
         <span className="text-accent">{icon}</span>{kind}
       </figcaption>
       {children}

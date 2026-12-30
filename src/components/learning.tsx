@@ -31,7 +31,7 @@ export function CourseCard({ href, category, eyebrow, title, subtitle, meta = []
   badges?: ReactNode; progress?: number | null; progressLabel?: string; footer?: ReactNode; cta: string; ctaVariant?: BtnVariant; coverLabel?: string;
 }) {
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-sm transition-shadow duration-200 hover:shadow-md">
+    <article className="relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface transition-shadow duration-200 hover:shadow-md">
       <CourseCover category={category} label={coverLabel} />
       <div className="flex flex-1 flex-col p-5">
         <Tag>{eyebrow ?? CATEGORIES[category].label}</Tag>
@@ -53,7 +53,7 @@ export function CourseCard({ href, category, eyebrow, title, subtitle, meta = []
         )}
         <div className="relative z-10 mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
           {footer && <div className="min-w-0">{footer}</div>}
-          <Link href={href} className={buttonClass(ctaVariant, cx("min-h-10 px-4 text-sm", !footer && "w-full"))}>{cta}</Link>
+          <Link href={href} className={buttonClass(ctaVariant, cx("px-4 text-sm", !footer && "w-full"))}>{cta}</Link>
         </div>
       </div>
     </article>

@@ -72,19 +72,19 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
   const primary: Primary =
     soon && next ? { kind: "live", title: "Sesi dimulai sebentar lagi", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}`, href: `/api/sesi/${next.id}/masuk`, cta: "Masuk kelas sekarang", external: true }
     : trialSes && new Date(trialSes.start_at).getTime() - nowMs() < 15 * 60_000 && new Date(trialSes.end_at).getTime() > nowMs() ? { kind: "live", title: "Trial kelasmu dimulai sebentar lagi", body: `${fmtDateTime(trialSes.start_at, tz)} lewat Zoom.`, href: `/api/sesi/${trialSes.id}/masuk`, cta: "Masuk trial", external: true }
-    : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title} — dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
+    : redo ? { kind: "redo", title: "Ada rekaman yang perlu diulang", body: `${redo.title}: dengarkan catatan pengajar, lalu rekam ulang.`, href: `/belajar/setoran/baru?kelas=${redo.class_id}&tugas=${redo.id}`, cta: "Rekam ulang" }
     : pending[0] ? { kind: "submit", title: "Rekam bacaanmu (setoran)", body: `${pending[0].title}${pending[0].due_at ? ` · tenggat ${fmtDateTime(pending[0].due_at, tz)}` : ""}${pending.length > 1 ? ` · +${pending.length - 1} tugas lain` : ""}`, href: `/belajar/setoran/baru?kelas=${pending[0].class_id}&tugas=${pending[0].id}`, cta: "Mulai rekam" }
     : unpaid?.[0] ? { kind: "pay", title: trial?.order_id === unpaid[0].id ? "Bayar trial agar jadwalmu aman" : "Selesaikan pembayaranmu", body: `Pesanan ${unpaid[0].number} sebesar ${idr(unpaid[0].total_idr)}${unpaid[0].expires_at ? `, sebelum ${fmtDateTime(unpaid[0].expires_at, tz)}` : ""}.`, href: `/belajar/transaksi/${unpaid[0].id}`, cta: "Lihat cara bayar" }
     : trialSes && new Date(trialSes.end_at).getTime() > nowMs() ? { kind: "next", title: "Trial kelasmu sudah terjadwal", body: `${fmtDateTime(trialSes.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: "/belajar/trial", cta: "Lihat trial" }
     : trialSes && !progresses.length ? { kind: "next", eyebrow: "Menunggu pengajar", title: "Pengajar sedang menulis saran kelasmu", body: "Kami kabari lewat email dan WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat daftar kelas" }
     : trial?.status === "completed" && trial.levels && !progresses.length ? { kind: "placement", title: `Saran pengajar: ${levelLabel({ title: trial.levels.title, track: "standard" })}`, body: trial.classes ? `Jadwal yang disarankan: ${trial.classes.title}.` : trial.recommended_format === "private" ? "Pengajar menyarankan kelas privat 1-on-1." : "Pilih jadwal kelas kelompok yang cocok denganmu.", href: trial.classes ? `/kelas/${trial.classes.id}` : trial.levels.programs ? levelHref(trial.levels.programs.slug, trial.levels.title) : "/program", cta: "Lihat kelasnya", secondary: { href: "/belajar/trial", label: "Baca catatan pengajar" } }
     : offer && !progresses.length && !memberships?.length ? { kind: "placement", title: "Mulai dengan trial kelas", body: `${offer.minutes} menit berdua dengan pengajar, ${idr(offer.price_idr)}. Kamu mencoba belajar, pengajar menyarankan kelas yang pas.`, href: "/belajar/trial", cta: "Pilih jadwal trial", secondary: { href: "/program", label: "Langsung pilih kelas" } }
-    : !pl && placementOn ? { kind: "placement", title: "Kenalan dulu, yuk — tes penempatan", body: "Ngobrol singkat lalu bacakan Surat Al-Fatihah (±5 menit). Pengajar mendengarkan dan merekomendasikan kelas yang pas — tanpa malu.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
-    : pl && pl.status === "in_progress" && !progresses.length ? { kind: "placement", title: "Lanjutkan tes penempatanmu", body: "Tinggal sedikit lagi — bacakan Surat Al-Fatihah agar pengajar bisa merekomendasikan kelas.", href: "/belajar/tes-penempatan", cta: "Lanjutkan" }
+    : !pl && placementOn ? { kind: "placement", title: "Kenalan dulu lewat tes penempatan", body: "Ngobrol singkat lalu bacakan Surat Al-Fatihah (±5 menit). Pengajar mendengarkan dan merekomendasikan kelas yang pas.", href: "/belajar/tes-penempatan", cta: "Mulai tes" }
+    : pl && pl.status === "in_progress" && !progresses.length ? { kind: "placement", title: "Lanjutkan tes penempatanmu", body: "Tinggal sedikit lagi. Bacakan Surat Al-Fatihah agar pengajar bisa merekomendasikan kelas.", href: "/belajar/tes-penempatan", cta: "Lanjutkan" }
     : pl && pl.status === "submitted" && !progresses.length ? { kind: "placement", eyebrow: "Menunggu pengajar", title: "Bacaanmu sedang didengarkan pengajar", body: "Rekomendasi kelas dikirim dalam 48 jam lewat email/WhatsApp. Sambil menunggu, lihat-lihat kelas dulu.", href: "/program", cta: "Lihat kelas" }
     : pl && pl.status === "scored" && !progresses.length ? { kind: "placement", title: `Rekomendasi: ${levelLabel(plLevel)}`, body: plBody, href: plHref, cta: plRes?.classes ? "Lihat kelas rekomendasi" : "Pilih kelas" }
     : next ? { kind: "next", title: "Sesi berikutnya", body: `${classTitle(next.class_id)} · ${fmtDateTime(next.start_at, tz)}. Tombol masuk aktif 15 menit sebelum mulai.`, href: `/belajar/kelas/${next.class_id}?tab=sesi`, cta: "Lihat sesi" }
-    : !progresses.length ? { kind: "placement", title: "Pilih kelas untuk mulai belajar", body: "Kelas Tahsin Al-Qur'an & Agama Islam — jadwal & materi sudah disiapkan.", href: "/program", cta: "Lihat kelas" }
+    : !progresses.length ? { kind: "placement", title: "Pilih kelas untuk mulai belajar", body: "Baca silabus Tahsin Al-Qur'an dan Agama Islam, lalu pilih jadwalnya.", href: "/program", cta: "Lihat kelas" }
     : recitationOn ? { kind: "idle", title: "Semua tugas beres. Alhamdulillah!", body: "Ulangi materi atau dengarkan kemajuan rekamanmu.", href: "/belajar/setoran", cta: "Riwayat rekaman" }
     : { kind: "idle", title: "Semua beres. Alhamdulillah!", body: "Ulangi materi sesi yang sudah terbuka sambil menunggu sesi berikutnya.", href: `/belajar/kelas/${progresses[0].m.class_id}?tab=sesi`, cta: "Lihat sesi" };
 
@@ -101,7 +101,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
 
   return (
     <div className="space-y-5">
-      <PageHeader title={`Assalamu'alaikum, ${firstName}`} subtitle="Lanjutkan belajar — sedikit demi sedikit, tapi rutin." />
+      <PageHeader title={`Assalamu'alaikum, ${firstName}`} subtitle="Sedikit demi sedikit, asal rutin." />
       {typeof sp.err === "string" && <Notice tone="danger">{sp.err === "forbidden" ? "Anda tidak berwenang membuka halaman tersebut." : sp.err}</Notice>}
       {sp.ok === "waitlist" && <Notice tone="ok">Kamu masuk daftar tunggu. Kami kabari bila kursi tersedia.</Notice>}
 
@@ -141,7 +141,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
                       { icon: "calendar", text: nextHere ? fmtDateTime(nextHere.start_at, tz) : "Belum ada sesi terjadwal" },
                       { icon: c.format === "group" ? "users" : "user", text: c.format === "group" ? "Kelas kelompok" : "Privat 1-on-1" },
                     ]}
-                    progress={p?.engagement.pct ?? null} progressLabel="Keterlibatan — seberapa rajin"
+                    progress={p?.engagement.pct ?? null} progressLabel="Keterlibatan (seberapa rajin)"
                     footer={p && <span className="text-xs text-muted">Penguasaan: <b className="text-ink">{p.mastery.pct == null ? "belum dinilai" : `${Math.round(p.mastery.pct)}%`}</b></span>}
                     cta="Lanjutkan" />
                 );
@@ -156,10 +156,10 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
                 <li key={s.id}><Link href={`/belajar/kelas/${s.class_id}?tab=sesi`} className="block rounded-xl px-2 py-1.5 hover:bg-brand-soft"><span className="block font-semibold">{fmtDateTime(s.start_at, tz)}</span><span className="block truncate text-muted">{classTitle(s.class_id)}</span></Link></li>
               ))}</ul>
             ) : <p className="text-sm text-muted">Belum ada sesi terjadwal.</p>}
-            {PRIVATE_CREDITS_ENABLED && <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat →</Link>}
+            {PRIVATE_CREDITS_ENABLED && <Link href="/belajar/privat" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Booking sesi privat</Link>}
           </RailCard>
           {MEMORIZATION_ENABLED && <RailCard title="Hafalan">
-            <p className="text-sm text-muted">{memoDone ? `${memoDone} hafalan sudah lancar.` : "Doa harian, juz 30, dan surat pilihan — pantau hafalanmu."}</p>
+            <p className="text-sm text-muted">{memoDone ? `${memoDone} hafalan sudah lancar.` : "Doa harian, juz 30, dan surat pilihan. Pantau hafalanmu di sini."}</p>
             <Link href="/belajar/hafalan" className={buttonClass("secondary", "mt-3 w-full")}>Buka hafalan</Link>
           </RailCard>}
           <RailCard title="Sertifikat level">
@@ -168,7 +168,7 @@ export default async function BelajarPage({ searchParams }: PageProps<"/belajar"
           </RailCard>
           {recitationOn ? (
             <RailCard title="Riwayat setoran">
-              <p className="text-sm text-muted">Dengar kemajuanmu — bandingkan rekaman pertama dan terbaru.</p>
+              <p className="text-sm text-muted">Dengar kemajuanmu: bandingkan rekaman pertama dan terbaru.</p>
               <Link href="/belajar/setoran" className={buttonClass("secondary", "mt-3 w-full")}>Buka riwayat</Link>
             </RailCard>
           ) : FAMILY_ENABLED && (

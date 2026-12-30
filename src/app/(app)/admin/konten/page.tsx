@@ -75,7 +75,7 @@ async function Curriculum({ sb, sp, comps, tpls }: { sb: SB; sp: Record<string, 
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
       <aside className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Program</p>
+        <p className="text-xs font-semibold text-muted">Program</p>
         {programs?.map((p) => (
           <Link key={p.id} href={`/admin/konten?tab=kurikulum&program=${p.id}`} className={cx("block rounded-xl border px-3 py-2 text-sm", p.id === pid ? "border-brand bg-brand-soft font-semibold" : "border-line hover:bg-brand-soft")}>
             {p.title} <span className="block text-xs font-normal text-muted">{label(p.status)}</span>
@@ -196,7 +196,7 @@ function LevelForm({ l, programId, nextNumber, tpls }: { l?: Lvl; programId?: st
       <Field label="Jumlah sesi" hint="Default kelas baru"><input name="session_count" type="number" min={1} max={60} defaultValue={l?.session_count ?? 8} className={inputClass} /></Field>
       <div className="sm:col-span-2"><Field label="Fokus belajar"><input name="focus" defaultValue={l?.focus ?? ""} className={inputClass} /></Field></div>
       <div className="sm:col-span-2"><Field label="Cocok untuk"><input name="typical_learner" defaultValue={l?.typical_learner ?? ""} className={inputClass} /></Field></div>
-      {tpls && <div className="sm:col-span-2"><Field label="Rubrik awal"><select name="template_id" className={inputClass}><option value="">— kosong, atur nanti —</option>{tpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field></div>}
+      {tpls && <div className="sm:col-span-2"><Field label="Rubrik awal"><select name="template_id" className={inputClass}><option value="">Kosong, atur nanti</option>{tpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field></div>}
       <div className="self-end"><SubmitButton variant="secondary">{l ? "Simpan kurikulum" : "Buat kurikulum"}</SubmitButton></div>
     </ActionForm>
   );
@@ -299,7 +299,7 @@ function RubricEditor({ action, hidden, comps, items, submit }: {
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[520px] text-sm">
-          <thead className="bg-brand-soft text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Dipakai</th><th className="px-3 py-2">Kompetensi</th><th className="px-3 py-2">Wajib lulus</th><th className="px-3 py-2">Skor min (1–4)</th></tr></thead>
+          <thead className="bg-brand-soft text-left text-xs text-muted"><tr><th className="px-3 py-2">Dipakai</th><th className="px-3 py-2">Kompetensi</th><th className="px-3 py-2">Wajib lulus</th><th className="px-3 py-2">Skor min (1–4)</th></tr></thead>
           <tbody className="divide-y divide-line">
             {ordered.map((c) => {
               const it = by.get(c.id);
@@ -324,7 +324,7 @@ function RubricEditor({ action, hidden, comps, items, submit }: {
 function Competencies({ comps }: { comps: Comp[] }) {
   return (
     <div className="space-y-3">
-      <Notice>Kompetensi adalah aspek yang dinilai pengajar saat mengoreksi rekaman (skala 1–4). Kompetensi yang sudah dipakai menilai tidak dihapus — nonaktifkan saja agar riwayat nilai tetap utuh.</Notice>
+      <Notice>Kompetensi adalah aspek yang dinilai pengajar saat mengoreksi rekaman (skala 1–4). Kompetensi yang sudah dipakai menilai tidak dihapus. Nonaktifkan saja agar riwayat nilai tetap utuh.</Notice>
       {comps.map((c) => (
         <details key={c.id} className="rounded-2xl border border-line bg-surface p-4">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2"><b>{c.name}</b><span className="font-mono text-xs text-muted">{c.code}</span>{!c.active && <Badge tone="warn">Nonaktif</Badge>}</summary>
@@ -359,7 +359,7 @@ function Templates({ comps, tpls }: { comps: Comp[]; tpls: Tpl[] }) {
   const name = new Map(comps.map((c) => [c.id, c.name]));
   return (
     <div className="space-y-3">
-      <Notice>Template mempercepat penyusunan rubrik level. Template bawaan tidak bisa diubah — gunakan &quot;Duplikat&quot; untuk membuat versi sendiri.</Notice>
+      <Notice>Template mempercepat penyusunan rubrik level. Template bawaan tidak bisa diubah. Gunakan &quot;Duplikat&quot; untuk membuat versi sendiri.</Notice>
       {tpls.map((t) => (
         <div key={t.id} className="rounded-2xl border border-line bg-surface p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -404,7 +404,7 @@ function RubricEditorWithHead({ t, comps }: { t?: Tpl; comps: Comp[] }) {
       </div>
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[480px] text-sm">
-          <thead className="bg-brand-soft text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Dipakai</th><th className="px-3 py-2">Kompetensi</th><th className="px-3 py-2">Wajib</th><th className="px-3 py-2">Skor min</th></tr></thead>
+          <thead className="bg-brand-soft text-left text-xs text-muted"><tr><th className="px-3 py-2">Dipakai</th><th className="px-3 py-2">Kompetensi</th><th className="px-3 py-2">Wajib</th><th className="px-3 py-2">Skor min</th></tr></thead>
           <tbody className="divide-y divide-line">
             {comps.map((c) => {
               const it = by.get(c.id);

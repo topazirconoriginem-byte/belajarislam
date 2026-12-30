@@ -68,7 +68,7 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
             <tr key={u.id}>
               <td className={`${cell} font-medium`}>{u.full_name}</td>
               <td className={`${cell} text-muted`}>{u.email}</td>
-              <td className={cell}><div className="flex flex-wrap gap-1">{u.roles.length ? u.roles.map((r) => <Badge key={r}>{ROLE_LABEL[r] ?? r}</Badge>) : <span className="text-muted">—</span>}</div></td>
+              <td className={cell}><div className="flex flex-wrap gap-1">{u.roles.length ? u.roles.map((r) => <Badge key={r}>{ROLE_LABEL[r] ?? r}</Badge>) : <span className="text-muted">Tanpa peran</span>}</div></td>
               <td className={cell}>{TYPES[u.account_type] ?? u.account_type}{u.learning_group && <span className="text-muted"> · {u.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}</span>}</td>
               <td className={cell}><Badge tone={u.status === "active" ? "ok" : u.status === "suspended" ? "danger" : "warn"}>{label(u.status)}</Badge></td>
               <td className={`${cell} whitespace-nowrap text-muted`}>{fmtDate(u.created_at, v.profile.timezone)}</td>
@@ -94,11 +94,11 @@ export default async function AdminPengguna({ searchParams }: PageProps<"/admin/
                         <input type="hidden" name="user_id" value={u.id} />
                         <div className="font-semibold">Profil pengajar</div>
                         <select name="status" defaultValue={t.status} className={inputClass}>{["candidate", "training", "active", "on_leave", "inactive"].map((s) => <option key={s} value={s}>{({ candidate: "Kandidat", training: "Pelatihan", active: "Aktif", on_leave: "Cuti", inactive: "Tidak aktif" } as Record<string, string>)[s]}</option>)}</select>
-                        <select name="supervisor_id" defaultValue={t.supervisor_id ?? ""} className={inputClass}><option value="">— pengawas mutu —</option>{musyrifs?.map((m) => <option key={m.user_id} value={m.user_id}>{(m.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
+                        <select name="supervisor_id" defaultValue={t.supervisor_id ?? ""} className={inputClass}><option value="">Pilih pengawas mutu</option>{musyrifs?.map((m) => <option key={m.user_id} value={m.user_id}>{(m.profiles as unknown as { full_name: string }).full_name}</option>)}</select>
                         <label className="flex items-center gap-2"><input type="checkbox" name="safeguarding" defaultChecked={t.can_teach_minors} /> Lulus safeguarding{FAMILY_ENABLED && " (boleh mengajar remaja)"}</label>
                         <label className="flex items-center gap-2"><input type="checkbox" name="verified" defaultChecked={!!t.profile_verified_at} /> Profil terverifikasi (tampil publik)</label>
                         <SubmitButton className="w-full">Simpan pengajar</SubmitButton>
-                        <a href={`/admin/pengajar/${u.id}`} className="block text-center text-xs font-semibold text-brand underline">Profil, foto & kredensial →</a>
+                        <a href={`/admin/pengajar/${u.id}`} className="block text-center text-xs font-semibold text-brand underline">Profil, foto & kredensial</a>
                       </ActionForm>
                     )}
                   </div>

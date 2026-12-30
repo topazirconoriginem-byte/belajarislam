@@ -7,7 +7,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export function Card({ className, children, ...p }: ComponentProps<"section">) {
   return (
-    <section className={cx("rounded-3xl border border-line bg-surface p-4 shadow-sm sm:p-6", className)} {...p}>
+    <section className={cx("rounded-3xl border border-line bg-surface p-4 sm:p-6", className)} {...p}>
       {children}
     </section>
   );
@@ -31,7 +31,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
  * yang tetap perlu bobot tanpa menyaingi `cta`. Radius 8px, target sentuh ≥44px.
  */
 const btn = {
-  cta: "bg-cta text-cta-ink shadow-sm hover:bg-cta-hover",
+  cta: "bg-cta text-cta-ink hover:bg-cta-hover",
   primary: "bg-ink text-bg hover:bg-ink-2",
   secondary: "border border-ink/20 bg-surface text-ink hover:border-ink/40 hover:bg-brand-soft/50",
   danger: "bg-danger text-white hover:opacity-90",
@@ -40,7 +40,7 @@ const btn = {
 };
 export type BtnVariant = keyof typeof btn;
 export const buttonClass = (v: BtnVariant = "primary", extra?: string) =>
-  cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-[0.9375rem] font-semibold transition-colors duration-200 disabled:pointer-events-none disabled:opacity-50", btn[v], extra);
+  cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-[0.9375rem] font-semibold transition-colors duration-200 active:translate-y-px disabled:translate-y-0 disabled:opacity-50", btn[v], extra);
 
 export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: BtnVariant }) {
   return <button className={buttonClass(variant, className)} {...p} />;
@@ -64,9 +64,9 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tone
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
-/** Tag kategori (TAHSIN, PAI, …) — huruf kapital kecil, tanpa latar berat. */
+/** Tag kategori (Tahsin, Agama Islam): teks kecil berwarna brand, tanpa latar dan tanpa ornamen. */
 export function Tag({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx("inline-flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-brand", className)}><span className="h-1.5 w-1.5 rotate-45 bg-accent" aria-hidden />{children}</span>;
+  return <span className={cx("text-sm font-semibold text-brand", className)}>{children}</span>;
 }
 
 export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode }) {
@@ -208,7 +208,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** Kartu KPI ringkas (§22) — angka besar, label pendek. */
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+    <div className="rounded-2xl border border-line bg-surface p-4">
       <div className="text-sm font-medium text-muted">{label}</div>
       <div className="mt-1 font-display text-[1.75rem] font-extrabold leading-tight tabular-nums">{value}</div>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}

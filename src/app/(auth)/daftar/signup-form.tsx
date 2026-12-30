@@ -42,7 +42,7 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
             {years.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
           </select>
         </div>
-        <p className="text-xs text-muted">Kami hanya menyimpan tahun & bulan — untuk memastikan layanan sesuai usia.</p>
+        <p className="text-xs text-muted">Kami hanya menyimpan tahun & bulan, untuk memastikan layanan sesuai usia.</p>
       </fieldset>
       {!FAMILY_ENABLED && age != null && age < MIN_SIGNUP_AGE && <Notice tone="warn">Mohon maaf, ilmuone saat ini untuk usia {MIN_SIGNUP_AGE} tahun ke atas.</Notice>}
       {FAMILY_ENABLED && age != null && age < 13 && (

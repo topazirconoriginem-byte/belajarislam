@@ -30,7 +30,7 @@ export async function checkout(_: ActionState, fd: FormData): Promise<ActionStat
   const { data: product } = await sb.from("products").select("name").eq("id", productId).single();
   if (!order) return { error: "Order tidak ditemukan" };
 
-  const pay = await startPayment(order, { description: product?.name ?? "ilmuone — belajar ngaji online", payerEmail: v.profile.email });
+  const pay = await startPayment(order, { description: product?.name ?? "ilmuone, belajar ngaji online", payerEmail: v.profile.email });
   if ("error" in pay) return pay;
   redirect(pay.url);
 }

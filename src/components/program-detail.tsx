@@ -2,9 +2,10 @@ import Link from "next/link";
 import { levelHref, levelName, type CurriculumLevel, type CurriculumProgram } from "@/lib/curriculum";
 import { fmtDate, groupLabel, idr } from "@/lib/format";
 import { coverTitle, PROGRAM_AREAS, TIER_INTRO, tierOf, TIERS } from "@/lib/lesson-visuals";
-import { CATEGORIES, categoryStyle } from "./category";
+import { categoryStyle } from "./category";
 import { Icon } from "./icons";
-import { MosqueSkyline, QuranRehal } from "./illustrations";
+import { MosqueSkyline } from "./illustrations";
+import { ArchLine } from "./motifs";
 import { criteriaText } from "./outcomes";
 import { LessonArt } from "./scenes";
 import { scheduleText, type ScheduleRow } from "./schedule-card";
@@ -17,51 +18,51 @@ export const PROGRAM_PITCH: Record<string, string> = {
 
 const sessionsOf = (p: CurriculumProgram) => p.levels.reduce((n, l) => n + l.session_count, 0);
 
-/** Gambar sampul program: mushaf untuk Tahsin, masjid untuk Agama Islam. */
+/** Sembilan huruf pertama, urut dari kanan. Satu huruf disorot sebagai titik mulai. */
+const LETTERS = ["ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ"];
+
+/** Gambar sampul program: huruf hijaiyah untuk Tahsin, masjid dalam lengkung mihrab untuk Agama Islam. */
 export function ProgramArt({ slug, className }: { slug: string; className?: string }) {
   return (
     <div style={categoryStyle(slug === "tahsin" ? "tahsin" : "pai")} className={cx("relative isolate flex items-end justify-center overflow-hidden bg-[var(--cat-soft)]", className)} aria-hidden>
-      <div className="khatam absolute inset-0 -z-10 opacity-70" />
-      {slug === "tahsin" ? <>
-        <span dir="rtl" className="absolute inset-x-0 top-5 flex justify-around px-4 font-[family-name:var(--font-naskh)] text-5xl leading-[1.6] text-[var(--cat)] opacity-60 sm:text-6xl sm:leading-[1.6]"><span>ا</span><span className="mt-6">ب</span><span>ت</span><span className="mt-6">ث</span><span>ج</span></span>
-        <QuranRehal className="h-[58%]" />
-      </> : <>
-        <svg viewBox="0 0 300 120" className="absolute inset-x-0 top-4 mx-auto w-[86%] max-w-lg" style={{ color: "var(--accent)" }}>
-          <path d="M74 66a28 28 0 1 1-22-42 22 22 0 1 0 22 42Z" fill="currentColor" />
-          {[[130, 26, 1], [196, 48, 2], [248, 20, 2], [226, 82, 1], [104, 78, 1]].map(([x, y, k]) => <path key={x} d="M0-5 1-1 5 0 1 1 0 5-1 1-5 0-1-1Z" transform={`translate(${x} ${y}) scale(${k})`} fill="currentColor" />)}
-        </svg>
-        <MosqueSkyline className="relative w-[86%] max-w-lg" />
+      {slug === "tahsin" ? (
+        <div dir="rtl" className="grid h-full w-full max-w-lg grid-cols-3 place-items-center p-4 font-[family-name:var(--font-naskh)] text-5xl leading-[1.5] text-[var(--cat)] sm:p-8 sm:text-7xl sm:leading-[1.5]">
+          {LETTERS.map((x, i) => <span key={x} className={i === 0 ? "text-brand" : "opacity-70"}>{x}</span>)}
+        </div>
+      ) : <>
+        <ArchLine className="absolute bottom-0 left-1/2 -z-10 h-[94%] -translate-x-1/2 text-accent" />
+        <MosqueSkyline className="relative w-[78%] max-w-md" />
       </>}
     </div>
   );
 }
 
-/** Bidang belajar program beserta kelas tempatnya diajarkan. */
+/** Bidang belajar program beserta kelas tempatnya diajarkan: daftar bergaris, tanpa ikon. */
 export function ProgramAreas({ slug, className }: { slug: string; className?: string }) {
   return (
-    <ul className={className}>
+    <ul className={cx("divide-y divide-line border-y border-line", className)}>
       {(PROGRAM_AREAS[slug] ?? []).map((a) => (
-        <li key={a.title} style={categoryStyle(a.category)} className="flex gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--cat-soft)] text-[var(--cat)]"><Icon name={a.icon ?? CATEGORIES[a.category].icon} size={22} /></span>
-          <div><h3 className="font-bold">{a.title} <span className="text-sm font-normal text-muted">{a.levels}</span></h3><p className="mt-0.5 text-muted">{a.body}</p></div>
+        <li key={a.title} className="py-3.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h3 className="font-bold">{a.title}</h3><span className="text-sm text-muted">{a.levels}</span></div>
+          <p className="mt-0.5 max-w-[62ch] text-muted">{a.body}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-/** Kartu program di beranda. */
-export function ProgramCard({ p }: { p: CurriculumProgram }) {
+/** Satu program di beranda: gambar dan rincian berdampingan, bergantian sisi. */
+export function ProgramRow({ p, flip = false }: { p: CurriculumProgram; flip?: boolean }) {
   return (
-    <article className="relative flex flex-col overflow-hidden rounded-4xl border border-line bg-surface transition-shadow duration-200 hover:shadow-md">
-      <ProgramArt slug={p.slug} className="h-52 sm:h-60" />
-      <div className="flex flex-1 flex-col p-6 sm:p-8">
-        <h3 className="text-2xl font-bold sm:text-3xl">{p.title}</h3>
-        <p className="mt-2 text-lg text-ink-2">{PROGRAM_PITCH[p.slug] ?? p.summary}</p>
-        <ProgramAreas slug={p.slug} className="mt-6 space-y-4" />
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-7">
+    <article className="grid gap-x-14 gap-y-7 lg:grid-cols-2">
+      <ProgramArt slug={p.slug} className={cx("h-56 rounded-4xl sm:h-72 lg:h-full", flip && "lg:order-last")} />
+      <div className="lg:py-4">
+        <h3 className="text-2xl font-bold sm:text-4xl">{p.title}</h3>
+        <p className="mt-3 max-w-[52ch] text-lg text-ink-2">{PROGRAM_PITCH[p.slug] ?? p.summary}</p>
+        <ProgramAreas slug={p.slug} className="mt-6" />
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <p className="font-semibold">{p.levels.length} kelas, {sessionsOf(p)} pertemuan</p>
-          <Link href={`/program?program=${p.slug}`} className="inline-flex min-h-11 items-center font-semibold text-brand after:absolute after:inset-0 hover:underline">Lihat rincian program →</Link>
+          <Link href={`/program?program=${p.slug}`} className={buttonClass("secondary")}>Lihat kelas {p.title}</Link>
         </div>
       </div>
     </article>
@@ -74,7 +75,7 @@ function OpenSlot({ c, suffix }: { c: ScheduleRow; suffix: string }) {
     <li><Link href={`/kelas/${c.id}${suffix}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line px-4 py-2 transition-colors hover:border-brand hover:bg-brand-soft">
       <Icon name="calendar" size={20} className="shrink-0 text-brand" />
       <span className="min-w-0 flex-1"><b className="block">{scheduleText(c.schedule) || c.title}</b><span className="text-sm text-muted">{[groupLabel(c.learning_group), c.starts_on && `mulai ${fmtDate(c.starts_on)}`, c.teacher_profiles?.display_name].filter(Boolean).join(", ")}</span></span>
-      <span className="text-sm font-semibold text-brand">Daftar →</span>
+      <span className="text-sm font-semibold text-brand">Daftar</span>
     </Link></li>
   );
 }
@@ -96,7 +97,7 @@ function LevelCard({ program, l, open, suffix, hash }: { program: string; l: Cur
             const topics = s.topics.filter((t) => t.toLowerCase() !== s.title.toLowerCase());
             return (
               <li key={s.seq} className="flex gap-3">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold tabular-nums text-brand">{s.seq}</span>
+                <span className="w-5 shrink-0 font-display font-bold tabular-nums text-brand">{s.seq}</span>
                 <div><p className="font-semibold">{s.title}</p>{s.summary && <p className="text-[0.9375rem] text-muted">{s.summary}</p>}
                   {topics.length > 0 && <p className="mt-0.5 text-sm text-muted">Topik: {topics.join(", ")}</p>}</div>
               </li>
@@ -104,7 +105,7 @@ function LevelCard({ program, l, open, suffix, hash }: { program: string; l: Cur
           })}
         </ol>
 
-        <div className="mt-6 rounded-2xl bg-accent-soft p-4">
+        <div className="mt-6 border-t border-line pt-5">
           <h5 className="font-bold">Setelah lulus, kamu bisa</h5>
           <ul className="mt-1.5 space-y-2.5 text-[0.9375rem]">{l.outcomes.map((o) => <li key={o.key}>{o.outcome} <span className="text-ink-2"><b>Syarat lulus:</b> {criteriaText(o).toLowerCase()}.</span></li>)}</ul>
         </div>
@@ -137,7 +138,7 @@ export function ProgramDetail({ p, levels, openBy, suffix = "", hash = "" }: { p
           <h2 id={`prog-${p.slug}`} className="text-3xl font-bold sm:text-4xl">{p.title}</h2>
           <p className="mt-3 max-w-[58ch] text-lg text-ink-2">{PROGRAM_PITCH[p.slug] ?? p.summary}</p>
           <p className="mt-3 font-semibold">{p.levels.length} kelas berurutan, {sessionsOf(p)} pertemuan, 60 menit tiap pertemuan</p>
-          <ProgramAreas slug={p.slug} className={cx("mt-6 grid gap-x-8 gap-y-5", (PROGRAM_AREAS[p.slug]?.length ?? 0) > 3 && "xl:grid-cols-2")} />
+          <ProgramAreas slug={p.slug} className="mt-6" />
         </div>
       </div>
       {tiers.map(({ t, list }) => (

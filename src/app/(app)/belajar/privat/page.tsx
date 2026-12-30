@@ -106,7 +106,7 @@ export default async function PrivatPage({ searchParams }: PageProps<"/belajar/p
               {teachers?.map((t) => (
                 <Link key={t.user_id} href={qs({ pengajar: t.user_id, hari: null, slot: null })} className="rounded-2xl border border-line p-4 hover:border-brand hover:bg-brand-soft">
                   <b>{t.display_name}</b><p className="mt-1 line-clamp-3 text-sm text-muted">{t.bio}</p>
-                  <span className="mt-2 inline-block text-sm font-semibold text-brand">Pilih →</span>
+                  <span className="mt-2 inline-block text-sm font-semibold text-brand">Pilih</span>
                 </Link>
               ))}
             </div>

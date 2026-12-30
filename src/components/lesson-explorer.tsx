@@ -88,7 +88,7 @@ function Track({ program, level, next, single, onNext }: { program: CurriculumPr
     setAt(end ? total - 1 : Math.round(el.scrollLeft / step));
   };
   const slide = "flex min-h-80 w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-4xl border transition-[background-color,border-color,opacity] duration-300 sm:w-[78%] md:min-h-[26rem] lg:w-[72%]";
-  const look = (i: number) => (i === at ? "border-white/20 bg-white/10 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-inset" : "border-white/10 bg-white/5 opacity-60");
+  const look = (i: number) => (i === at ? "border-white/20 bg-white/10 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-inset" : "border-white/10 bg-white/5 opacity-80");
 
   return (
     <div>
@@ -108,7 +108,7 @@ function Track({ program, level, next, single, onNext }: { program: CurriculumPr
         {level.sessions.map((s, i) => <li key={s.seq} className={cx(slide, look(i))}><SessionSlide program={program.slug} s={s} total={level.sessions.length} hint={level.focus} /></li>)}
         <li className={cx(slide, look(total - 1), "relative p-6 sm:p-8")}>
           <Scene name="award" className="mb-4 h-24 self-start md:absolute md:bottom-8 md:right-8 md:mb-0 md:h-44" />
-          <h3 className="text-2xl font-bold sm:text-3xl">Setelah {levelName(level.title)}, kamu bisa…</h3>
+          <h3 className="text-2xl font-bold sm:text-3xl">Setelah {levelName(level.title)}, kamu bisa</h3>
           <ul className="mt-4 space-y-4">
             {level.outcomes.map((o) => (
               <li key={o.key} className="max-w-[62ch]">
@@ -118,7 +118,7 @@ function Track({ program, level, next, single, onNext }: { program: CurriculumPr
             ))}
           </ul>
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
-            {!single && next && <button type="button" onClick={onNext} className={stageBtn}>Lanjut ke {levelName(next.title)} <span aria-hidden>→</span></button>}
+            {!single && next && <button type="button" onClick={onNext} className={stageBtn}>Lanjut ke {levelName(next.title)}</button>}
             {!single && <Link href={levelHref(program.slug, level.title)} className={stageBtn}>Jadwal & harga</Link>}
             {single && <a href="#jadwal" className={stageBtn}>Pilih jadwal</a>}
           </div>
@@ -149,7 +149,7 @@ function SessionSlide({ program, s, total, hint }: { program: string; s: Curricu
           <h4 className="mt-5 font-semibold">Yang kamu latih</h4>
           <ul className="mt-2 space-y-1.5">{list.map((x) => <li key={x} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-accent" />{x}</li>)}</ul>
         </>}
-        {topics.length > 0 && <ul aria-label="Topik" className="mt-auto flex flex-wrap gap-2 pt-6">{topics.map((t) => <li key={t} className="rounded-full border border-white/20 px-3 py-1 text-sm">{t}</li>)}</ul>}
+        {topics.length > 0 && <p className="mt-auto pt-6 text-deep-ink/80"><span className="block text-sm">Topik</span>{topics.join(", ")}</p>}
       </div>
       <LessonArt program={program} title={s.title} hint={hint} className="h-48 md:h-auto" />
     </div>

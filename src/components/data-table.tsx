@@ -20,7 +20,7 @@ export function DataTable({
     <div className="space-y-3">
       <div className="max-h-[70vh] overflow-auto rounded-2xl border border-line">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-brand-soft text-xs uppercase tracking-wide text-muted">
+          <thead className="sticky top-0 z-10 bg-brand-soft text-xs text-muted">
             <tr>
               {columns.map((c) => {
                 const active = params.sort === c.key;

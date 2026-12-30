@@ -20,7 +20,7 @@ export function ThemeToggle() {
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem("nhw-theme", next); } catch {}
       }}
-      className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-brand-soft hover:text-ink"
+      className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-brand-soft hover:text-ink"
       aria-label={theme === "dark" ? "Gunakan mode terang" : "Gunakan mode gelap"}
     >
       {theme === "dark" ? <IconSun /> : <IconMoon />}

@@ -190,7 +190,7 @@ export function Recorder({
         }
       },
       () => {
-        setError("Unggahan terputus. Periksa koneksi lalu tekan Kirim lagi — rekaman tidak perlu diulang.");
+        setError("Unggahan terputus. Periksa koneksi lalu tekan Kirim lagi, rekaman tidak perlu diulang.");
         setPhase("recorded");
       },
     );
@@ -211,7 +211,7 @@ export function Recorder({
       {(phase === "ready" || phase === "recording") && (
         <div className="space-y-3">
           <canvas ref={canvasRef} className="h-16 w-full rounded-xl bg-bg" aria-label={phase === "recording" ? "Sedang merekam, gelombang suara" : "Gelombang suara mikrofon"} role="img" />
-          {phase === "ready" && <p className="text-center text-sm text-muted">Coba ucapkan sesuatu — gelombang bergerak berarti mikrofon siap.</p>}
+          {phase === "ready" && <p className="text-center text-sm text-muted">Coba ucapkan sesuatu. Gelombang bergerak berarti mikrofon siap.</p>}
           <div className="text-center text-3xl font-bold tabular-nums" aria-live="polite">{mm(elapsed)} <span className="text-base font-normal text-muted">/ {mm(maxSeconds)}</span></div>
           {phase === "ready" ? (
             <Button onClick={start} className="w-full">● Mulai rekam</Button>
@@ -223,7 +223,7 @@ export function Recorder({
       {(phase === "recorded" || phase === "uploading") && blobUrl && (
         <div className="space-y-3">
           <audio src={blobUrl} controls className="w-full" />
-          <p className="text-sm text-muted">Durasi {mm(elapsed)}. Dengarkan dulu — boleh rekam ulang sebelum dikirim.</p>
+          <p className="text-sm text-muted">Durasi {mm(elapsed)}. Dengarkan dulu, boleh rekam ulang sebelum dikirim.</p>
           {phase === "uploading" && (
             <div className="h-2 rounded-full bg-brand-soft"><div className="h-full rounded-full bg-brand" style={{ width: `${progress}%` }} /></div>
           )}

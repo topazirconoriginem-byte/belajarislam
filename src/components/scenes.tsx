@@ -5,7 +5,6 @@
  */
 import { lessonGlyph, lessonScene, type SceneName } from "@/lib/lesson-visuals";
 import { categoryFor, categoryStyle, type Category } from "./category";
-import { Icon } from "./icons";
 import { MosqueSkyline, QuranRehal } from "./illustrations";
 import { ArchLine } from "./motifs";
 import { cx } from "./ui";
@@ -16,10 +15,11 @@ const GOLD = "#D4AF5A";
 const PAPER = "var(--surface)";
 const CAT = "var(--cat)";
 const line = { fill: "none", stroke: CAT, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const STAR = "M0-14 4-4 14 0 4 4 0 14-4 4-14 0-4-4Z";
+/** Nuqta (belah ketupat titik huruf), motif brand; bukan kilau bintang. */
+const STAR = "M0-9 9 0 0 9-9 0Z";
 const star = (x: number, y: number, s = 1, o = 1) => <path key={`${x}-${y}`} d={STAR} transform={`translate(${x} ${y}) scale(${s})`} fill={GOLD} opacity={o} />;
 
-/** 25 titik, lima di antaranya bintang (Ulul Azmi). */
+/** 25 titik, lima di antaranya nuqta emas (Ulul Azmi). */
 const PROPHETS = Array.from({ length: 25 }, (_, i) => ({ x: 36 + (i % 5) * 32, y: 22 + Math.floor(i / 5) * 29, star: i % 6 === 0 }));
 
 const SCENES: Record<SceneName, React.ReactNode> = {
@@ -115,80 +115,9 @@ export function LessonArt({ program, title, hint, className }: { program: string
   const category: Category = program === "tahsin" ? "tahsin" : categoryFor(title, hint) ?? "pai";
   return (
     <div style={categoryStyle(category)} className={cx("relative isolate grid place-items-center overflow-hidden bg-[var(--cat-soft)] [container-type:inline-size]", className)} aria-hidden>
-      <div className="khatam absolute inset-0 -z-10 opacity-60" />
       <ArchLine className="absolute bottom-0 left-1/2 -z-10 h-[112%] -translate-x-1/2 text-[var(--cat)] opacity-30" />
       {glyph ? <span dir="rtl" className="whitespace-nowrap font-[family-name:var(--font-naskh)] text-[clamp(1.25rem,20cqw,7.5rem)] leading-[1.7] text-[var(--cat)]">{glyph}</span>
         : <Scene name={lessonScene(title)} className="h-[68%] max-h-60 w-[72%]" />}
     </div>
   );
 }
-
-type Who = { kind: "m" | "f"; tone?: string };
-/** Figur setengah badan untuk ubin panggilan video (tanpa wajah). */
-export function Person({ kind, tone = "var(--blue)", className }: Who & { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 100" className={className} aria-hidden>
-      {kind === "m" ? <>
-        <path d="M18 100c0-26 16-38 42-38s42 12 42 38Z" fill={tone} /><path d="M50 62l10 13 10-13" fill="#FFFFFF" /><rect x="54" y="48" width="12" height="17" rx="4" fill={SKIN_2} />
-        <circle cx="60" cy="36" r="19" fill={SKIN} /><path d="M41 30c0-18 38-18 38 0v3H41Z" fill="var(--navy)" /><path d="M41 31h38" stroke={GOLD} strokeWidth="4" />
-      </> : <>
-        <path d="M16 100c0-28 16-42 44-42s44 14 44 42Z" fill={tone} /><path d="M33 42c0-36 54-36 54 0 0 20-6 36-27 42-21-6-27-22-27-42Z" fill={tone} stroke="#FFFFFF" strokeOpacity=".25" strokeWidth="2" /><ellipse cx="60" cy="38" rx="14" ry="17" fill={SKIN} />
-        <path d="M46 30c4-9 24-9 28 0" fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
-      </>}
-    </svg>
-  );
-}
-
-const Tile = ({ who, name, className }: { who: Who; name?: string; className?: string }) => (
-  <div className={cx("relative flex items-end justify-center overflow-hidden rounded-xl bg-brand-soft-2", className)}>
-    <Person {...who} className="h-[88%] w-full" />
-    {name && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-deep/85 px-2 py-0.5 text-xs font-semibold text-deep-ink">{name}</span>}
-  </div>
-);
-
-/** Jendela kelas Zoom: huruf di papan, pengajar, dan peserta. Ilustrasi, bukan tangkapan layar. */
-export function ClassWindow({ className }: { className?: string }) {
-  return (
-    <div className={cx("rounded-4xl bg-deep p-3 text-deep-ink shadow-2xl sm:p-4", className)} role="img" aria-label="Ilustrasi trial lewat Zoom: pengajar mencontohkan huruf ba, peserta menirukan">
-      <div className="flex items-center justify-between px-1 pb-3 text-sm font-semibold"><span>Trial bersama pengajar</span><span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-white/25" /><i className="h-2.5 w-2.5 rounded-full bg-white/25" /><i className="h-2.5 w-2.5 rounded-full bg-accent" /></span></div>
-      <div className="grid grid-cols-[1.5fr_1fr] gap-2.5 sm:gap-3">
-        <div className="relative row-span-2 grid min-h-60 place-items-center overflow-hidden rounded-xl bg-accent-soft text-ink sm:min-h-72">
-          <div className="khatam absolute inset-0 opacity-70" />
-          <div className="relative text-center">
-            <span dir="rtl" className="block font-[family-name:var(--font-naskh)] text-8xl leading-[1.7] text-brand sm:text-9xl sm:leading-[1.7]">بَ</span>
-            <span className="text-sm font-semibold">Dengarkan, lalu tirukan</span>
-            <span className="mt-3 flex h-8 items-center justify-center gap-1">{[10, 18, 28, 16, 32, 22, 12, 26, 18, 30, 14, 8].map((h, i) => <i key={i} className="w-1 rounded-full bg-accent" style={{ height: h }} />)}</span>
-          </div>
-        </div>
-        <Tile who={{ kind: "m", tone: "var(--navy)" }} name="Pengajar" /><Tile who={{ kind: "m" }} name="Kamu" />
-      </div>
-      <div className="flex justify-center gap-2.5 pt-3">{(["mic", "chat", "users"] as const).map((n) => <span key={n} className="grid h-9 w-9 place-items-center rounded-full bg-white/12"><Icon name={n} size={17} /></span>)}</div>
-    </div>
-  );
-}
-
-const TONES = ["var(--blue)", "var(--cat-sirah)", "var(--cat-adab)", "var(--cat-fikih)", "var(--navy)", "var(--cat-tadabbur)"];
-/** Ubin peserta untuk kartu pilihan belajar: berdua, kelompok, atau privat. */
-export function CallTiles({ mode, className }: { mode: "trial" | "group" | "private"; className?: string }) {
-  if (mode === "group") return (
-    <div className={cx("grid grid-cols-3 gap-2 bg-brand-soft p-4", className)} aria-hidden>{TONES.map((tone, i) => <Tile key={i} who={{ kind: "f", tone }} className="h-full min-h-0 bg-surface" />)}</div>
-  );
-  const kind = mode === "trial" ? "m" : "f";
-  return (
-    <div className={cx("relative grid grid-cols-2 gap-2 p-4", mode === "trial" ? "bg-accent-soft" : "bg-brand-soft", className)} aria-hidden>
-      <Tile who={{ kind, tone: "var(--navy)" }} className="h-full min-h-0 bg-surface" /><Tile who={{ kind, tone: mode === "trial" ? "var(--blue)" : "var(--cat-adab)" }} className="h-full min-h-0 bg-surface" />
-      <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand text-brand-ink shadow-md"><Icon name={mode === "trial" ? "chat" : "calendar"} size={22} /></span>
-    </div>
-  );
-}
-
-/** Kelas berurutan sebagai anak tangga (langkah "Pilih kelas"). */
-export function Ladder({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 160" className={className} aria-hidden>
-      {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={10 + i * 31} y={128 - i * 19} width="27" height={32 + i * 19} rx="4" fill="var(--brand)" opacity={i === 1 ? 1 : .22 + i * .04} />)}
-      <path d="M54 100V66" stroke={GOLD} strokeWidth="4" strokeLinecap="round" /><path d="M54 66h30l-8 10 8 10H54Z" fill={GOLD} />{star(176, 12, .8)}
-    </svg>
-  );
-}
-

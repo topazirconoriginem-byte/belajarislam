@@ -425,7 +425,7 @@ export async function updateClass(_: ActionState, fd: FormData): Promise<ActionS
     patch.min_quota = Number(fd.get("min_quota"));
     patch.teacher_id = str(fd, "teacher_id");
   } else if (str(fd, "teacher_id") !== c.teacher_id) {
-    return { error: "Kelas sudah berjalan — ganti pengajar per sesi lewat substitusi" };
+    return { error: "Kelas sudah berjalan. Ganti pengajar per sesi lewat substitusi" };
   }
   const { error } = await sb.from("classes").update(patch).eq("id", id);
   if (error) return { error: friendlyError(error) };

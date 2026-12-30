@@ -20,7 +20,7 @@ export function BottomNav({ recitation = false }: { recitation?: boolean }) {
   const path = usePathname();
   const ITEMS: { href: string; label: string; icon: typeof IconMushaf; exact?: boolean }[] = [...BASE, recitation ? REKAMAN : FAMILY_ENABLED ? ANAK : MEMORIZATION_ENABLED ? HAFALAN : PESAN, AKUN];
   return (
-    <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav aria-label="Navigasi peserta" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {ITEMS.map((it) => {
           const on = it.exact ? path === it.href || path.startsWith("/belajar/kelas") || path.startsWith("/belajar/lesson") : path.startsWith(it.href);
