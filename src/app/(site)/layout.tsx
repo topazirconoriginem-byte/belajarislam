@@ -24,7 +24,7 @@ async function AuthButtons() {
 }
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  const contact = adminContact("Pertanyaan tentang ilmuone", "Assalamu'alaikum, saya ingin bertanya tentang belajar di ilmuone.");
+  const contact = adminContact("Assalamu'alaikum, saya ingin bertanya tentang belajar di ilmuone.");
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
@@ -58,7 +58,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <p className="max-w-sm font-display text-xl font-bold leading-snug">Belajar Al-Qur&apos;an dan Islam, lebih mudah dan terarah.</p>
             {/* FR-PUB-06: konsultasi ke admin, bukan ke pengajar */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <a href={contact.href} target="_blank" rel="noopener" className={buttonClass("cta")}>{contact.whatsapp && <IconWhatsApp />} Tanya admin via {contact.whatsapp ? "WhatsApp" : "email"}</a>
+              <a href={contact.href} target="_blank" rel="noopener" className={buttonClass("cta")}><IconWhatsApp /> Tanya admin via WhatsApp</a>
               <Link href="/kebijakan/kontak" className="inline-flex min-h-11 items-center font-semibold hover:underline">Kontak lain</Link>
             </div>
             <p><a href={`mailto:${env.supportEmail()}`} className="inline-flex min-h-11 items-center opacity-85 hover:underline">{env.supportEmail()}</a></p>

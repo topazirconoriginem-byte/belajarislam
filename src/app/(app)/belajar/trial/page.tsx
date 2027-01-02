@@ -44,8 +44,8 @@ export default async function TrialPage({ searchParams }: PageProps<"/belajar/tr
   const over = !!live?.sessions && new Date(live.sessions.end_at).getTime() < nowMs();
   const changeable = !!live && start - nowMs() >= freeHours * 3600_000;
   const moving = changeable && one("ubah") === "1";
-  const contact = adminContact("Pertanyaan tentang trial", "Assalamu'alaikum, saya ingin bertanya tentang trial kelas di ilmuone.");
-  const ask = <p className="text-sm text-muted">Ada pertanyaan? <a href={contact.href} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Tanya admin lewat {contact.whatsapp ? "WhatsApp" : "email"}</a></p>;
+  const contact = adminContact("Assalamu'alaikum, saya ingin bertanya tentang trial kelas di ilmuone.");
+  const ask = <p className="text-sm text-muted">Ada pertanyaan? <a href={contact.href} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Tanya admin lewat WhatsApp</a></p>;
 
   if (live && !moving) {
     const paid = live.status === "scheduled";
