@@ -1,12 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireViewer, hasRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Card, Field, inputClass, Notice, PageHeader } from "@/components/ui";
-import { fmtDate, idr, WEEKDAYS } from "@/lib/format";
+import { fmtDate, fmtDateTime, idr, WEEKDAYS } from "@/lib/format";
 import { FAMILY_ENABLED, PRIVATE_CREDITS_ENABLED, segmentOn } from "@/lib/features";
 import { checkout } from "../../actions";
 import { isManualPayment, settingBool, settingNumber } from "@/lib/settings";
+import { getTrialCredit } from "@/lib/trial";
 
 /** Checkout. Anak & remaja tidak membayar sendiri — orang tua/wali yang membayar (FR-PAY-05). */
 export default async function BeliPage({ params, searchParams }: PageProps<"/belajar/beli/[productId]">) {
@@ -26,6 +28,9 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
   // Kelas anak: hanya profil anak yang relevan; selain itu diri sendiri + anak/remaja
   const kids = (minors ?? []).filter((m) => cls?.segment !== "child" || (m.profiles as unknown as { account_type: string }).account_type === "child");
   const selfOk = hasRole(v, "learner") && cls?.segment !== "child";
+  // Potongan trial dihitung ulang di rpc_create_order; di sini hanya ditampilkan
+  const credit = selfOk && !kids.length && ["group_class", "private_credits"].includes(p.kind) ? await getTrialCredit(sb) : null;
+  const cut = credit && !credit.pending_order ? Math.min(credit.amount_idr, p.price_idr) : 0;
   const isMinor = v.profile.account_type === "minor";
 
   return (
@@ -39,7 +44,15 @@ export default async function BeliPage({ params, searchParams }: PageProps<"/bel
           {cls.starts_on && <p>Mulai {fmtDate(cls.starts_on)}{cls.ends_on && ` – selesai ${fmtDate(cls.ends_on)}`}</p>}
         </div>}
         {p.credits && <p className="text-sm text-muted">{p.credits} pertemuan privat{p.session_minutes ? ` × ${p.session_minutes} mnt` : ""} · {p.max_participants > 1 ? `hingga ${p.max_participants} peserta${FAMILY_ENABLED ? " (Anda + anak/keluarga)" : ""}` : "1 peserta"} {PRIVATE_CREDITS_ENABLED && ` · berlaku ${p.validity_days ?? 90} hari`}</p>}
-        <p className="mt-2 text-2xl font-bold">{idr(p.price_idr)}</p>
+        {cut > 0 ? (
+          <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm tabular-nums">
+            <dt className="text-muted">Harga kelas</dt><dd className="text-right">{idr(p.price_idr)}</dd>
+            <dt className="text-muted">Potongan trial</dt><dd className="text-right">−{idr(cut)}</dd>
+            <dt className="self-end font-bold">Total</dt><dd className="text-right text-2xl font-bold">{idr(p.price_idr - cut)}</dd>
+          </dl>
+        ) : <p className="mt-2 text-2xl font-bold">{idr(p.price_idr)}</p>}
+        {cut > 0 && <p className="mt-2 text-sm text-muted">Potongan berlaku sampai {fmtDateTime(credit!.expires_at, v.profile.timezone)}.</p>}
+        {credit?.pending_order && <p className="mt-2 text-sm text-muted">Potongan trialmu sedang dipakai di <Link href={`/belajar/transaksi/${credit.pending_order}`} className="font-semibold text-brand hover:underline">pesanan yang belum dibayar</Link>.</p>}
       </Card>
       {isMinor ? (
         <Notice tone="warn">Pembayaran untuk peserta remaja dilakukan oleh orang tua/wali dari Portal Wali. Minta wali membuka tautan program ini.</Notice>

@@ -3,7 +3,7 @@ import { nowMs } from "@/lib/format";
 /** Baris `rpc_admin_enrollment_summary`. */
 export type EnrollmentRow = {
   class_id: string; code: string; title: string; level_number: number; level_title: string; teacher_name: string;
-  segment: string; learning_group: string; schedule: { weekday: number; time: string; minutes?: number }[];
+  segment: string; learning_group: string | null; schedule: { weekday: number; time: string; minutes?: number }[];
   starts_on: string; ends_on: string | null; session_count: number; capacity: number; min_quota: number;
   active: number; held: number; waitlisted: number; seats_left: number; quota_deadline: string | null; status: string; quota_met: boolean;
 };

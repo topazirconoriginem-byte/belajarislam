@@ -26,9 +26,11 @@ export default async function DaftarKelas({ searchParams }: PageProps<"/program"
     sb.from("classes").select(SCHEDULE_SELECT).eq("format", "group").in("segment", SEGMENTS).in("status", ["open", "confirmed"]).order("starts_on"),
   ]);
   const all = programs ?? [];
+  // Filter kelompok hanya berguna bila ada jadwal khusus laki-laki/perempuan
+  const split = ((data ?? []) as unknown as ScheduleRow[]).some((c) => c.learning_group);
   const f = {
     program: pick("program", all.map((p) => p.slug)), tingkat: pick("tingkat", TIERS.map((t) => t.toLowerCase())),
-    waktu: pick("waktu", Object.keys(WAKTU)), kelompok: pick("kelompok", Object.keys(KELOMPOK)), peserta: FAMILY_ENABLED ? one("peserta") : "",
+    waktu: pick("waktu", Object.keys(WAKTU)), kelompok: split ? pick("kelompok", Object.keys(KELOMPOK)) : "", peserta: FAMILY_ENABLED ? one("peserta") : "",
   };
   const onlyOpen = one("dibuka") === "1";
   const classes = ((data ?? []) as unknown as ScheduleRow[]).filter((c) => matchSchedule(c, f.waktu, f.kelompok));
@@ -60,7 +62,7 @@ export default async function DaftarKelas({ searchParams }: PageProps<"/program"
               { key: "program", label: "Program", all: "Semua", options: all.map((p) => ({ value: p.slug, label: p.title })) },
               { key: "tingkat", label: "Tingkat", all: "Semua", options: TIERS.map((t) => ({ value: t.toLowerCase(), label: t })) },
               { key: "waktu", label: "Waktu belajar", all: "Semua", options: opts(WAKTU) },
-              { key: "kelompok", label: "Kelompok", all: "Semua", options: opts(KELOMPOK) },
+              ...(split ? [{ key: "kelompok", label: "Kelompok", all: "Semua", options: opts(KELOMPOK) }] : []),
             ]} />
           </div>
           {shown.length > 0 ? <div className="mt-12 space-y-20 sm:space-y-28">

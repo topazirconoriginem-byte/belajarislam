@@ -20,5 +20,10 @@ export const env = {
   emailFrom: () => process.env.EMAIL_FROM ?? "ilmuone <noreply@nahwa.id>",
   whatsappApiUrl: () => process.env.WHATSAPP_API_URL,
   whatsappApiToken: () => process.env.WHATSAPP_API_TOKEN,
-  adminWhatsapp: () => process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? "6281200000000",
+  /** null selama nomor asli belum ada; 6281200000000 adalah nomor contoh yang masih terpasang di env Vercel. */
+  adminWhatsapp: () => {
+    const n = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP;
+    return n && n !== "6281200000000" ? n : null;
+  },
+  supportEmail: () => process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "ilmuone01@gmail.com",
 };

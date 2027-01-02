@@ -60,7 +60,7 @@ export function SignUpForm({ flow }: { flow: "adult" | "guardian" }) {
             </label>
           ))}
         </div>
-        <p className="text-xs text-muted">Agar kamu mendapat pengajar dan teman kelas sesama jenis (kelompok ikhwan/akhwat). Tidak dipakai untuk hal lain.</p>
+        <p className="text-xs text-muted">Agar pengajar trial dan privatmu sesama jenis, dan untuk kelas yang khusus laki-laki atau perempuan. Tidak dipakai untuk hal lain.</p>
       </fieldset>
       <label className="flex gap-2 text-sm">
         <input type="checkbox" name="privacy" required className="mt-1" />

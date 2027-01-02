@@ -38,6 +38,7 @@ export default async function KelasDetail({ params, searchParams }: PageProps<"/
       <h1 className="text-3xl font-bold sm:text-4xl">{c.title}</h1>
       <p className="mt-2 font-semibold text-brand">{[lvl.programs?.title, levelLabel(lvl), FAMILY_ENABLED && segmentLabel(c.segment), groupLabel(c.learning_group)].filter(Boolean).join(", ")}</p>
       <p className="mt-2 text-lg text-ink-2">{lvl.focus}</p>
+      {!c.learning_group && c.segment === "adult" && <p className="mt-1 text-muted">Kelas campuran: laki-laki dan perempuan belajar dalam satu kelas.</p>}
       {lvl.typical_learner && <p className="mt-1 text-muted">Cocok untuk: {lvl.typical_learner.charAt(0).toLowerCase() + lvl.typical_learner.slice(1)}.</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <Card>

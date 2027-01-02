@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, buttonClass, Card, Empty, Field, inputClass, Notice, PageHeader, Stat, Table, td } from "@/components/ui";
-import { fmtDate, fmtDateTime, label, levelLabel, WEEKDAYS } from "@/lib/format";
+import { fmtDate, fmtDateTime, groupLabel, label, levelLabel, WEEKDAYS } from "@/lib/format";
 import { CLASS_STATUSES, enrollmentPeriod, type EnrollmentRow } from "@/lib/enrollment";
 import { friendlyError } from "@/lib/errors";
 
@@ -50,7 +50,7 @@ export default async function RekapPendaftaran({ searchParams }: PageProps<"/adm
               return (
                 <tr key={r.class_id}>
                   <td className={td}><Link href={`/admin/kelas/${r.class_id}?tab=peserta`} className="font-medium text-brand underline">{r.title}</Link>
-                    <div className="text-xs text-muted">{r.code} · L{r.level_number} · {r.teacher_name} · {r.segment === "minor" ? "Remaja" : "Dewasa"} {r.learning_group === "ikhwan" ? "laki-laki" : "perempuan"}</div></td>
+                    <div className="text-xs text-muted">{r.code} · L{r.level_number} · {r.teacher_name} · {r.segment === "minor" ? "Remaja" : "Dewasa"} {groupLabel(r.learning_group).toLowerCase()}</div></td>
                   <td className={`${td} whitespace-nowrap`}>{r.starts_on}{r.ends_on && <div className="text-xs text-muted">s.d. {r.ends_on} · {r.session_count} sesi</div>}</td>
                   <td className={`${td} text-xs`}>{(r.schedule ?? []).map((s) => `${WEEKDAYS[s.weekday]} ${s.time}`).join(", ")}</td>
                   <td className={td}>

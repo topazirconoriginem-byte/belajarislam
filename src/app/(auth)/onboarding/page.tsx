@@ -37,7 +37,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
         <Field label="Nama lengkap"><input name="full_name" defaultValue={v.profile.full_name} required className={inputClass} /></Field>
         <Field label="Tahun & bulan lahir" hint="Format YYYY-MM, mis. 1995-04"><input name="birth_ym" type="month" required className={inputClass} /></Field>
         <fieldset className="grid grid-cols-2 gap-2">
-          <legend className="mb-1.5 text-sm font-medium">Jenis kelamin (untuk pengajar & kelas sesama jenis)</legend>
+          <legend className="mb-1.5 text-sm font-medium">Jenis kelamin (agar pengajar privatmu sesama jenis)</legend>
           {(["ikhwan", "akhwat"] as const).map((g) => (
             <label key={g} className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-3"><input type="radio" name="learning_group" value={g} required /> {g === "ikhwan" ? "Laki-laki" : "Perempuan"}</label>
           ))}

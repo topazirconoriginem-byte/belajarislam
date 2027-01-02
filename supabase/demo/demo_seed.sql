@@ -1,10 +1,10 @@
 -- =============================================================================
 -- DEMO SEED silabus dewasa — idempoten, hanya menyentuh akun *@nahwa.test dan baris
--- ber-ID tetap (d0/dc). Jalankan sebagai postgres. Prasyarat: migrasi s.d. 0036, seed.sql,
+-- ber-ID tetap (d0/dc). Jalankan sebagai postgres. Prasyarat: migrasi s.d. 0038, seed.sql,
 -- dan akun dasar (peserta@, pesertaakhwat@, ustadz@, ustadzah@, musyrif@, musyrifah@, admin@
 -- nahwa.test). Untuk mengulang dari awal: demo_reset.sql lalu file ini.
 --
--- Isi: 21 akun murid (password = peserta@nahwa.test), libur nasional, dan 12 kelas kelompok:
+-- Isi: 21 akun murid (password = peserta@nahwa.test), libur nasional, profil pengajar dan rekening CONTOH, dan 12 kelas kelompok campuran:
 -- satu per level silabus (Tahsin 21–26, Agama Islam 21–26) dengan status beragam, plus satu
 -- order kelompok yang menunggu konfirmasi dan satu privat lunas yang menunggu jadwal, dan satu trial untuk tiap status.
 -- Tanggal relatif terhadap hari dijalankan.
@@ -55,6 +55,28 @@ insert into public.holidays (day, name) values
 on conflict (day) do nothing;
 
 -- ---------------------------------------------------------------------------
+-- Rekening & profil pengajar contoh; ganti dengan data asli sebelum go-live. Rekening hanya diisi bila kosong.
+-- Profil 4 akun demo selalu ditimpa dan sanadnya dikosongkan: klaim karangan tidak boleh tampil sebagai fakta.
+-- Teks rekening harus sama persis dengan yang dihapus demo_reset.sql.
+-- ---------------------------------------------------------------------------
+update public.policy_settings
+   set value = to_jsonb('DATA CONTOH, JANGAN TRANSFER. Bank Contoh 000-000-0000 a.n. ilmuone (contoh)'::text)
+ where key = 'payment.manual_instructions' and value = '""'::jsonb;
+
+update public.teacher_profiles t
+   set headline = 'Profil contoh: ' || d.headline,
+       bio = 'Profil contoh untuk uji coba, bukan pengajar sebenarnya. ' || d.bio,
+       method_sanad = null
+  from (values
+    ('ustadz@nahwa.test',    'pengajar Tahsin',     'Mendampingi peserta dewasa memperbaiki bacaan dari huruf tunggal sampai lancar.'),
+    ('ustadzah@nahwa.test',  'pengajar Tahsin dan Agama Islam', 'Mendampingi peserta dewasa belajar membaca Al-Qur''an dan dasar ibadah harian.'),
+    ('musyrif@nahwa.test',   'pengajar Agama Islam', 'Membahas akidah dan ibadah harian dengan contoh sehari-hari.'),
+    ('musyrifah@nahwa.test', 'pengajar Agama Islam', 'Membahas ibadah harian dan muamalah dengan contoh sehari-hari.')
+  ) as d(email, headline, bio)
+  join public.profiles p on p.email = d.email
+ where t.user_id = p.id;
+
+-- ---------------------------------------------------------------------------
 -- 12 kelas. ID: …a0NN = Tahsin level NN, …b0NN = Agama Islam level NN.
 -- days = jarak tanggal mulai dari hari ini; satu pertemuan 60 menit per pekan.
 -- ---------------------------------------------------------------------------
@@ -65,18 +87,18 @@ select ('dc000000-0000-4000-8000-00000000' || t.key)::uuid id, ('dc100000-0000-4
        t.grp, p.id teacher_id, t.capacity, t.status, current_date + t.days starts_on,
        jsonb_build_array(jsonb_build_object('weekday', extract(dow from current_date + t.days)::int, 'time', t.at, 'minutes', 60)) schedule
   from (values
-    ('a021', 'tahsin', 21, 'Pagi Akhwat',  'akhwat', 'ustadzah@nahwa.test',  10, 'open',       12, '08:00'),
-    ('a022', 'tahsin', 22, 'Malam Ikhwan', 'ikhwan', 'ustadz@nahwa.test',    10, 'open',        9, '19:30'),
-    ('a023', 'tahsin', 23, 'Subuh Ikhwan', 'ikhwan', 'ustadz@nahwa.test',     8, 'running',   -10, '05:30'),
-    ('a024', 'tahsin', 24, 'Sore Akhwat',  'akhwat', 'ustadzah@nahwa.test',   8, 'confirmed',   4, '16:00'),
-    ('a025', 'tahsin', 25, 'Siang Akhwat', 'akhwat', 'ustadzah@nahwa.test',   8, 'running',   -34, '13:00'),
-    ('a026', 'tahsin', 26, 'Malam Ikhwan', 'ikhwan', 'ustadz@nahwa.test',     8, 'draft',      28, '20:45'),
-    ('b021', 'pai',    21, 'Malam Akhwat', 'akhwat', 'ustadzah@nahwa.test',   8, 'running',   -56, '19:30'),
-    ('b022', 'pai',    22, 'Malam Akhwat', 'akhwat', 'musyrifah@nahwa.test', 10, 'open',       10, '19:30'),
-    ('b023', 'pai',    23, 'Malam Ikhwan', 'ikhwan', 'musyrif@nahwa.test',    6, 'confirmed',   6, '19:30'),
-    ('b024', 'pai',    24, 'Pagi Ikhwan',  'ikhwan', 'musyrif@nahwa.test',    8, 'running',   -16, '08:00'),
-    ('b025', 'pai',    25, 'Pagi Akhwat',  'akhwat', 'ustadzah@nahwa.test',   8, 'running',   -38, '09:30'),
-    ('b026', 'pai',    26, 'Sore Ikhwan',  'ikhwan', 'musyrif@nahwa.test',    8, 'draft',      25, '16:00')
+    ('a021', 'tahsin', 21, 'Pagi',  null, 'ustadzah@nahwa.test',  10, 'open',       12, '08:00'),
+    ('a022', 'tahsin', 22, 'Malam', null, 'ustadz@nahwa.test',    10, 'open',        9, '19:30'),
+    ('a023', 'tahsin', 23, 'Subuh', null, 'ustadz@nahwa.test',     8, 'running',   -10, '05:30'),
+    ('a024', 'tahsin', 24, 'Sore',  null, 'ustadzah@nahwa.test',   8, 'confirmed',   4, '16:00'),
+    ('a025', 'tahsin', 25, 'Siang', null, 'ustadzah@nahwa.test',   8, 'running',   -34, '13:00'),
+    ('a026', 'tahsin', 26, 'Malam', null, 'ustadz@nahwa.test',     8, 'draft',      28, '20:45'),
+    ('b021', 'pai',    21, 'Malam', null, 'ustadzah@nahwa.test',   8, 'running',   -56, '19:30'),
+    ('b022', 'pai',    22, 'Malam', null, 'musyrifah@nahwa.test', 10, 'open',       10, '19:30'),
+    ('b023', 'pai',    23, 'Malam', null, 'musyrif@nahwa.test',    6, 'confirmed',   6, '19:30'),
+    ('b024', 'pai',    24, 'Pagi',  null, 'musyrif@nahwa.test',    8, 'running',   -16, '08:00'),
+    ('b025', 'pai',    25, 'Pagi',  null, 'ustadzah@nahwa.test',   8, 'running',   -38, '09:30'),
+    ('b026', 'pai',    26, 'Sore',  null, 'musyrif@nahwa.test',    8, 'draft',      25, '16:00')
   ) as t(key, prog, num, label, grp, teacher_email, capacity, status, days, at)
   join public.programs pr on pr.slug = t.prog
   join public.levels l on l.program_id = pr.id and l.number = t.num

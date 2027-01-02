@@ -19,7 +19,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   const sp = await searchParams;
   const p = parseTableParams(sp, {
     sortable: ["code", "title", "starts_on", "created_at"], defaultSort: "created_at",
-    filters: { status: STATUSES, format: ["group", "private"], segment: [...SEGMENTS], group: ["ikhwan", "akhwat"] },
+    filters: { status: STATUSES, format: ["group", "private"], segment: [...SEGMENTS], group: ["ikhwan", "akhwat", "campuran"] },
   });
   const sb = await createClient();
   let cq = sb.from("classes")
@@ -30,7 +30,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
   if (p.filters.status) cq = cq.eq("status", p.filters.status);
   if (p.filters.format) cq = cq.eq("format", p.filters.format);
   if (p.filters.segment) cq = cq.eq("segment", p.filters.segment);
-  if (p.filters.group) cq = cq.eq("learning_group", p.filters.group);
+  if (p.filters.group) cq = p.filters.group === "campuran" ? cq.is("learning_group", null) : cq.eq("learning_group", p.filters.group);
   const [{ data: classes, count }, { data: levels }, { data: teachers }, minutes, perSession, { data: paidPrivate }, { data: opened }] = await Promise.all([
     cq,
     sb.from("levels").select("id, number, title, track, segment, session_count, programs(title, sort_order)").eq("status", "published").order("number"),
@@ -57,7 +57,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
     </optgroup>
   ));
   const segmentOptions = <><option value="adult">Dewasa</option>{FAMILY_ENABLED && <><option value="child">Anak 3–6</option><option value="minor">Remaja 13–17</option></>}</>;
-  const groupOptions = <><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option><option value="">Campuran ({FAMILY_ENABLED ? "anak/privat" : "privat"})</option></>;
+  const groupOptions = <><option value="">Campuran (laki-laki & perempuan)</option><option value="ikhwan">Laki-laki (ikhwan)</option><option value="akhwat">Perempuan (akhwat)</option></>;
   return (
     <div className="space-y-5">
       <PageHeader title="Kelas" subtitle={`${count ?? 0} kelas cocok`} action={<div className="flex flex-wrap gap-2"><Link href="/admin/kelas/pendaftaran" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold">Rekap pendaftaran</Link><a href="#buat" className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-ink">+ Buat kelas</a></div>} />
@@ -65,7 +65,7 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
         { key: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: label(s) })) },
         { key: "format", label: "Format", options: [{ value: "group", label: "Kelompok" }, { value: "private", label: "Privat" }] },
         ...(FAMILY_ENABLED ? [{ key: "segment", label: "Segmen", options: [{ value: "adult", label: "Dewasa" }, { value: "minor", label: "Remaja" }, { value: "child", label: "Anak" }] }] : []),
-        { key: "group", label: "Kelompok", options: [{ value: "ikhwan", label: "Laki-laki" }, { value: "akhwat", label: "Perempuan" }] },
+        { key: "group", label: "Kelompok", options: [{ value: "ikhwan", label: "Laki-laki" }, { value: "akhwat", label: "Perempuan" }, { value: "campuran", label: "Campuran" }] },
       ]} />
       <DataTable sp={sp} params={p} total={count ?? 0} columns={[
         { key: "code", label: "Kode", sortable: true }, { key: "title", label: "Kelas", sortable: true }, { key: "format", label: "Format · isi" },
@@ -90,12 +90,12 @@ export default async function AdminKelas({ searchParams }: PageProps<"/admin/kel
       <details id="buat" className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold">Buat kelas kelompok baru</summary>
         <ActionForm action={createClass} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin Pemula 1, Malam Ikhwan" /></Field>
+          <Field label="Judul"><input name="title" required className={inputClass} placeholder="Tahsin Pemula 1, Senin Malam" /></Field>
           <Field label="Kurikulum" hint="Materi sesi disalin dari kurikulum ini"><select name="level_id" required className={inputClass}>{levelOptions}</select></Field>
-          <Field label="Pengajar" hint="Aturan sesama jenis & safeguarding ditegakkan otomatis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
+          <Field label="Pengajar" hint="Kelas khusus laki-laki atau perempuan butuh pengajar sesama jenis"><select name="teacher_id" required className={inputClass}>{teachers?.map((t) => <option key={t.user_id} value={t.user_id}>{t.display_name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Segmen"><select name="segment" className={inputClass}>{segmentOptions}</select></Field>
-            <Field label="Kelompok" hint={FAMILY_ENABLED ? "Campuran hanya untuk kelas anak" : undefined}><select name="learning_group" className={inputClass}>{groupOptions}</select></Field>
+            <Field label="Kelompok" hint={FAMILY_ENABLED ? "Kelas remaja tidak boleh campuran" : undefined}><select name="learning_group" className={inputClass}>{groupOptions}</select></Field>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <Field label="Kapasitas"><input name="capacity" type="number" min={1} max={10} defaultValue={8} className={inputClass} /></Field>

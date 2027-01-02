@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Trial kelas 1-on-1 (0036): langkah pertama peserta baru. Aturan & status ditegakkan di database. */
-export type TrialOffer = { price_idr: number; minutes: number };
+export type TrialOffer = { price_idr: number; minutes: number; credit_days: number };
+/** Potongan trial yang masih berlaku (0038); `pending_order` = sedang dipakai pesanan yang belum dibayar. */
+export type TrialCredit = { amount_idr: number; expires_at: string; pending_order: string | null };
 export type TrialStatus = "pending_payment" | "scheduled" | "completed" | "no_show" | "cancelled" | "expired";
 
 export const TRIAL_STATUSES = ["pending_payment", "scheduled", "completed", "no_show", "cancelled", "expired"] as const;
@@ -33,5 +35,12 @@ export const startLabel = (v: unknown) => Object.values(TRIAL_START).flatMap((p)
 export async function getTrialOffer(sb: SupabaseClient): Promise<TrialOffer | null> {
   const { data } = await sb.rpc("rpc_trial_offer");
   const o = (data as TrialOffer[] | null)?.[0];
-  return o ? { price_idr: Number(o.price_idr), minutes: o.minutes } : null;
+  return o ? { price_idr: Number(o.price_idr), minutes: o.minutes, credit_days: o.credit_days ?? 0 } : null;
+}
+
+/** Potongan trial milik pengguna yang login; `null` bila tidak ada. */
+export async function getTrialCredit(sb: SupabaseClient): Promise<TrialCredit | null> {
+  const { data } = await sb.rpc("rpc_trial_credit");
+  const c = (data as TrialCredit[] | null)?.[0];
+  return c ? { ...c, amount_idr: Number(c.amount_idr) } : null;
 }
