@@ -45,7 +45,7 @@ export const label = (s: string | null | undefined) => (s ? STATUS_LABEL[s] ?? s
 /** Segmen usia peserta (enum `segment`). */
 export const SEGMENT_LABEL: Record<string, string> = { child: "Anak 3–6 th", minor: "Remaja 13–17", adult: "Dewasa" };
 export const segmentLabel = (s: string | null | undefined) => (s ? SEGMENT_LABEL[s] ?? s : FAMILY_ENABLED ? "Semua usia" : SEGMENT_LABEL.adult);
-/** Kelompok belajar kelas; null = campuran (kelas anak/privat). */
+/** Kelompok belajar kelas; null = campuran (laki-laki & perempuan sekelas). */
 export const groupLabel = (g: string | null | undefined) => (g === "ikhwan" ? "Laki-laki" : g === "akhwat" ? "Perempuan" : "Campuran");
 export const AUDIENCE_LABEL: Record<string, string> = { individual: "Privat 1-1", family: FAMILY_ENABLED ? "Keluarga / grup kecil" : "Grup kecil", corporate: "Instansi / perusahaan" };
 

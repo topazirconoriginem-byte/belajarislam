@@ -6,11 +6,11 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import { groupSlots, SlotPicker } from "@/components/slot-picker";
 import { Stepper } from "@/components/tabs";
 import { Badge, buttonClass, Card, cx, Empty, Field, inputClass, Notice, PageHeader, Radio } from "@/components/ui";
-import { env } from "@/lib/env";
+import { adminContact } from "@/lib/contact";
 import { levelHref, levelName } from "@/lib/curriculum";
 import { fmtDateTime, idr, nowMs } from "@/lib/format";
 import { settingNumber } from "@/lib/settings";
-import { getTrialOffer, TRIAL_LABEL, TRIAL_START, TRIAL_TONE, type TrialStatus } from "@/lib/trial";
+import { getTrialCredit, getTrialOffer, TRIAL_LABEL, TRIAL_START, TRIAL_TONE, type TrialStatus } from "@/lib/trial";
 import { bookTrial, cancelTrial, rescheduleTrial } from "./actions";
 
 export const metadata: Metadata = { title: "Trial kelas" };
@@ -44,8 +44,8 @@ export default async function TrialPage({ searchParams }: PageProps<"/belajar/tr
   const over = !!live?.sessions && new Date(live.sessions.end_at).getTime() < nowMs();
   const changeable = !!live && start - nowMs() >= freeHours * 3600_000;
   const moving = changeable && one("ubah") === "1";
-  const wa = `https://wa.me/${env.adminWhatsapp()}?text=${encodeURIComponent("Assalamu'alaikum, saya ingin bertanya tentang trial kelas di ilmuone.")}`;
-  const ask = <p className="text-sm text-muted">Ada pertanyaan? <a href={wa} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Tanya admin lewat WhatsApp</a></p>;
+  const contact = adminContact("Pertanyaan tentang trial", "Assalamu'alaikum, saya ingin bertanya tentang trial kelas di ilmuone.");
+  const ask = <p className="text-sm text-muted">Ada pertanyaan? <a href={contact.href} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Tanya admin lewat {contact.whatsapp ? "WhatsApp" : "email"}</a></p>;
 
   if (live && !moving) {
     const paid = live.status === "scheduled";
@@ -90,9 +90,11 @@ export default async function TrialPage({ searchParams }: PageProps<"/belajar/tr
     const lv = trial.levels;
     const classHref = lv?.programs ? levelHref(lv.programs.slug, lv.title) : "/program";
     const isPrivate = trial.recommended_format === "private";
+    const credit = await getTrialCredit(sb);
     return (
       <div className="mx-auto max-w-2xl space-y-4">
         <PageHeader title={lv ? "Saran kelas untukmu" : "Trial kelas"} />
+        {credit && !credit.pending_order && <Notice tone="ok">Biaya trial {idr(credit.amount_idr)} otomatis dipotong dari kelas pertamamu bila kamu mendaftar sebelum {fmtDateTime(credit.expires_at, tz)}.</Notice>}
         {lv ? (
           <Card className="space-y-4">
             <div>
@@ -177,7 +179,7 @@ export default async function TrialPage({ searchParams }: PageProps<"/belajar/tr
             <p className="text-sm text-muted">Waktu ditampilkan menurut zona waktumu. Pengajarnya sesama jenis.</p>
           </div>
         ) : (
-          <Empty title={slotError ? "Jadwal belum bisa dimuat." : "Belum ada jadwal trial yang kosong."} action={<a href={wa} target="_blank" rel="noopener" className={buttonClass("secondary")}>Tanya admin</a>}>
+          <Empty title={slotError ? "Jadwal belum bisa dimuat." : "Belum ada jadwal trial yang kosong."} action={<a href={contact.href} target="_blank" rel="noopener" className={buttonClass("secondary")}>Tanya admin</a>}>
             {slotError ? "Coba muat ulang halaman ini beberapa saat lagi." : "Coba lagi besok, atau minta admin mencarikan waktu."}
           </Empty>
         ))}
@@ -200,7 +202,7 @@ export default async function TrialPage({ searchParams }: PageProps<"/belajar/tr
             ) : <p className="text-sm">Pengajar: <b>{teachers[0]?.teacher_name}</b><input type="hidden" name="teacher_id" value={teachers[0]?.teacher_id ?? ""} /></p>}
             {!moving && <Field label="Ada yang ingin kamu sampaikan ke pengajar? (opsional)"><textarea name="catatan" rows={2} maxLength={500} className={`${inputClass} py-2`} /></Field>}
             <SubmitButton variant="cta" className="w-full sm:w-auto">{moving ? "Pindahkan ke jadwal ini" : offer!.price_idr ? `Pesan & bayar ${idr(offer!.price_idr)}` : "Pesan trial"}</SubmitButton>
-            {!moving && <p className="text-sm text-muted">Trial tidak dipotong dari harga kelas. Ganti jadwal atau batal paling lambat {freeHours} jam sebelumnya.</p>}
+            {!moving && <p className="text-sm text-muted">{offer!.credit_days > 0 && `Biaya trial dipotong dari kelas pertamamu bila kamu mendaftar paling lambat ${offer!.credit_days} hari setelah trial. `}Ganti jadwal atau batal paling lambat {freeHours} jam sebelumnya.</p>}
           </ActionForm>
         )}
       </Card>

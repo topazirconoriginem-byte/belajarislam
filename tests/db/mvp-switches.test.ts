@@ -24,8 +24,8 @@ beforeAll(async () => {
 });
 
 describe("Saklar MVP", () => {
-  it("paket privat aktif hanya 12 kelas silabus, Rp75.000 per pertemuan", async () => {
-    const r = await db.query<{ ok: boolean; n: number }>(`select bool_and(p.price_idr = l.session_count * 75000 and p.credits = l.session_count and p.max_participants = 1) ok, count(*)::int n
+  it("paket privat aktif hanya 12 kelas silabus, Rp100.000 per pertemuan", async () => {
+    const r = await db.query<{ ok: boolean; n: number }>(`select bool_and(p.price_idr = l.session_count * 100000 and p.credits = l.session_count and p.max_participants = 1) ok, count(*)::int n
       from products p left join levels l on l.id = p.level_id where p.kind = 'private_credits' and p.active`);
     expect(r.rows[0]).toEqual({ ok: true, n: 12 });
   });
@@ -40,7 +40,7 @@ describe("Saklar MVP", () => {
 
   it("privat: pesan → konfirmasi manual → admin menjadwalkan, tanpa kredit", async () => {
     const o = await order(ids.adult, ids.private);
-    expect(await one(`select status::text, total_idr::int total, expires_at > now() + interval '23 hours' long_hold from orders where id = $1`, [o])).toEqual({ status: "pending", total: 300000, long_hold: true });
+    expect(await one(`select status::text, total_idr::int total, expires_at > now() + interval '23 hours' long_hold from orders where id = $1`, [o])).toEqual({ status: "pending", total: 400000, long_hold: true });
     await fails(open(ids.admin, o), "NHW_BAD_STATE");
     await fails(call(ids.adult, `select rpc_confirm_manual_payment($1)`, [o]), "NHW_FORBIDDEN");
     await call(ids.admin, `select rpc_confirm_manual_payment($1, 'BSI 10.15')`, [o]);

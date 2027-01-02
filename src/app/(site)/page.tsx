@@ -14,11 +14,12 @@ import { ProgramRow } from "@/components/program-detail";
 import { FAMILY_ENABLED } from "@/lib/features";
 import { getCurriculum } from "@/lib/curriculum";
 
-const FAQS: { q: string; a: string; family?: boolean; trial?: boolean }[] = [
+/** `credit` = kalimat tambahan selama potongan trial berlaku. */
+const FAQS: { q: string; a: string; family?: boolean; trial?: boolean; credit?: (days: number) => string }[] = [
   { trial: true, q: "Apa yang terjadi saat trial?", a: "Kamu bertemu pengajar lewat Zoom, berdua saja. Kamu mencoba membaca atau belajar sedikit materi, lalu pengajar menyarankan kelas yang cocok beserta catatan apa yang perlu dilatih dulu." },
-  { trial: true, q: "Apakah harus ikut trial dulu?", a: "Tidak wajib. Kalau sudah tahu kelas yang cocok, kamu bisa langsung memilih jadwal di Daftar Kelas. Biaya trial terpisah dan tidak dipotong dari harga kelas." },
+  { trial: true, q: "Apakah harus ikut trial dulu?", a: "Tidak wajib. Kalau sudah tahu kelas yang cocok, kamu bisa langsung memilih jadwal di Daftar Kelas.", credit: (d) => `Biaya trial dipotong dari harga kelas pertamamu bila kamu mendaftar paling lambat ${d} hari setelah trial.` },
   { q: "Saya belum kenal huruf hijaiyah sama sekali. Bisa?", a: "Bisa. Tahsin Pemula 1 dimulai dari huruf pertama. Kalau belum nyaman membaca di depan orang lain, kelas yang sama bisa diambil privat 1-on-1." },
-  { q: "Apakah pengajarnya sesama jenis?", a: `Ya, untuk sesi berdua dengan pengajar${FAMILY_ENABLED ? ", juga semua kelas remaja" : ""}. Kelas kelompok dipisah untuk laki-laki dan perempuan.` },
+  { q: "Apakah pengajarnya sesama jenis?", a: `Ya, untuk sesi berdua dengan pengajar${FAMILY_ENABLED ? ", juga semua kelas remaja" : ""}. Kelas kelompok saat ini campuran: laki-laki dan perempuan belajar dalam satu kelas lewat Zoom. Kalau kamu lebih nyaman belajar sendiri, pilih privat.` },
   { q: "Bagaimana cara lulus dan naik kelas?", a: "Di akhir kelas ada uji capaian langsung bersama pengajar, umumnya minimal 8 benar dari 10. Bila kehadiran dan semua capaian terpenuhi, kamu mendapat sertifikat penyelesaian dan bisa lanjut ke kelas berikutnya." },
   { q: "Bagaimana cara membayarnya?", a: "Pesan di ilmuone, transfer sesuai tagihan, lalu kirim buktinya ke admin. Jadwalmu pasti setelah pembayaran dikonfirmasi." },
   { family: true, q: "Bagaimana untuk remaja 13–17 tahun?", a: "Akun remaja dibuat bersama orang tua atau wali. Wali memberi persetujuan, membayar, dan menerima ringkasan kehadiran serta progres." },
@@ -26,7 +27,7 @@ const FAQS: { q: string; a: string; family?: boolean; trial?: boolean }[] = [
 ];
 
 /** Fakta kelas yang paling sering menentukan pilihan; teks polos, tanpa ikon hiasan. */
-const FACTS = ["Online lewat Zoom", "Kelompok kecil 4–10 orang", "Pengajar sesama jenis", "Sertifikat penyelesaian kelas"];
+const FACTS = ["Online lewat Zoom", "Kelompok kecil 4–10 orang", "Privat dengan pengajar sesama jenis", "Sertifikat penyelesaian kelas"];
 
 /** `trial` = hanya tampil bila trial bisa dipesan; `plain` = teks pengganti saat trial ditutup. */
 const STEPS: { title: string; body: string; plain?: string; trial?: boolean }[] = [
@@ -76,8 +77,8 @@ async function Ways() {
   const group = min(levels.map((l) => l.group_price));
   const priv = min(levels.flatMap((l) => (l.private ? [l.private.price] : [])));
   const ways: { title: string; fit: string; rows: [string, string][]; price: string | null; unit: string; href: string; cta: string }[] = [
-    ...(offer ? [{ title: "Trial", fit: "Belum yakin mulai dari mana.", rows: [["Peserta", "Berdua dengan pengajar"], ["Jadwal", "Kamu yang memilih jamnya"], ["Hasil", "Saran kelas dan catatan latihan"]] as [string, string][], price: idr(offer.price_idr), unit: `sekali, ${offer.minutes} menit`, href: "/belajar/trial", cta: "Pilih jadwal trial" }] : []),
-    { title: "Kelas kelompok", fit: "Ingin belajar rutin bersama teman sekelas.", rows: [["Peserta", "4–10 orang, laki-laki dan perempuan dipisah"], ["Jadwal", "Tetap tiap pekan, 60 menit"], ["Hasil", "Uji capaian dan sertifikat penyelesaian"]], price: group ? idr(group) : null, unit: "mulai, per kelas", href: "/program", cta: "Lihat jadwal kelompok" },
+    ...(offer ? [{ title: "Trial", fit: "Belum yakin mulai dari mana.", rows: [["Peserta", "Berdua dengan pengajar"], ["Jadwal", "Kamu yang memilih jamnya"], ["Hasil", "Saran kelas dan catatan latihan"], ...(offer.credit_days > 0 ? [["Biaya", `Dipotong dari kelas pertama bila daftar dalam ${offer.credit_days} hari`]] : [])] as [string, string][], price: idr(offer.price_idr), unit: `sekali, ${offer.minutes} menit`, href: "/belajar/trial", cta: "Pilih jadwal trial" }] : []),
+    { title: "Kelas kelompok", fit: "Ingin belajar rutin bersama teman sekelas.", rows: [["Peserta", "4–10 orang, laki-laki dan perempuan"], ["Jadwal", "Tetap tiap pekan, 60 menit"], ["Hasil", "Uji capaian dan sertifikat penyelesaian"]], price: group ? idr(group) : null, unit: "mulai, per kelas", href: "/program", cta: "Lihat jadwal kelompok" },
     { title: "Privat 1-on-1", fit: "Ingin seluruh waktu untuk bacaan dan pertanyaanmu.", rows: [["Peserta", "Berdua dengan pengajar"], ["Jadwal", "Disepakati bersama admin"], ["Hasil", "Materi dan syarat lulus sama dengan kelompok"]], price: priv ? idr(priv) : null, unit: "mulai, per kelas", href: "/program", cta: "Pilih kelas privat" },
     ...(FAMILY_ENABLED ? [{ title: "Anak & keluarga", fit: "Untuk anak usia 3–6 tahun.", rows: [["Peserta", "Anak, didampingi orang tua"], ["Jadwal", "Paket keluarga"]] as [string, string][], price: null, unit: "", href: "/program", cta: "Lihat kelas anak" }] : []),
   ];
@@ -126,7 +127,7 @@ async function Faqs() {
         {f.q}
         <span className="grid h-8 w-8 shrink-0 place-items-center text-2xl font-normal text-brand transition-transform duration-200 group-open:rotate-45" aria-hidden>+</span>
       </summary>
-      <p className="mt-2 max-w-[65ch] text-muted">{f.a}</p>
+      <p className="mt-2 max-w-[65ch] text-muted">{f.a}{offer && offer.credit_days > 0 && f.credit && ` ${f.credit(offer.credit_days)}`}</p>
     </details>
   ));
 }

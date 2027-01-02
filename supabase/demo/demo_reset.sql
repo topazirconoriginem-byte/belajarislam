@@ -83,6 +83,11 @@ delete from public.memorization_log where user_id in (select id from _usr);
 delete from public.memorization_progress where user_id in (select id from _usr);
 delete from public.notifications where user_id in (select id from _usr) and sent_at is null;
 
+-- Rekening contoh dari demo_seed.sql; rekening asli tidak tersentuh
+update public.policy_settings set value = '""'::jsonb
+ where key = 'payment.manual_instructions'
+   and value = to_jsonb('DATA CONTOH, JANGAN TRANSFER. Bank Contoh 000-000-0000 a.n. ilmuone (contoh)'::text);
+
 -- 3. Level di luar silabus dewasa (Tahsin & Agama Islam 21–26) tidak lagi terbit
 update public.levels l set status = 'archived'
   from public.programs pr

@@ -22,7 +22,7 @@ export const GLOSSARY = {
   tartil: { term: "Tartil", ar: "تَرْتِيل", meaning: "Membaca dengan tenang, jelas, dan sesuai tajwid." },
   hijaiyah: { term: "Huruf hijaiyah", meaning: "Huruf-huruf Arab, dari alif sampai ya." },
   harakat: { term: "Harakat", meaning: "Tanda baca vokal pada huruf Arab: fathah (a), kasrah (i), dhammah (u)." },
-  ikhwan: { term: "Ikhwan / Akhwat", ar: "إِخْوَان / أَخَوَات", meaning: "Kelompok belajar laki-laki (ikhwan) atau perempuan (akhwat). Dipakai agar pengajar sesama jenis." },
+  ikhwan: { term: "Ikhwan / Akhwat", ar: "إِخْوَان / أَخَوَات", meaning: "Kelompok belajar laki-laki (ikhwan) atau perempuan (akhwat). Dipakai agar pengajar privat sesama jenis." },
   wali: { term: "Wali", meaning: "Orang tua atau wali sah dari peserta remaja (13–17 tahun) atau anak (3–6 tahun)." },
   akidah: { term: "Akidah", ar: "عَقِيدَة", meaning: "Keyakinan dasar seorang muslim: tentang Allah, para nabi, malaikat, dan hari akhir." },
   fiqh: { term: "Fiqh", ar: "فِقْه", meaning: "Ilmu tentang tata cara ibadah dan aturan Islam dalam kehidupan sehari-hari." },

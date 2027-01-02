@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { env } from "@/lib/env";
 import { FAMILY_ENABLED } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,7 +13,7 @@ const MAP: Record<string, { kind: string; title: string; fallback: string }> = {
   syarat: { kind: "terms", title: "Syarat & Ketentuan", fallback: `ilmuone adalah platform belajar Al-Qur'an & Islam online. ${FAMILY_ENABLED ? "Akun mandiri untuk usia 13 tahun ke atas; peserta 13–17 tahun wajib dengan persetujuan wali; anak di bawah 13 tahun didaftarkan dan didampingi orang tua." : "Layanan saat ini untuk peserta usia 18 tahun ke atas."} Kontak dengan pengajar hanya melalui platform.` },
   refund: { kind: "terms", title: "Kebijakan Pembatalan & Refund", fallback: "Privat: jadwal dapat diganti bila kamu memberi tahu admin paling lambat 12 jam sebelum sesi. Bila pengajar berhalangan, sesi dijadwalkan ulang. Kelas kelompok yang tidak memenuhi kuota: penggabungan, jadwal ulang, atau refund penuh." },
   safeguarding: { kind: "terms", title: FAMILY_ENABLED ? "Kode Etik & Safeguarding" : "Kode Etik", fallback: `Pengajar dilarang meminta/menyimpan nomor pribadi, akun media sosial, atau foto peserta${FAMILY_ENABLED ? " remaja" : ""}. Semua komunikasi melalui platform dan dapat diaudit. Laporkan kekhawatiran lewat menu Akun, ditangani tim perlindungan ilmuone dalam 48 jam.` },
-  kontak: { kind: "terms", title: "Kontak", fallback: "Layanan pelanggan: gunakan tombol Konsultasi via WhatsApp atau email ke admin. Laporan kekhawatiran: menu Akun." },
+  kontak: { kind: "terms", title: "Kontak", fallback: `Email: ${env.supportEmail()}${env.adminWhatsapp() ? `\nWhatsApp: +${env.adminWhatsapp()}` : ""}\n\nLaporan kekhawatiran: lewat menu Akun.` },
 };
 
 export default async function KebijakanPage({ params }: PageProps<"/kebijakan/[slug]">) {

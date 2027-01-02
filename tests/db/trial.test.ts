@@ -48,7 +48,7 @@ describe("Silabus publik", () => {
     expect(levels.reduce((n, l) => n + l.sessions.length, 0)).toBe(62);
     expect(levels.every((l) => l.sessions.length === l.session_count && l.outcomes.length > 0)).toBe(true);
     expect(levels[0]).toMatchObject({ group_price: 200000, private: { minutes: 60 } });
-    expect(await all(null, `select price_idr::int price, minutes from rpc_trial_offer()`)).toEqual([{ price: 35000, minutes: 30 }]);
+    expect(await all(null, `select price_idr::int price, minutes, credit_days from rpc_trial_offer()`)).toEqual([{ price: 50000, minutes: 30, credit_days: 7 }]);
     expect(JSON.stringify(s)).not.toContain("RAHASIA");
     await fails(all(null, `select * from level_session_plans`), "permission denied");
   });
@@ -69,7 +69,7 @@ describe("Trial kelas", () => {
     const id = await book(ids.a, start);
     const t = await trial(id);
     expect(t.status).toBe("pending_payment");
-    expect(await one(`select total_idr::int total, status::text from orders where id = $1`, [t.order_id])).toEqual({ total: 35000, status: "pending" });
+    expect(await one(`select total_idr::int total, status::text from orders where id = $1`, [t.order_id])).toEqual({ total: 50000, status: "pending" });
     expect((await slots(ids.b)).some((x) => +x.slot_start === +start)).toBe(false);
     await fails(book(ids.b, start), "NHW_SLOT_UNAVAILABLE");
     await fails(book(ids.a, (await slots(ids.a))[3].slot_start), "NHW_ALREADY");

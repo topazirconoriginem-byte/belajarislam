@@ -41,7 +41,12 @@ describe("demo seed", () => {
     const seed = readFileSync("supabase/demo/demo_seed.sql", "utf8");
     const reset = readFileSync("supabase/demo/demo_reset.sql", "utf8");
     const one = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows[0];
+    const rekening = async () => (await one(`select value #>> '{}' v from policy_settings where key = 'payment.manual_instructions'`)).v;
     const check = async () => {
+      expect(await rekening()).toContain("JANGAN TRANSFER");
+      expect(await one(`select (select count(*)::int from classes where id::text like 'dc000000-%' and learning_group is null) campuran,
+          (select count(*)::int from teacher_profiles where headline like 'Profil contoh:%' and bio like 'Profil contoh%') profil`))
+        .toEqual({ campuran: 12, profil: 4 });
       const r = await db.query<{ k: string; status: string; sesi: number; peserta: number; materi: number; rp: number }>(
         `select right(k.id::text, 4) k, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
                 (select count(*)::int from class_members m where m.class_id = k.id and m.status in ('active', 'completed')) peserta,
@@ -67,6 +72,7 @@ describe("demo seed", () => {
     expect((await one(`select count(*)::int n from profiles where email like '%@nahwa.test'`)).n).toBe(base.length + 21);
 
     await db.exec(reset);
+    expect(await rekening()).toBe("");
     expect(await one(`select (select count(*)::int from classes) kelas, (select count(*)::int from orders) pesanan,
         (select count(*)::int from demo_backup.classes) cadangan, (select count(*)::int from levels where status = 'published') terbit`))
       .toEqual({ kelas: 0, pesanan: 0, cadangan: 18, terbit: 12 });

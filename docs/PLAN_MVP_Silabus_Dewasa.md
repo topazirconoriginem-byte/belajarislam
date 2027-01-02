@@ -32,7 +32,7 @@ Platform hanya menampilkan apa yang benar-benar diajarkan: dua program, masing-m
 | Kelas kelompok, jadwal, link Zoom, presensi, catatan sesi | **Tetap** | Inti silabus |
 | Uji capaian, persetujuan musyrif, sertifikat | **Tetap, diperkuat** | Satu-satunya jalur kelulusan |
 | Tes penempatan rekaman | **Disembunyikan** (17 Des 2026) | Diganti trial 1-on-1; saklar `feature.placement_test` |
-| Trial kelas | **Baru** | 30 menit, Rp35.000, dipesan dan dibayar di platform; hasilnya saran kelas tanpa skor rubrik |
+| Trial kelas | **Baru** | 30 menit, Rp50.000 (28 Des 2026), dipesan dan dibayar di platform; dipotong dari kelas pertama bila daftar paling lambat 7 hari setelah trial; hasilnya saran kelas tanpa skor rubrik |
 | Pendaftaran, pembayaran, daftar tunggu, honor | **Tetap** | — |
 | Pelacak hafalan (menu, kartu, tab pengajar, tinjauan teks doa) | **Sembunyikan** | Saklar baru `feature.memorization = false` |
 | Setoran rekaman & ujian rekaman | **Sembunyikan** | `feature.recitation` sudah `false`; sisa tautan, teks, dan form ujian ikut disembunyikan |
@@ -125,7 +125,8 @@ Semua sesi 60 menit. Jumlah pertemuan mengikuti level. Harga mengikuti §6. Dita
 | Hal | Keputusan |
 |---|---|
 | Privat | Tetap ada, 1-1, per kelas silabus |
-| Harga | Kelompok Rp50.000 per pertemuan (4 pertemuan = Rp200.000); privat Rp75.000 per pertemuan (4 pertemuan = Rp300.000). Diatur di `pricing.*_per_session` |
+| Harga | Kelompok Rp50.000 per pertemuan (4 pertemuan = Rp200.000); privat Rp100.000 per pertemuan (4 pertemuan = Rp400.000, diubah 19 Des 2026). Diatur di `pricing.*_per_session` |
+| Kelas kelompok | Mulai dengan kelas campuran, laki-laki dan perempuan sekelas (2 Jan 2027). Kelas khusus tetap bisa dibuat |
 | Kredit | Tidak dipakai |
 | Pembayaran | Manual dulu; petunjuk transfer di `payment.manual_instructions` |
 | Data demo lama | Boleh dihapus setelah dicadangkan |

@@ -448,7 +448,7 @@ describe("Segmen anak, nilai per sesi & privat dinamis", () => {
 
   it("kelas anak campuran: safeguarding pengajar, segmen & rentang usia, order oleh orang tua", async () => {
     await expectErr(db.query(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota)
-      values ('X', $1, 'group', 'adult', null, $2, 8, 2)`, [ids.level, ids.teacher]), "classes_mixed_group");
+      values ('X', $1, 'group', 'minor', null, $2, 8, 2)`, [ids.level, ids.teacher]), "classes_mixed_group");
     await expectErr(db.query(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota)
       values ('X', $1, 'group', 'child', null, $2, 8, 2)`, [ids.level, ids.teacher2]), "NHW_TEACHER_NO_SAFEGUARDING");
     const c = await one<{ id: string }>(`insert into classes (title, level_id, format, segment, learning_group, teacher_id, capacity, min_quota, status)

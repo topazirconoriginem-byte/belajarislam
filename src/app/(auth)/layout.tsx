@@ -4,7 +4,7 @@ import { Logo } from "@/components/icons";
 
 const points = [
   ["Tahsin dan Agama Islam", "Bacaan Al-Qur'an, akidah, fiqh, akhlak, dan doa harian."],
-  ["Pengajar sesama jenis", "Privat, atau kelompok kecil maksimal 10 orang."],
+  ["Kelompok kecil atau privat", "Kelompok maksimal 10 orang. Privat dengan pengajar sesama jenis."],
   ["Syarat lulus jelas", "Capaian tiap kelas diuji langsung bersama pengajar."],
 ] as const;
 
