@@ -55,7 +55,8 @@ insert into public.holidays (day, name) values
 on conflict (day) do nothing;
 
 -- ---------------------------------------------------------------------------
--- Rekening & profil pengajar contoh. Hanya mengisi yang masih kosong; ganti dengan data asli sebelum go-live.
+-- Rekening & profil pengajar contoh; ganti dengan data asli sebelum go-live. Rekening hanya diisi bila kosong.
+-- Profil 4 akun demo selalu ditimpa dan sanadnya dikosongkan: klaim karangan tidak boleh tampil sebagai fakta.
 -- Teks rekening harus sama persis dengan yang dihapus demo_reset.sql.
 -- ---------------------------------------------------------------------------
 update public.policy_settings
@@ -63,8 +64,9 @@ update public.policy_settings
  where key = 'payment.manual_instructions' and value = '""'::jsonb;
 
 update public.teacher_profiles t
-   set headline = coalesce(t.headline, 'Profil contoh: ' || d.headline),
-       bio = coalesce(t.bio, 'Profil contoh untuk uji coba, bukan pengajar sebenarnya. ' || d.bio)
+   set headline = 'Profil contoh: ' || d.headline,
+       bio = 'Profil contoh untuk uji coba, bukan pengajar sebenarnya. ' || d.bio,
+       method_sanad = null
   from (values
     ('ustadz@nahwa.test',    'pengajar Tahsin',     'Mendampingi peserta dewasa memperbaiki bacaan dari huruf tunggal sampai lancar.'),
     ('ustadzah@nahwa.test',  'pengajar Tahsin dan Agama Islam', 'Mendampingi peserta dewasa belajar membaca Al-Qur''an dan dasar ibadah harian.'),
@@ -72,7 +74,7 @@ update public.teacher_profiles t
     ('musyrifah@nahwa.test', 'pengajar Agama Islam', 'Membahas ibadah harian dan muamalah dengan contoh sehari-hari.')
   ) as d(email, headline, bio)
   join public.profiles p on p.email = d.email
- where t.user_id = p.id and (t.headline is null or t.bio is null);
+ where t.user_id = p.id;
 
 -- ---------------------------------------------------------------------------
 -- 12 kelas. ID: …a0NN = Tahsin level NN, …b0NN = Agama Islam level NN.

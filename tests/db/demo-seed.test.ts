@@ -38,6 +38,8 @@ describe("demo seed", () => {
         ('${id["ustadz@nahwa.test"]}', 'teacher'), ('${id["ustadzah@nahwa.test"]}', 'teacher'), ('${id["admin@nahwa.test"]}', 'admin'),
         ('${id["musyrif@nahwa.test"]}', 'musyrif'), ('${id["musyrifah@nahwa.test"]}', 'musyrif');
     `);
+    // Profil karangan dari seed lama harus tertimpa label contoh
+    await db.exec(`update teacher_profiles set bio = 'Hafiz 30 juz', method_sanad = 'Bersanad' where display_name = 'Ustadz Fulan'`);
     const seed = readFileSync("supabase/demo/demo_seed.sql", "utf8");
     const reset = readFileSync("supabase/demo/demo_reset.sql", "utf8");
     const one = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows[0];
@@ -45,7 +47,7 @@ describe("demo seed", () => {
     const check = async () => {
       expect(await rekening()).toContain("JANGAN TRANSFER");
       expect(await one(`select (select count(*)::int from classes where id::text like 'dc000000-%' and learning_group is null) campuran,
-          (select count(*)::int from teacher_profiles where headline like 'Profil contoh:%' and bio like 'Profil contoh%') profil`))
+          (select count(*)::int from teacher_profiles where headline like 'Profil contoh:%' and bio like 'Profil contoh%' and method_sanad is null) profil`))
         .toEqual({ campuran: 12, profil: 4 });
       const r = await db.query<{ k: string; status: string; sesi: number; peserta: number; materi: number; rp: number }>(
         `select right(k.id::text, 4) k, k.status::text, (select count(*)::int from sessions s where s.class_id = k.id) sesi,
