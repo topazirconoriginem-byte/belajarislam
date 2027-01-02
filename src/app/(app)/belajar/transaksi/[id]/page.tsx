@@ -21,7 +21,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
   const privat = (o.order_items as { products: { kind: string } }[]).some((i) => i.products.kind === "private_credits");
   const isTrial = (o.order_items as { products: { kind: string } }[]).some((i) => i.products.kind === "trial");
   const instructions = manual && o.status === "pending" ? await settingText(sb, "payment.manual_instructions") : "";
-  const contact = adminContact(`Bukti pembayaran ${o.number}`, `Assalamu'alaikum, saya ingin mengonfirmasi pembayaran pesanan ${o.number} sebesar ${idr(o.total_idr)}.`);
+  const contact = adminContact(`Assalamu'alaikum, saya ingin mengonfirmasi pembayaran pesanan ${o.number} sebesar ${idr(o.total_idr)}.`);
   return (
     <div className="mx-auto max-w-lg space-y-4 print:max-w-none">
       {sp.simulasi && o.status === "paid" && <Notice tone="info">Mode simulasi: pembayaran dilewati dan order dicatat lunas.</Notice>}
@@ -31,7 +31,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
         <Card className="space-y-2 print:hidden">
           <h2 className="font-semibold">Cara membayar</h2>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm">
-            {instructions ? <li className="whitespace-pre-line">{instructions}</li> : <li>Hubungi admin lewat {contact.via} untuk mendapatkan nomor rekening.</li>}
+            {instructions ? <li className="whitespace-pre-line">{instructions}</li> : <li>Hubungi admin lewat WhatsApp untuk mendapatkan nomor rekening.</li>}
             <li>Transfer tepat <b>{idr(o.total_idr)}</b>{o.expires_at && <> sebelum <b>{fmtDateTime(o.expires_at, v.profile.timezone)}</b></>}.</li>
             <li>Kirim bukti transfer ke admin. Statusnya berubah menjadi lunas setelah dikonfirmasi.</li>
           </ol>
@@ -62,7 +62,7 @@ export default async function Transaksi({ params, searchParams }: PageProps<"/be
         </dl>
       </Card>
       <div className="flex gap-2 print:hidden">
-        {manual && ["pending", "expired"].includes(o.status) && <a href={contact.href} target="_blank" rel="noreferrer" className={buttonClass("cta")}>Kirim bukti via {contact.whatsapp ? "WhatsApp" : "email"}</a>}
+        {manual && ["pending", "expired"].includes(o.status) && <a href={contact.href} target="_blank" rel="noreferrer" className={buttonClass("cta")}>Kirim bukti via WhatsApp</a>}
         {o.status === "pending" && o.checkout_url && <a href={o.checkout_url} className={buttonClass("primary")}>Lanjutkan pembayaran</a>}
         {o.status === "paid" && <Link href={isTrial ? "/belajar/trial" : "/belajar"} className={buttonClass("primary")}>{isTrial ? "Lihat trialku" : "Ke ruang belajar"}</Link>}
       </div>
